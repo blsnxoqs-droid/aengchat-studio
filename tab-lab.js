@@ -766,7 +766,6 @@ ${sourceText.trim()}`;
             </div>
             <div class="step-head-right">
               <button id="lbNewQnaSetBtn" type="button" class="btn-primary btn-sm">+ 새 질답 세트 추가</button>
-              <button id="lbQnaImportBtn" type="button" class="btn-soft btn-sm">📥 노션 JSON 가져오기</button>
               <button id="lbQnaExportBtn" type="button" class="btn-sm">📤 보관함 백업</button>
             </div>
           </div>
@@ -1157,7 +1156,7 @@ ${sourceText.trim()}`;
       activeQnaSetId = null;
       tabsEl.innerHTML = '';
       areaEl.innerHTML = sets.length === 0
-        ? '<div class="lb-empty">등록된 롤플레잉 질답 세트가 없습니다.<br>[📥 노션 JSON 가져오기]로 노션 질답 세트를 한 번에 불러오거나 [+ 새 질답 세트 추가]로 직접 만들어 보세요.</div>'
+        ? '<div class="lb-empty">등록된 롤플레잉 질답 세트가 없습니다.<br>[+ 새 질답 세트 추가] 버튼으로 직접 만들어 보세요.</div>'
         : '<div class="lb-empty">선택한 카테고리에 등록된 질답 세트가 없습니다. [+ 새 질답 세트 추가]로 만들어 보세요.</div>';
       return;
     }
@@ -1760,14 +1759,6 @@ ${sourceText.trim()}`;
     rootEl.querySelector('#lbQnaUserNameInput').addEventListener('input', (e) => {
       ensureGlobalQnaData().qnaUserName = e.target.value;
       B.saveState(false, 'debounce');
-    });
-
-    rootEl.querySelector('#lbQnaImportBtn').addEventListener('click', () => {
-      if (window.StudioArchiveIO) {
-        window.StudioArchiveIO.promptImportArchiveJson(() => renderQnaSection());
-      } else {
-        B.showToast('tab-persona.js가 먼저 로드되어야 합니다.', 'error');
-      }
     });
 
     rootEl.querySelector('#lbQnaExportBtn').addEventListener('click', () => {

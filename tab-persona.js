@@ -33,6 +33,25 @@
     if (!Array.isArray(st.pluginData.siteCategories)) {
       st.pluginData.siteCategories = [...DEFAULT_SITE_CATEGORIES];
     }
+    // 기존 '공용 OOC 템플릿'에 저장돼 있던 항목이 있으면 서랍으로 자동 통합 (유실 방지)
+    if (Array.isArray(st.pluginData.customOocs) && st.pluginData.customOocs.length > 0) {
+      const existingIds = new Set(st.pluginData.oocDrawer.map((x) => x.id));
+      const fallbackCat = st.pluginData.oocDrawerCats[0] || '미분류';
+      st.pluginData.customOocs.forEach((item) => {
+        if (!item || !item.text) return;
+        const id = item.id || B.uid('drw');
+        if (existingIds.has(id)) return;
+        existingIds.add(id);
+        st.pluginData.oocDrawer.unshift({
+          id,
+          category: fallbackCat,
+          title: item.label || '저장한 OOC',
+          note: '즉석 OOC 교정기에서 통합됨',
+          text: item.text
+        });
+      });
+      st.pluginData.customOocs = [];
+    }
     return st.pluginData;
   }
 
@@ -790,13 +809,6 @@
     return work.pluginData;
   }
 
-  function ensureGlobalOocs() {
-    const st = B.getState();
-    if (!st.pluginData || typeof st.pluginData !== 'object') st.pluginData = {};
-    if (!Array.isArray(st.pluginData.customOocs)) st.pluginData.customOocs = [];
-    return st.pluginData.customOocs;
-  }
-
   function ensureGlobalStatusPresets() {
     const st = B.getState();
     if (!st.pluginData || typeof st.pluginData !== 'object') st.pluginData = {};
@@ -1019,8 +1031,8 @@ ${masterText.trim()}`;
     panelEl.innerHTML = `
       <!-- Sub-navigation (요청 순서: 상태창 -> OOC·프롬프트 서랍 -> 공용 페르소나 -> 작품별 변환) -->
       <div class="ps-subtabs">
-        <button type="button" class="ps-subtab-btn active" data-ps-subtab="status">📊 상태창 &amp; OOC 조립</button>
-        <button type="button" class="ps-subtab-btn" data-ps-subtab="drawer">🧰 OOC·프롬프트 서랍</button>
+        <button type="button" class="ps-subtab-btn active" data-ps-subtab="status">📊 상태창 &amp; 즉석 OOC</button>
+        <button type="button" class="ps-subtab-btn" data-ps-subtab="drawer">🧰 프롬프트·양식 서랍</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="shared">🪪 공용 페르소나</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="persona">✂️ 작품별 변환</button>
       </div>
@@ -1135,20 +1147,20 @@ ${masterText.trim()}`;
             <div id="psStatusPresetList" class="ps-slot-list"></div>
           </section>
 
-          <!-- Right: Upgraded OOC Command Assembler -->
+          <!-- Right: Instant OOC Quick-Fix Assembler (saves directly into Drawer) -->
           <section class="card">
             <div class="step-head">
               <div class="step-head-left">
-                <span class="step-tag">OOC</span>
+                <span class="step-tag">QUICK FIX</span>
                 <div>
-                  <h2 class="step-title">원클릭 OOC 명령어 조립기</h2>
-                  <p class="step-desc">시점·캐붕·분량 복구 등 필요한 항목만 체크하면 확인 답변 금지 마무리까지 자동 조립됩니다.</p>
+                  <h2 class="step-title">🚑 즉석 OOC 교정기</h2>
+                  <p class="step-desc">방금 턴의 시점·캐붕·분량 이탈을 체크해 즉석 조립합니다. 자주 쓰는 조합은 서랍으로 바로 저장하세요.</p>
                 </div>
               </div>
             </div>
 
             <div class="field-group">
-              <div class="field-header"><span class="field-label">자주 쓰는 OOC 교정 · 연출 블록</span></div>
+              <div class="field-header"><span class="field-label">자주 쓰는 즉석 교정 · 연출 블록</span></div>
               <div id="psOocCheckGrid" class="ps-check-grid"></div>
             </div>
 
@@ -1162,21 +1174,27 @@ ${masterText.trim()}`;
                 <span class="field-label">조립된 OOC 미리보기</span>
                 <button id="psClearOocBtn" type="button" class="btn-xs">선택 해제</button>
               </div>
-              <textarea id="psOocOutput" rows="6" placeholder="위 항목을 체크하거나 직접 요청을 입력하면 [OOC: ...] 형식으로 자동 조립됩니다."></textarea>
+              <textarea id="psOocOutput" rows="7" placeholder="위 항목을 체크하거나 직접 요청을 입력하면 [OOC: ...] 형식으로 자동 조립됩니다."></textarea>
             </div>
 
             <div class="action-row">
-              <button id="psCopyOocBtn" type="button" class="btn-success grow">📋 OOC 명령어 복사</button>
-              <button id="psSaveCustomOocBtn" type="button" class="btn-soft btn-sm">⭐ 내 템플릿 저장</button>
+              <button id="psCopyOocBtn" type="button" class="btn-success grow">📋 즉석 OOC 복사</button>
             </div>
 
             <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
 
-            <div class="field-header">
-              <span class="field-label">⭐ 내가 저장한 공용 OOC 템플릿</span>
-              <span style="font-size:11.5px;color:var(--text-muted);">모든 작품 공용 · 동기화</span>
+            <div class="field-group">
+              <div class="field-header">
+                <span class="field-label">🧰 프롬프트·양식 서랍으로 바로 저장</span>
+                <button id="psGoDrawerBtn" type="button" class="btn-xs">서랍 열기 →</button>
+              </div>
+              <div class="inline-input-row" style="margin-bottom:8px;">
+                <select id="psOocSaveCatSelect" style="max-width:165px;padding:7px 10px;font-size:13px;"></select>
+                <input id="psOocSaveTitleInput" type="text" placeholder="제목 (선택 · 비우면 체크 항목으로 자동 생성)" style="padding:7px 10px;font-size:13px;" />
+              </div>
+              <button id="psSaveOocToDrawerBtn" type="button" class="btn-soft btn-sm" style="width:100%;">⭐ 서랍으로 저장</button>
+              <div class="form-help">저장한 조합은 [🧰 프롬프트·양식 서랍]에 통합 보관되며 모든 작품에서 공용으로 꺼내 쓸 수 있습니다.</div>
             </div>
-            <div id="psCustomOocList" class="ps-slot-list"></div>
           </section>
         </div>
       </div>
@@ -1188,13 +1206,12 @@ ${masterText.trim()}`;
             <div class="step-head-left">
               <span class="step-tag">DRAWER</span>
               <div>
-                <h2 class="step-title">OOC · 프롬프트 서랍</h2>
-                <p class="step-desc">자주 꺼내 쓰는 상황별 OOC, 스킵 보고서, 티팟 장기기억 양식, 제작자 프롬프트와 팁을 한곳에 보관합니다. (전 작품 공용)</p>
+                <h2 class="step-title">프롬프트 · 양식 서랍</h2>
+                <p class="step-desc">완성형 양식(스킵 보고서·장기기억·제작자 프롬프트)과 즉석 OOC 교정기에서 저장한 조합을 한곳에 보관합니다. (전 작품 공용)</p>
               </div>
             </div>
             <div class="step-head-right">
               <button id="psToggleDrawerFormBtn" type="button" class="btn-primary btn-sm">+ 새 프롬프트 추가</button>
-              <button id="psImportArchiveBtn1" type="button" class="btn-soft btn-sm">📥 노션 JSON 가져오기</button>
               <button id="psExportArchiveBtn1" type="button" class="btn-sm">📤 보관함 백업</button>
             </div>
           </div>
@@ -1244,7 +1261,6 @@ ${masterText.trim()}`;
             </div>
             <div class="step-head-right">
               <button id="psToggleSpFormBtn" type="button" class="btn-primary btn-sm">+ 새 공용 페르소나</button>
-              <button id="psImportArchiveBtn2" type="button" class="btn-soft btn-sm">📥 노션 JSON 가져오기</button>
             </div>
           </div>
 
@@ -1561,7 +1577,8 @@ ${masterText.trim()}`;
       `).join('');
       oocGrid.dataset.rendered = '1';
     }
-    renderCustomOocList();
+    const saveCatSel = rootEl.querySelector('#psOocSaveCatSelect');
+    populateCategorySelect(saveCatSel, ensureOocDrawerCats(), saveCatSel ? saveCatSel.value : '');
   }
 
   function renderStatusPresets() {
@@ -1626,28 +1643,6 @@ ${masterText.trim()}`;
     }
   }
 
-  function renderCustomOocList() {
-    const list = ensureGlobalOocs();
-    const container = rootEl.querySelector('#psCustomOocList');
-    if (list.length === 0) {
-      container.innerHTML = '<div class="ps-empty">저장된 공용 OOC 템플릿이 없습니다. 자주 쓰는 지시문을 저장해 두면 모든 작품에서 바로 복사할 수 있습니다.</div>';
-      return;
-    }
-    container.innerHTML = list.map((item) => `
-      <div class="ps-ooc-saved-item">
-        <div class="ps-slot-head">
-          <strong style="font-size:13px;">${B.escapeHtml(item.label)}</strong>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="btn-xs btn-soft" data-ps-cooc-action="copy" data-cooc-id="${item.id}">복사</button>
-            <button type="button" class="btn-xs" data-ps-cooc-action="load" data-cooc-id="${item.id}">불러오기</button>
-            <button type="button" class="btn-xs btn-danger-soft" data-ps-cooc-action="delete" data-cooc-id="${item.id}">삭제</button>
-          </div>
-        </div>
-        <div class="ps-slot-body">${B.escapeHtml(item.text)}</div>
-      </div>
-    `).join('');
-  }
-
   /* --- Render Sub-tab 2: OOC & Prompt Drawer --- */
   function renderDrawerSection() {
     const items = ensureOocDrawer();
@@ -1656,6 +1651,8 @@ ${masterText.trim()}`;
 
     const catSelect = rootEl.querySelector('#psDrawerCatInput');
     populateCategorySelect(catSelect, cats, catSelect ? catSelect.value : '');
+    const quickSaveCatSelect = rootEl.querySelector('#psOocSaveCatSelect');
+    populateCategorySelect(quickSaveCatSelect, cats, quickSaveCatSelect ? quickSaveCatSelect.value : '');
 
     const uncatCount = items.filter((x) => !x.category || !catSet.has(x.category)).length;
     if (drawerFilterCat !== '전체' && drawerFilterCat !== '미분류' && !catSet.has(drawerFilterCat)) {
@@ -1693,7 +1690,7 @@ ${masterText.trim()}`;
 
     const grid = rootEl.querySelector('#psDrawerGrid');
     if (filtered.length === 0) {
-      grid.innerHTML = '<div class="ps-empty" style="grid-column:1/-1;">등록된 OOC·프롬프트가 없습니다.<br>[📥 노션 JSON 가져오기]로 노션 자료를 한 번에 불러오거나 [+ 새 프롬프트 추가]로 등록해 보세요.</div>';
+      grid.innerHTML = '<div class="ps-empty" style="grid-column:1/-1;">등록된 OOC·프롬프트가 없습니다.<br>[+ 새 프롬프트 추가] 버튼으로 자주 쓰는 OOC나 프롬프트를 등록해 보세요.</div>';
       return;
     }
 
@@ -1764,7 +1761,7 @@ ${masterText.trim()}`;
 
     const grid = rootEl.querySelector('#psSpGrid');
     if (filtered.length === 0) {
-      grid.innerHTML = '<div class="ps-empty" style="grid-column:1/-1;">등록된 공용 페르소나가 없습니다.<br>[📥 노션 JSON 가져오기]로 노션 페르소나를 불러오거나 [+ 새 공용 페르소나]로 추가해 보세요.</div>';
+      grid.innerHTML = '<div class="ps-empty" style="grid-column:1/-1;">등록된 공용 페르소나가 없습니다.<br>[+ 새 공용 페르소나] 버튼으로 기본 페르소나를 등록해 보세요.</div>';
       return;
     }
 
@@ -1824,10 +1821,7 @@ ${masterText.trim()}`;
       }
     });
 
-    /* --- Archive JSON Import / Export --- */
-    const onImportClick = () => window.StudioArchiveIO.promptImportArchiveJson(() => renderAll());
-    rootEl.querySelector('#psImportArchiveBtn1').addEventListener('click', onImportClick);
-    rootEl.querySelector('#psImportArchiveBtn2').addEventListener('click', onImportClick);
+    /* --- Archive JSON Export --- */
     rootEl.querySelector('#psExportArchiveBtn1').addEventListener('click', () => window.StudioArchiveIO.exportArchiveJson());
 
     /* --- 1. Status Bar & OOC Builder Events --- */
@@ -2049,35 +2043,44 @@ ${masterText.trim()}`;
       B.showToast(ok ? 'OOC 명령어를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
-    rootEl.querySelector('#psSaveCustomOocBtn').addEventListener('click', () => {
+    const saveAssembledOocToDrawer = () => {
       const text = rootEl.querySelector('#psOocOutput').value.trim();
       if (!text) return B.showToast('저장할 OOC 내용이 비어 있습니다.', 'error');
-      const list = ensureGlobalOocs();
-      const firstLine = text.replace(/^\[OOC:\s*/i, '').slice(0, 24);
-      list.unshift({ id: B.uid('ooc'), label: `내 OOC (${firstLine}${text.length > 28 ? '…' : ''})`, text });
-      B.saveState(false, 'immediate');
-      renderCustomOocList();
-      B.showToast('공용 OOC 템플릿으로 저장했습니다!', 'success');
-    });
+      const category = rootEl.querySelector('#psOocSaveCatSelect').value || '미분류';
+      const titleInput = rootEl.querySelector('#psOocSaveTitleInput');
+      const customTitle = titleInput.value.trim();
 
-    rootEl.querySelector('#psCustomOocList').addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-ps-cooc-action]');
-      if (!btn) return;
-      const list = ensureGlobalOocs();
-      const item = list.find((x) => x.id === btn.dataset.coocId);
-      if (!item) return;
-      const act = btn.dataset.psCoocAction;
-      if (act === 'copy') {
-        const ok = await B.copyToClipboard(item.text);
-        B.showToast(ok ? 'OOC 템플릿 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-      } else if (act === 'load') {
-        rootEl.querySelector('#psOocOutput').value = item.text;
-        B.showToast('OOC 편집창으로 불러왔습니다.');
-      } else if (act === 'delete') {
-        B.getState().pluginData.customOocs = list.filter((x) => x.id !== item.id);
-        B.saveState(false, 'immediate');
-        renderCustomOocList();
-      }
+      const checkedLabels = [];
+      rootEl.querySelectorAll('[data-ps-ooc-preset]:checked').forEach((chk) => {
+        const found = OOC_PRESETS.find((p) => p.id === chk.dataset.psOocPreset);
+        if (found) checkedLabels.push(found.label);
+      });
+      const fallbackText = text.replace(/^\[OOC:\s*/i, '').slice(0, 22);
+      const autoTitle = checkedLabels.length > 0
+        ? checkedLabels.slice(0, 2).join(' + ') + (checkedLabels.length > 2 ? ` 외 ${checkedLabels.length - 2}건` : '')
+        : `즉석 OOC (${fallbackText}${text.length > 26 ? '…' : ''})`;
+      const title = customTitle || autoTitle;
+
+      const drawer = ensureOocDrawer();
+      drawer.unshift({
+        id: B.uid('drw'),
+        category,
+        title,
+        note: '즉석 OOC 교정기에서 저장',
+        text
+      });
+      titleInput.value = '';
+      B.saveState(false, 'immediate');
+      renderDrawerSection();
+      B.showToast(`"${title}" 조합을 [${category}] 서랍에 저장했습니다!`, 'success');
+    };
+
+    rootEl.querySelector('#psSaveOocToDrawerBtn').addEventListener('click', saveAssembledOocToDrawer);
+    rootEl.querySelector('#psOocSaveTitleInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) saveAssembledOocToDrawer();
+    });
+    rootEl.querySelector('#psGoDrawerBtn').addEventListener('click', () => {
+      switchSubTab('drawer');
     });
 
     /* --- 2. OOC & Prompt Drawer Events --- */

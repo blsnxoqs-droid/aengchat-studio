@@ -180,7 +180,6 @@
             </div>
             <div class="step-head-right">
               <button id="stToggleFormBtn" type="button" class="btn-primary btn-sm">+ 새 사이트 추가</button>
-              <button id="stImportArchiveBtn" type="button" class="btn-soft btn-sm">📥 노션 JSON 가져오기</button>
               <button id="stExportArchiveBtn" type="button" class="btn-sm">📤 보관함 백업</button>
             </div>
           </div>
@@ -299,7 +298,7 @@
 
     const grid = rootEl.querySelector('#stGrid');
     if (filtered.length === 0) {
-      grid.innerHTML = '<div class="st-empty">표시할 사이트가 없습니다.<br>[📥 노션 JSON 가져오기]로 28개 사이트를 한 번에 불러오거나 [+ 새 사이트 추가]로 등록해 보세요.</div>';
+      grid.innerHTML = '<div class="st-empty">표시할 사이트가 없습니다.<br>[+ 새 사이트 추가] 버튼으로 자주 다니는 사이트를 등록해 보세요.</div>';
       return;
     }
 
@@ -469,14 +468,6 @@
         B.saveState(false, 'immediate');
         renderSites();
         B.showToast('삭제했습니다.');
-      }
-    });
-
-    rootEl.querySelector('#stImportArchiveBtn').addEventListener('click', () => {
-      if (window.StudioArchiveIO) {
-        window.StudioArchiveIO.promptImportArchiveJson(() => renderSites());
-      } else {
-        B.showToast('tab-persona.js가 먼저 로드되어야 합니다.', 'error');
       }
     });
 
