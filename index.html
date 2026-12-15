@@ -513,12 +513,13 @@
   }
 
   /* Target Chars & Preset Bar */
-  .target-bar {
-    padding: 12px 16px;
+  .card.target-bar {
+    padding: 8px 14px;
+    min-height: 52px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
   }
   .target-input-group {
@@ -533,8 +534,11 @@
     color: var(--text-sub);
   }
   .target-num-input {
-    width: 96px !important;
-    padding: 6px 9px !important;
+    width: 92px !important;
+    height: 34px;
+    padding: 4px 9px !important;
+    font-size: 13px;
+    line-height: 1.2;
     font-weight: 800;
     text-align: right;
   }
