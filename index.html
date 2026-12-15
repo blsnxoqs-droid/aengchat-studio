@@ -512,15 +512,22 @@
     padding: 16px 18px;
   }
 
-  /* Target Chars & Preset Bar */
+  /* Target Chars & Preset Bar (서브탭 바 53px과 1px 오차 없이 동일 규격) */
   .card.target-bar {
     padding: 8px 14px;
-    min-height: 52px;
+    min-height: 53px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
+  }
+  .ps-subtabs, .lb-subtabs {
+    min-height: 53px;
+    align-items: center;
+  }
+  .ps-subtab-btn, .lb-subtab-btn {
+    height: 35px;
   }
   .target-input-group {
     display: flex;
@@ -534,9 +541,9 @@
     color: var(--text-sub);
   }
   .target-num-input {
-    width: 92px !important;
-    height: 34px;
-    padding: 4px 9px !important;
+    width: 94px !important;
+    height: 35px;
+    padding: 4px 10px !important;
     font-size: 13px;
     line-height: 1.2;
     font-weight: 800;
