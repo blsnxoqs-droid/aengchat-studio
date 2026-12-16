@@ -11,6 +11,8 @@
   let siteCatFilter = '전체';
   let siteSearch = '';
   let editingSiteId = null;
+  let siteSelectMode = false;
+  const selectedSiteIds = new Set();
   let rootEl = null;
 
   function migrateSiteTagsIfNeeded(item) {
@@ -101,6 +103,45 @@
       .st-card.no { border-left: 3.5px solid var(--danger, #dc2626); }
       .st-card.unknown { border-left: 3.5px solid var(--warn, #d97706); }
       .st-card.custom { border-left: 3.5px solid var(--primary, #4f46e5); }
+      .st-card.selectable { cursor: pointer; }
+      .st-card.selected {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        box-shadow: 0 0 0 1.5px var(--primary-border);
+      }
+      .st-bulk-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: var(--primary-soft);
+        border: 1px solid var(--primary-border);
+      }
+      .st-bulk-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .st-bulk-bar select {
+        width: auto;
+        min-width: 115px;
+        padding: 4px 8px;
+        font-size: 12px;
+        height: 28px;
+      }
+      .st-card-chk {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--primary);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
       .st-head {
         display: flex;
         align-items: center;
@@ -276,6 +317,7 @@
               </div>
             </div>
             <div class="step-head-right">
+              <button id="stToggleSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="stToggleFormBtn" type="button" class="btn-primary btn-sm">+ 새 사이트 추가</button>
               <button id="stExportArchiveBtn" type="button" class="btn-sm">📤 보관함 백업</button>
             </div>
@@ -322,6 +364,25 @@
             <div class="st-cat-add">
               <input id="stNewCatInput" type="text" placeholder="분류 추가" maxlength="20" />
               <button id="stAddCatBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
+            </div>
+          </div>
+
+          <!-- Bulk Action Bar -->
+          <div id="stBulkBar" class="st-bulk-bar hidden">
+            <div class="st-bulk-group">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;user-select:none;">
+                <input id="stSelectAllChk" type="checkbox" class="st-card-chk" />
+                <span>현재 목록 전체 선택</span>
+              </label>
+              <span id="stSelectedCountBadge" class="badge ok">0개 선택</span>
+            </div>
+            <div class="st-bulk-group">
+              <select id="stBulkCatSelect" title="변경할 내 분류"></select>
+              <button id="stBulkApplyCatBtn" type="button" class="btn-xs btn-primary">분류 적용</button>
+              <select id="stBulkTagSelect" title="추가/제거할 특징 태그"></select>
+              <button id="stBulkAddTagBtn" type="button" class="btn-xs btn-soft">+ 태그 추가</button>
+              <button id="stBulkRemoveTagBtn" type="button" class="btn-xs">- 태그 해제</button>
+              <button id="stBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
             </div>
           </div>
 
@@ -409,6 +470,40 @@
       return true;
     });
 
+    // Sync select mode UI & Bulk Action Bar
+    const existingIds = new Set(list.map((x) => x.id));
+    [...selectedSiteIds].forEach((id) => { if (!existingIds.has(id)) selectedSiteIds.delete(id); });
+
+    const toggleSelBtn = rootEl.querySelector('#stToggleSelectBtn');
+    if (toggleSelBtn) {
+      toggleSelBtn.classList.toggle('btn-soft', siteSelectMode);
+      toggleSelBtn.textContent = siteSelectMode ? '✓ 선택 완료' : '☑️ 일괄 선택';
+    }
+    const bulkBar = rootEl.querySelector('#stBulkBar');
+    if (bulkBar) {
+      bulkBar.classList.toggle('hidden', !siteSelectMode);
+      if (siteSelectMode) {
+        const bulkCatSel = rootEl.querySelector('#stBulkCatSelect');
+        populateSiteCatSelect(bulkCatSel, cats, bulkCatSel ? bulkCatSel.value : '미분류');
+        const bulkTagSel = rootEl.querySelector('#stBulkTagSelect');
+        if (bulkTagSel) {
+          const prevTag = bulkTagSel.value;
+          bulkTagSel.innerHTML = statusTags.length > 0
+            ? statusTags.map((t) => `<option value="${B.escapeHtml(t)}">${B.escapeHtml(t)}</option>`).join('')
+            : '<option value="">(태그 없음)</option>';
+          if (prevTag && statusTags.includes(prevTag)) bulkTagSel.value = prevTag;
+        }
+        const selectedInFiltered = filtered.filter((x) => selectedSiteIds.has(x.id)).length;
+        const allChk = rootEl.querySelector('#stSelectAllChk');
+        if (allChk) {
+          allChk.checked = filtered.length > 0 && selectedInFiltered === filtered.length;
+          allChk.indeterminate = selectedInFiltered > 0 && selectedInFiltered < filtered.length;
+        }
+        const cntBadge = rootEl.querySelector('#stSelectedCountBadge');
+        if (cntBadge) cntBadge.textContent = `${selectedSiteIds.size}개 선택`;
+      }
+    }
+
     const grid = rootEl.querySelector('#stGrid');
     if (filtered.length === 0) {
       grid.innerHTML = '<div class="st-empty">표시할 사이트가 없습니다.<br>[+ 새 사이트 추가] 버튼으로 자주 다니는 사이트를 등록해 보세요.</div>';
@@ -421,14 +516,20 @@
       const safeUrl = (item.url || '').trim();
       const validUrl = /^https?:\/\//i.test(safeUrl) ? safeUrl : '';
       const hasCustomCat = item.category && item.category !== '미분류' && catSet.has(item.category);
+      const isChecked = siteSelectMode && selectedSiteIds.has(item.id);
       return `
-        <div class="st-card ${accent}">
+        <div class="st-card ${accent} ${siteSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-st-card-id="${item.id}">
           <div class="st-head">
-            <strong style="font-size:14px;">${B.escapeHtml(item.name)}</strong>
+            <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+              ${siteSelectMode ? `<input type="checkbox" class="st-card-chk" data-st-pick="${item.id}" ${isChecked ? 'checked' : ''} />` : ''}
+              <strong style="font-size:14px;">${B.escapeHtml(item.name)}</strong>
+            </div>
             <div style="display:flex;gap:3px;">
               ${validUrl ? `<a class="btn-xs btn-soft" href="${B.escapeHtml(validUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">↗ 열기</a>` : ''}
-              <button type="button" class="icon-btn" data-st-action="edit" data-site-id="${item.id}" title="수정">✏️</button>
-              <button type="button" class="icon-btn danger" data-st-action="delete" data-site-id="${item.id}" title="삭제">🗑️</button>
+              ${siteSelectMode ? '' : `
+                <button type="button" class="icon-btn" data-st-action="edit" data-site-id="${item.id}" title="수정">✏️</button>
+                <button type="button" class="icon-btn danger" data-st-action="delete" data-site-id="${item.id}" title="삭제">🗑️</button>
+              `}
             </div>
           </div>
           <div class="st-badges">
@@ -643,7 +744,114 @@
       renderSites();
     });
 
+    rootEl.querySelector('#stToggleSelectBtn').addEventListener('click', () => {
+      siteSelectMode = !siteSelectMode;
+      if (!siteSelectMode) selectedSiteIds.clear();
+      renderSites();
+    });
+
+    rootEl.querySelector('#stSelectAllChk').addEventListener('change', (e) => {
+      const shouldCheck = e.target.checked;
+      rootEl.querySelectorAll('[data-st-card-id]').forEach((card) => {
+        const id = card.dataset.stCardId;
+        if (shouldCheck) selectedSiteIds.add(id);
+        else selectedSiteIds.delete(id);
+      });
+      renderSites();
+    });
+
+    const syncLegacyFlags = (item) => {
+      const tags = Array.isArray(item.tags) ? item.tags : [];
+      item.keepPersona = tags.some((t) => /원본\s*⭕/.test(t))
+        ? 'keep'
+        : tags.some((t) => /원본\s*❌/.test(t))
+          ? 'no'
+          : 'unknown';
+      item.noCheckin = tags.some((t) => /출첵\s*없/.test(t));
+    };
+
+    rootEl.querySelector('#stBulkApplyCatBtn').addEventListener('click', () => {
+      if (selectedSiteIds.size === 0) return B.showToast('먼저 변경할 사이트를 체크해 주세요.', 'error');
+      const cat = rootEl.querySelector('#stBulkCatSelect').value || '미분류';
+      const list = ensureSiteList();
+      let changed = 0;
+      list.forEach((item) => {
+        if (selectedSiteIds.has(item.id)) {
+          item.category = cat === '미분류' ? '' : cat;
+          changed += 1;
+        }
+      });
+      B.saveState(false, 'immediate');
+      renderSites();
+      B.showToast(`선택한 ${changed}개 사이트의 분류를 [${cat}]로 일괄 변경했습니다!`, 'success');
+    });
+
+    rootEl.querySelector('#stBulkAddTagBtn').addEventListener('click', () => {
+      if (selectedSiteIds.size === 0) return B.showToast('먼저 변경할 사이트를 체크해 주세요.', 'error');
+      const tag = rootEl.querySelector('#stBulkTagSelect').value;
+      if (!tag) return B.showToast('추가할 특징 태그가 없습니다.', 'error');
+      const list = ensureSiteList();
+      let changed = 0;
+      list.forEach((item) => {
+        if (selectedSiteIds.has(item.id)) {
+          if (!Array.isArray(item.tags)) item.tags = [];
+          if (!item.tags.includes(tag)) {
+            item.tags.push(tag);
+            syncLegacyFlags(item);
+            changed += 1;
+          }
+        }
+      });
+      B.saveState(false, 'immediate');
+      renderSites();
+      B.showToast(`선택한 사이트에 [${tag}] 태그를 일괄 추가했습니다! (${changed}건 반영)`, 'success');
+    });
+
+    rootEl.querySelector('#stBulkRemoveTagBtn').addEventListener('click', () => {
+      if (selectedSiteIds.size === 0) return B.showToast('먼저 변경할 사이트를 체크해 주세요.', 'error');
+      const tag = rootEl.querySelector('#stBulkTagSelect').value;
+      if (!tag) return B.showToast('해제할 특징 태그가 없습니다.', 'error');
+      const list = ensureSiteList();
+      let changed = 0;
+      list.forEach((item) => {
+        if (selectedSiteIds.has(item.id) && Array.isArray(item.tags) && item.tags.includes(tag)) {
+          item.tags = item.tags.filter((t) => t !== tag);
+          syncLegacyFlags(item);
+          changed += 1;
+        }
+      });
+      B.saveState(false, 'immediate');
+      renderSites();
+      B.showToast(`선택한 사이트에서 [${tag}] 태그를 일괄 해제했습니다! (${changed}건 반영)`, 'success');
+    });
+
+    rootEl.querySelector('#stBulkDeleteBtn').addEventListener('click', async () => {
+      if (selectedSiteIds.size === 0) return B.showToast('먼저 삭제할 사이트를 체크해 주세요.', 'error');
+      const count = selectedSiteIds.size;
+      const ok = await B.showConfirm(`선택한 사이트 ${count}개를 한꺼번에 삭제할까요?`, {
+        title: '사이트 일괄 삭제',
+        okText: `${count}개 삭제`,
+        danger: true
+      });
+      if (!ok) return;
+      B.getState().pluginData.siteList = ensureSiteList().filter((x) => !selectedSiteIds.has(x.id));
+      selectedSiteIds.clear();
+      B.saveState(false, 'immediate');
+      renderSites();
+      B.showToast(`사이트 ${count}개를 일괄 삭제했습니다.`);
+    });
+
     rootEl.querySelector('#stGrid').addEventListener('click', async (e) => {
+      if (siteSelectMode) {
+        if (e.target.closest('a')) return;
+        const card = e.target.closest('[data-st-card-id]');
+        if (!card) return;
+        const id = card.dataset.stCardId;
+        if (selectedSiteIds.has(id)) selectedSiteIds.delete(id);
+        else selectedSiteIds.add(id);
+        renderSites();
+        return;
+      }
       const btn = e.target.closest('[data-st-action]');
       if (!btn) return;
       const list = ensureSiteList();

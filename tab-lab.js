@@ -83,6 +83,8 @@
   let loreFilterCat = '전체';
   let loreSearchQuery = '';
   let editingLoreId = null;
+  let loreSelectMode = false;
+  const selectedLoreIds = new Set();
   let rootEl = null;
 
   /* ---------- Scoped Styles ---------- */
@@ -214,6 +216,45 @@
       .lb-lore-card.starred {
         border-color: var(--warn-border);
         background: var(--warn-soft);
+      }
+      .lb-lore-card.selectable { cursor: pointer; }
+      .lb-lore-card.selected {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        box-shadow: 0 0 0 1.5px var(--primary-border);
+      }
+      .lb-bulk-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: var(--primary-soft);
+        border: 1px solid var(--primary-border);
+      }
+      .lb-bulk-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .lb-bulk-bar select {
+        width: auto;
+        min-width: 115px;
+        padding: 4px 8px;
+        font-size: 12px;
+        height: 28px;
+      }
+      .lb-card-chk {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--primary);
+        cursor: pointer;
+        flex-shrink: 0;
       }
       .lb-keywords {
         font-size: 11.5px;
@@ -980,6 +1021,7 @@ ${sourceText.trim()}`;
               </div>
             </div>
             <div class="step-head-right">
+              <button id="lbToggleLoreSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="lbToggleLoreFormBtn" type="button" class="btn-primary btn-sm">+ 새 카드 추가</button>
               <button id="lbCopyAllLoreBtn" type="button" class="btn-sm">📋 전체 복사</button>
               <button id="lbSummarizeLoreBtn" type="button" class="btn-soft btn-sm">
@@ -1030,6 +1072,25 @@ ${sourceText.trim()}`;
               </div>
             </div>
             <input id="lbLoreSearchInput" type="text" placeholder="🔍 이름, 키워드, 내용 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+          </div>
+
+          <!-- Lorebook Bulk Action Bar -->
+          <div id="lbLoreBulkBar" class="lb-bulk-bar hidden">
+            <div class="lb-bulk-group">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;user-select:none;">
+                <input id="lbLoreSelectAllChk" type="checkbox" class="lb-card-chk" />
+                <span>현재 목록 전체 선택</span>
+              </label>
+              <span id="lbLoreSelectedBadge" class="badge ok">0개 선택</span>
+            </div>
+            <div class="lb-bulk-group">
+              <select id="lbLoreBulkCatSelect" title="이동할 카테고리"></select>
+              <button id="lbLoreBulkMoveBtn" type="button" class="btn-xs btn-primary">카테고리 이동</button>
+              <button id="lbLoreBulkStarBtn" type="button" class="btn-xs btn-soft">⭐ 중요 강조</button>
+              <button id="lbLoreBulkUnstarBtn" type="button" class="btn-xs">강조 해제</button>
+              <button id="lbLoreBulkCopyOocBtn" type="button" class="btn-xs btn-success">💬 선택 OOC 복사</button>
+              <button id="lbLoreBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
+            </div>
           </div>
 
           <div id="lbLoreGrid" class="lb-lore-grid"></div>
@@ -1303,33 +1364,66 @@ ${sourceText.trim()}`;
       .filter((c) => !q || `${c.title} ${c.keywords} ${c.content}`.toLowerCase().includes(q))
       .sort((a, b) => Number(Boolean(b.starred)) - Number(Boolean(a.starred)));
 
+    const existingLoreIds = new Set(cards.map((c) => c.id));
+    [...selectedLoreIds].forEach((id) => { if (!existingLoreIds.has(id)) selectedLoreIds.delete(id); });
+
+    const toggleLoreSelBtn = rootEl.querySelector('#lbToggleLoreSelectBtn');
+    if (toggleLoreSelBtn) {
+      toggleLoreSelBtn.classList.toggle('btn-soft', loreSelectMode);
+      toggleLoreSelBtn.textContent = loreSelectMode ? '✓ 선택 완료' : '☑️ 일괄 선택';
+    }
+    const loreBulkBar = rootEl.querySelector('#lbLoreBulkBar');
+    if (loreBulkBar) {
+      loreBulkBar.classList.toggle('hidden', !loreSelectMode);
+      if (loreSelectMode) {
+        const bulkCatSel = rootEl.querySelector('#lbLoreBulkCatSelect');
+        populateSelectOptions(bulkCatSel, cats, bulkCatSel ? bulkCatSel.value : '');
+        const selInFiltered = filtered.filter((c) => selectedLoreIds.has(c.id)).length;
+        const allChk = rootEl.querySelector('#lbLoreSelectAllChk');
+        if (allChk) {
+          allChk.checked = filtered.length > 0 && selInFiltered === filtered.length;
+          allChk.indeterminate = selInFiltered > 0 && selInFiltered < filtered.length;
+        }
+        const badge = rootEl.querySelector('#lbLoreSelectedBadge');
+        if (badge) badge.textContent = `${selectedLoreIds.size}개 선택`;
+      }
+    }
+
     const grid = rootEl.querySelector('#lbLoreGrid');
     if (filtered.length === 0) {
       grid.innerHTML = '<div class="lb-empty" style="grid-column:1/-1;">등록된 로어북 카드가 없습니다. [+ 새 카드 추가] 버튼으로 조연이나 떡밥을 기록해 보세요.</div>';
       return;
     }
 
-    grid.innerHTML = filtered.map((card) => `
-      <div class="lb-lore-card ${card.starred ? 'starred' : ''}">
-        <div class="lb-lore-head">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="badge">${B.escapeHtml(card.category || '미분류')}</span>
-            <strong style="font-size:13.5px;">${B.escapeHtml(card.title)}</strong>
+    grid.innerHTML = filtered.map((card) => {
+      const isChecked = loreSelectMode && selectedLoreIds.has(card.id);
+      return `
+        <div class="lb-lore-card ${card.starred ? 'starred' : ''} ${loreSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-lb-lore-card-id="${card.id}">
+          <div class="lb-lore-head">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${loreSelectMode ? `<input type="checkbox" class="lb-card-chk" ${isChecked ? 'checked' : ''} />` : ''}
+              <span class="badge">${B.escapeHtml(card.category || '미분류')}</span>
+              <strong style="font-size:13.5px;">${B.escapeHtml(card.title)}</strong>
+            </div>
+            ${loreSelectMode ? '' : `
+              <div style="display:flex;gap:3px;">
+                <button type="button" class="icon-btn ${card.starred ? 'pin-active' : ''}" data-lb-lore-action="star" data-lore-id="${card.id}" title="중요 표시">⭐</button>
+                <button type="button" class="icon-btn" data-lb-lore-action="edit" data-lore-id="${card.id}" title="수정">✏️</button>
+                <button type="button" class="icon-btn danger" data-lb-lore-action="delete" data-lore-id="${card.id}" title="삭제">🗑️</button>
+              </div>
+            `}
           </div>
-          <div style="display:flex;gap:3px;">
-            <button type="button" class="icon-btn ${card.starred ? 'pin-active' : ''}" data-lb-lore-action="star" data-lore-id="${card.id}" title="중요 표시">⭐</button>
-            <button type="button" class="icon-btn" data-lb-lore-action="edit" data-lore-id="${card.id}" title="수정">✏️</button>
-            <button type="button" class="icon-btn danger" data-lb-lore-action="delete" data-lore-id="${card.id}" title="삭제">🗑️</button>
-          </div>
+          ${card.keywords ? `<div class="lb-keywords"># ${B.escapeHtml(card.keywords)}</div>` : ''}
+          <div class="lb-lore-body">${B.escapeHtml(card.content)}</div>
+          ${loreSelectMode ? '' : `
+            <div class="action-row" style="margin-top:8px;">
+              <button type="button" class="btn-xs btn-soft" data-lb-lore-action="copy" data-lore-id="${card.id}">📋 설정 복사</button>
+              <button type="button" class="btn-xs" data-lb-lore-action="copy-ooc" data-lore-id="${card.id}">💬 OOC 투입 복사</button>
+            </div>
+          `}
         </div>
-        ${card.keywords ? `<div class="lb-keywords"># ${B.escapeHtml(card.keywords)}</div>` : ''}
-        <div class="lb-lore-body">${B.escapeHtml(card.content)}</div>
-        <div class="action-row" style="margin-top:8px;">
-          <button type="button" class="btn-xs btn-soft" data-lb-lore-action="copy" data-lore-id="${card.id}">📋 설정 복사</button>
-          <button type="button" class="btn-xs" data-lb-lore-action="copy-ooc" data-lore-id="${card.id}">💬 OOC 투입 복사</button>
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function renderAll() {
@@ -2283,7 +2377,97 @@ ${sourceText.trim()}`;
       renderLoreSection();
     });
 
+    rootEl.querySelector('#lbToggleLoreSelectBtn').addEventListener('click', () => {
+      loreSelectMode = !loreSelectMode;
+      if (!loreSelectMode) selectedLoreIds.clear();
+      renderLoreSection();
+    });
+
+    rootEl.querySelector('#lbLoreSelectAllChk').addEventListener('change', (e) => {
+      const shouldCheck = e.target.checked;
+      rootEl.querySelectorAll('[data-lb-lore-card-id]').forEach((card) => {
+        const id = card.dataset.lbLoreCardId;
+        if (shouldCheck) selectedLoreIds.add(id);
+        else selectedLoreIds.delete(id);
+      });
+      renderLoreSection();
+    });
+
+    rootEl.querySelector('#lbLoreBulkMoveBtn').addEventListener('click', () => {
+      if (selectedLoreIds.size === 0) return B.showToast('먼저 이동할 카드를 체크해 주세요.', 'error');
+      const targetCat = rootEl.querySelector('#lbLoreBulkCatSelect').value || '미분류';
+      let moved = 0;
+      ensureWorkLorebook().forEach((c) => {
+        if (selectedLoreIds.has(c.id)) {
+          c.category = targetCat;
+          moved += 1;
+        }
+      });
+      B.saveState(false, 'immediate');
+      renderLoreSection();
+      B.showToast(`선택한 ${moved}개 카드를 [${targetCat}] 카테고리로 일괄 이동했습니다!`, 'success');
+    });
+
+    rootEl.querySelector('#lbLoreBulkStarBtn').addEventListener('click', () => {
+      if (selectedLoreIds.size === 0) return B.showToast('먼저 강조할 카드를 체크해 주세요.', 'error');
+      let cnt = 0;
+      ensureWorkLorebook().forEach((c) => {
+        if (selectedLoreIds.has(c.id)) { c.starred = true; cnt += 1; }
+      });
+      B.saveState(false, 'immediate');
+      renderLoreSection();
+      B.showToast(`선택한 ${cnt}개 카드를 중요 표시(⭐) 했습니다!`, 'success');
+    });
+
+    rootEl.querySelector('#lbLoreBulkUnstarBtn').addEventListener('click', () => {
+      if (selectedLoreIds.size === 0) return B.showToast('먼저 해제할 카드를 체크해 주세요.', 'error');
+      let cnt = 0;
+      ensureWorkLorebook().forEach((c) => {
+        if (selectedLoreIds.has(c.id)) { c.starred = false; cnt += 1; }
+      });
+      B.saveState(false, 'immediate');
+      renderLoreSection();
+      B.showToast(`선택한 ${cnt}개 카드의 중요 표시를 해제했습니다.`);
+    });
+
+    rootEl.querySelector('#lbLoreBulkCopyOocBtn').addEventListener('click', async () => {
+      if (selectedLoreIds.size === 0) return B.showToast('먼저 복사할 카드를 체크해 주세요.', 'error');
+      const picked = ensureWorkLorebook().filter((c) => selectedLoreIds.has(c.id));
+      const lines = picked.map((c) => `(${c.category}) ${c.title}: ${c.content}`).join('\n');
+      const hasSecret = picked.some((c) => /(떡밥|비밀|복선|스포)/.test(c.category || ''));
+      const ooc = hasSecret
+        ? `[OOC: 아래 설정 및 떡밥·비밀은 복선·암시로만 은근히 반영하고, 결정적 계기 전에는 직접 폭로하지 말 것. 확인 답 없이 즉시 진행.\n${lines}]`
+        : `[OOC: 다음 장면 전개에 아래 설정/인물 정보를 자연스럽게 반영하고, 확인 답 없이 즉시 진행.\n${lines}]`;
+      const ok = await B.copyToClipboard(ooc);
+      B.showToast(ok ? `선택한 ${picked.length}개 카드의 OOC 투입문을 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    rootEl.querySelector('#lbLoreBulkDeleteBtn').addEventListener('click', async () => {
+      if (selectedLoreIds.size === 0) return B.showToast('먼저 삭제할 카드를 체크해 주세요.', 'error');
+      const count = selectedLoreIds.size;
+      const ok = await B.showConfirm(`선택한 로어북 카드 ${count}개를 한꺼번에 삭제할까요?`, {
+        title: '로어북 일괄 삭제',
+        okText: `${count}개 삭제`,
+        danger: true
+      });
+      if (!ok) return;
+      B.getActiveWork().pluginData.lorebook = ensureWorkLorebook().filter((c) => !selectedLoreIds.has(c.id));
+      selectedLoreIds.clear();
+      B.saveState(false, 'immediate');
+      renderLoreSection();
+      B.showToast(`로어북 카드 ${count}개를 일괄 삭제했습니다.`);
+    });
+
     rootEl.querySelector('#lbLoreGrid').addEventListener('click', async (e) => {
+      if (loreSelectMode) {
+        const card = e.target.closest('[data-lb-lore-card-id]');
+        if (!card) return;
+        const id = card.dataset.lbLoreCardId;
+        if (selectedLoreIds.has(id)) selectedLoreIds.delete(id);
+        else selectedLoreIds.add(id);
+        renderLoreSection();
+        return;
+      }
       const btn = e.target.closest('[data-lb-lore-action]');
       if (!btn) return;
       const cards = ensureWorkLorebook();

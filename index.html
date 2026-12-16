@@ -1048,7 +1048,7 @@
   }
   .steps-grid > * { min-width: 0; }
 
-  /* 사이드바 순서 편집 모드 */
+  /* 사이드바 순서 편집 모드 & 일괄 선택 모드 */
   .sort-mode-banner {
     display: flex;
     align-items: center;
@@ -1062,6 +1062,69 @@
     color: var(--primary);
     font-size: 11.5px;
     font-weight: 700;
+  }
+  .sb-bulk-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+  }
+  .sb-bulk-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .sb-bulk-panel select, .sb-bulk-panel input[type="number"] {
+    padding: 3px 7px;
+    font-size: 12px;
+    height: 27px;
+  }
+  .work-item.selected {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+  .item-pick-chk {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .ep-card.selectable { cursor: pointer; }
+  .ep-card.selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 1.5px var(--primary-border);
+  }
+  .ep-bulk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+  }
+  .ep-bulk-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ep-bulk-bar input[type="text"] {
+    width: 145px;
+    padding: 4px 9px;
+    font-size: 12px;
+    height: 28px;
   }
   .drag-handle {
     display: inline-flex;
@@ -1524,10 +1587,11 @@
       <button id="sidebarCollapseBtn" class="icon-btn" title="사이드바 접기">«</button>
     </div>
 
-    <div class="sidebar-actions">
+    <div class="sidebar-actions" style="flex-wrap:wrap;">
       <button id="addWorkBtn" class="btn-primary btn-sm">+ 새 작품</button>
       <button id="addGroupBtn" class="btn-sm" title="새 그룹 추가">+ 그룹</button>
       <button id="toggleSortModeBtn" class="btn-sm" title="작품·그룹 순서 편집">↕️ 순서</button>
+      <button id="toggleSidebarSelectBtn" class="btn-sm" title="여러 작품 한꺼번에 이동·수정·삭제">☑️ 선택</button>
     </div>
 
     <div id="groupListContainer" class="sidebar-list"></div>
@@ -1791,6 +1855,7 @@
               </div>
             </div>
             <div class="step-head-right">
+              <button id="epToggleSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="epAddNewBtn" type="button" class="btn-primary btn-sm">+ 직접 추가</button>
               <button id="epToggleImportBtn" type="button" class="btn-soft btn-sm">📥 텍스트 가져오기</button>
             </div>
@@ -1849,6 +1914,24 @@
 
           <!-- Auto-collected #Keyword Filter Chips -->
           <div id="epKeywordFilterBar" class="ep-kw-chip-bar hidden"></div>
+
+          <!-- Episode Bulk Action Bar -->
+          <div id="epBulkBar" class="ep-bulk-bar hidden">
+            <div class="ep-bulk-group">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;user-select:none;">
+                <input id="epSelectAllChk" type="checkbox" class="item-pick-chk" />
+                <span>현재 목록 전체 선택</span>
+              </label>
+              <span id="epSelectedCountBadge" class="badge ok">0개 선택</span>
+            </div>
+            <div class="ep-bulk-group">
+              <input id="epBulkKwInput" type="text" placeholder="키워드 입력 (예: 바다)" />
+              <button id="epBulkAddKwBtn" type="button" class="btn-xs btn-soft">+ 키워드 추가</button>
+              <button id="epBulkRemoveKwBtn" type="button" class="btn-xs">- 키워드 제거</button>
+              <button id="epBulkCopyOocBtn" type="button" class="btn-xs btn-success">💉 선택 OOC 복사</button>
+              <button id="epBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
+            </div>
+          </div>
 
           <div id="epListContainer" class="ep-grid"></div>
         </section>
@@ -2320,10 +2403,14 @@
   let confirmResolver = null;
   let sidebarSortMode = false;
   let dragSortState = null;
+  let sidebarSelectMode = false;
+  const selectedWorkIds = new Set();
   let activeUnSubTab = 'merge';
   let editingEpisodeId = null;
   let epSearchQuery = '';
   let epKeywordFilter = '전체';
+  let epSelectMode = false;
+  const selectedEpisodeIds = new Set();
 
   const DEFAULT_CUSTOM_THEME = {
     enabled: false,
@@ -3368,13 +3455,16 @@
   }
 
   function renderWorkItemHtml(work, showGroupLabel = false, inGroup = true) {
-    const isActive = work.id === appState.activeWorkId;
+    const isActive = !sidebarSelectMode && work.id === appState.activeWorkId;
+    const isSelected = sidebarSelectMode && selectedWorkIds.has(work.id);
     const len = (work.currentNote || '').length;
     const gName = showGroupLabel ? ` · ${escapeHtml(getGroupById(work.groupId).name)}` : '';
     const showSort = sidebarSortMode && inGroup;
+    const rowAction = showSort ? '' : (sidebarSelectMode ? 'data-action="pick-work"' : 'data-action="select-work"');
     return `
-      <div class="work-item ${isActive ? 'active' : ''}" ${showSort ? '' : 'data-action="select-work"'} data-work-id="${work.id}" data-group-id="${work.groupId}">
+      <div class="work-item ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}" ${rowAction} data-work-id="${work.id}" data-group-id="${work.groupId}">
         ${showSort ? `<span class="drag-handle" data-drag-type="work" data-work-id="${work.id}" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
+        ${sidebarSelectMode ? `<input type="checkbox" class="item-pick-chk" ${isSelected ? 'checked' : ''} />` : ''}
         <div class="work-item-info">
           <div class="work-item-title">${escapeHtml(work.title)}</div>
           <div class="work-item-meta">
@@ -3382,7 +3472,7 @@
             <span>기록 ${work.history.length}${gName}</span>
           </div>
         </div>
-        <div class="work-item-actions">
+        ${sidebarSelectMode ? '' : `<div class="work-item-actions">
           ${showSort
             ? `<button class="icon-btn" data-action="move-work-up" data-work-id="${work.id}" title="위로">▲</button>
                <button class="icon-btn" data-action="move-work-down" data-work-id="${work.id}" title="아래로">▼</button>`
@@ -3390,7 +3480,7 @@
                <button class="icon-btn" data-action="duplicate-work" data-work-id="${work.id}" title="작품 복제 (IF 분기 · 새 방 이사)">📑</button>
                <button class="icon-btn" data-action="edit-work" data-work-id="${work.id}" title="이름/그룹 수정">✏️</button>
                <button class="icon-btn danger" data-action="delete-work" data-work-id="${work.id}" title="작품 삭제">🗑️</button>`}
-        </div>
+        </div>`}
       </div>
     `;
   }
@@ -3402,6 +3492,14 @@
       sortBtn.classList.toggle('btn-soft', sidebarSortMode);
       sortBtn.textContent = sidebarSortMode ? '✓ 완료' : '↕️ 순서';
     }
+    const selBtn = document.getElementById('toggleSidebarSelectBtn');
+    if (selBtn) {
+      selBtn.classList.toggle('btn-soft', sidebarSelectMode);
+      selBtn.textContent = sidebarSelectMode ? '✓ 완료' : '☑️ 선택';
+    }
+
+    const validIds = new Set(appState.works.map((w) => w.id));
+    [...selectedWorkIds].forEach((id) => { if (!validIds.has(id)) selectedWorkIds.delete(id); });
 
     const pinnedWorks = appState.works.filter((w) => w.pinned);
     let html = '';
@@ -3415,7 +3513,36 @@
       `;
     }
 
-    if (pinnedWorks.length > 0 && !sidebarSortMode) {
+    if (sidebarSelectMode) {
+      const allChecked = appState.works.length > 0 && selectedWorkIds.size === appState.works.length;
+      const groupOptions = appState.groups.map((g) => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+      html += `
+        <div class="sb-bulk-panel">
+          <div class="sb-bulk-row" style="justify-content:space-between;">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;user-select:none;">
+              <input type="checkbox" class="item-pick-chk" data-action="sb-select-all" ${allChecked ? 'checked' : ''} />
+              <span>전체 (${selectedWorkIds.size}/${appState.works.length})</span>
+            </label>
+            <button type="button" class="btn-xs btn-primary" data-action="exit-sb-select">완료</button>
+          </div>
+          <div class="sb-bulk-row">
+            <select id="sbBulkGroupSelect" style="flex:1;min-width:95px;" title="이동할 그룹">${groupOptions}</select>
+            <button type="button" class="btn-xs btn-soft" data-action="sb-bulk-move">그룹 이동</button>
+          </div>
+          <div class="sb-bulk-row">
+            <input id="sbBulkCharsInput" type="number" min="200" max="30000" step="50" placeholder="목표 글자 수" style="flex:1;min-width:85px;" />
+            <button type="button" class="btn-xs btn-soft" data-action="sb-bulk-chars">글자 수 적용</button>
+          </div>
+          <div class="sb-bulk-row">
+            <button type="button" class="btn-xs" data-action="sb-bulk-pin">📌 고정</button>
+            <button type="button" class="btn-xs" data-action="sb-bulk-unpin">해제</button>
+            <button type="button" class="btn-xs btn-danger-soft" data-action="sb-bulk-delete" style="margin-left:auto;">🗑️ 삭제</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (pinnedWorks.length > 0 && !sidebarSortMode && !sidebarSelectMode) {
       html += `
         <div class="pinned-section">
           <div class="section-mini-title">
@@ -3976,6 +4103,29 @@ ${(reportText || '').trim()}`;
       const isFiltered = Boolean(q) || epKeywordFilter !== '전체';
       countBadge.textContent = isFiltered ? `${filtered.length} / ${list.length}개` : `${list.length}개`;
     }
+    const validEpIds = new Set(list.map((e) => e.id));
+    [...selectedEpisodeIds].forEach((id) => { if (!validEpIds.has(id)) selectedEpisodeIds.delete(id); });
+
+    const toggleEpSelBtn = document.getElementById('epToggleSelectBtn');
+    if (toggleEpSelBtn) {
+      toggleEpSelBtn.classList.toggle('btn-soft', epSelectMode);
+      toggleEpSelBtn.textContent = epSelectMode ? '✓ 선택 완료' : '☑️ 일괄 선택';
+    }
+    const epBulkBar = document.getElementById('epBulkBar');
+    if (epBulkBar) {
+      epBulkBar.classList.toggle('hidden', !epSelectMode);
+      if (epSelectMode) {
+        const selInFiltered = filtered.filter((e) => selectedEpisodeIds.has(e.id)).length;
+        const allChk = document.getElementById('epSelectAllChk');
+        if (allChk) {
+          allChk.checked = filtered.length > 0 && selInFiltered === filtered.length;
+          allChk.indeterminate = selInFiltered > 0 && selInFiltered < filtered.length;
+        }
+        const badge = document.getElementById('epSelectedCountBadge');
+        if (badge) badge.textContent = `${selectedEpisodeIds.size}개 선택`;
+      }
+    }
+
     const container = document.getElementById('epListContainer');
     if (!container) return;
 
@@ -3986,27 +4136,35 @@ ${(reportText || '').trim()}`;
       return;
     }
 
-    container.innerHTML = filtered.map((ep) => `
-      <div class="ep-card">
-        <div class="ep-card-head">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <strong style="font-size:14px;">${escapeHtml(ep.title)}</strong>
-            ${ep.whoKnows ? `<span class="badge">👁️ ${escapeHtml(ep.whoKnows)}</span>` : ''}
+    container.innerHTML = filtered.map((ep) => {
+      const isChecked = epSelectMode && selectedEpisodeIds.has(ep.id);
+      return `
+        <div class="ep-card ${epSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-ep-card-id="${ep.id}">
+          <div class="ep-card-head">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${epSelectMode ? `<input type="checkbox" class="item-pick-chk" ${isChecked ? 'checked' : ''} />` : ''}
+              <strong style="font-size:14px;">${escapeHtml(ep.title)}</strong>
+              ${ep.whoKnows ? `<span class="badge">👁️ ${escapeHtml(ep.whoKnows)}</span>` : ''}
+            </div>
+            ${epSelectMode ? '' : `
+              <div style="display:flex;gap:3px;">
+                <button type="button" class="icon-btn" data-ep-act="edit" data-ep-id="${ep.id}" title="수정">✏️</button>
+                <button type="button" class="icon-btn danger" data-ep-act="delete" data-ep-id="${ep.id}" title="삭제">🗑️</button>
+              </div>
+            `}
           </div>
-          <div style="display:flex;gap:3px;">
-            <button type="button" class="icon-btn" data-ep-act="edit" data-ep-id="${ep.id}" title="수정">✏️</button>
-            <button type="button" class="icon-btn danger" data-ep-act="delete" data-ep-id="${ep.id}" title="삭제">🗑️</button>
-          </div>
+          ${ep.keywords ? `<div class="ep-card-keywords"># ${escapeHtml(ep.keywords)}</div>` : ''}
+          <div class="ep-card-summary">${escapeHtml(ep.summary)}</div>
+          ${ep.recallLine ? `<div class="ep-card-recall">💬 ${escapeHtml(ep.recallLine)}</div>` : ''}
+          ${epSelectMode ? '' : `
+            <div class="action-row">
+              <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 지문 호출 복사</button>
+              <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-ooc" data-ep-id="${ep.id}">💉 OOC 기억 주입 복사</button>
+            </div>
+          `}
         </div>
-        ${ep.keywords ? `<div class="ep-card-keywords"># ${escapeHtml(ep.keywords)}</div>` : ''}
-        <div class="ep-card-summary">${escapeHtml(ep.summary)}</div>
-        ${ep.recallLine ? `<div class="ep-card-recall">💬 ${escapeHtml(ep.recallLine)}</div>` : ''}
-        <div class="action-row">
-          <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 지문 호출 복사</button>
-          <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-ooc" data-ep-id="${ep.id}">💉 OOC 기억 주입 복사</button>
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function openEpisodeForm(ep = null) {
@@ -5552,20 +5710,145 @@ ${bodyOnly}${pinnedContext}`;
       showToast('기본 라이트/다크 테마로 복원했습니다.');
     });
 
-    // Sidebar Sort Mode Toggle & Button Moves
+    // Sidebar Sort Mode & Multi-Select Mode Toggles
     document.getElementById('toggleSortModeBtn').addEventListener('click', () => {
       sidebarSortMode = !sidebarSortMode;
+      if (sidebarSortMode) {
+        sidebarSelectMode = false;
+        selectedWorkIds.clear();
+      }
+      renderSidebarList();
+    });
+
+    document.getElementById('toggleSidebarSelectBtn').addEventListener('click', () => {
+      sidebarSelectMode = !sidebarSelectMode;
+      if (sidebarSelectMode) {
+        sidebarSortMode = false;
+      } else {
+        selectedWorkIds.clear();
+      }
       renderSidebarList();
     });
 
     const listEl = document.getElementById('groupListContainer');
-    listEl.addEventListener('click', (e) => {
+    listEl.addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-action="sb-select-all"]');
+      if (!chk) return;
+      if (chk.checked) appState.works.forEach((w) => selectedWorkIds.add(w.id));
+      else selectedWorkIds.clear();
+      renderSidebarList();
+    });
+
+    listEl.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
       const act = btn.dataset.action;
       if (act === 'exit-sort-mode') {
         sidebarSortMode = false;
         renderSidebarList();
+      } else if (act === 'exit-sb-select') {
+        sidebarSelectMode = false;
+        selectedWorkIds.clear();
+        renderSidebarList();
+      } else if (act === 'pick-work') {
+        const wid = btn.dataset.workId;
+        if (selectedWorkIds.has(wid)) selectedWorkIds.delete(wid);
+        else selectedWorkIds.add(wid);
+        renderSidebarList();
+      } else if (act === 'sb-bulk-move') {
+        if (selectedWorkIds.size === 0) return showToast('먼저 이동할 작품을 체크해 주세요.', 'error');
+        const targetGroupId = document.getElementById('sbBulkGroupSelect')?.value || DEFAULT_GROUP_ID;
+        const g = getGroupById(targetGroupId);
+        let moved = 0;
+        appState.works.forEach((w) => {
+          if (selectedWorkIds.has(w.id)) {
+            w.groupId = targetGroupId;
+            moved += 1;
+          }
+        });
+        g.collapsed = false;
+        saveState(false, 'immediate');
+        renderSidebarList();
+        renderActiveWork();
+        showToast(`선택한 ${moved}개 작품을 [${g.name}] 그룹으로 일괄 이동했습니다!`, 'success');
+      } else if (act === 'sb-bulk-chars') {
+        if (selectedWorkIds.size === 0) return showToast('먼저 변경할 작품을 체크해 주세요.', 'error');
+        const raw = document.getElementById('sbBulkCharsInput')?.value;
+        const chars = clampChars(raw, 0);
+        if (!raw || chars < 200) return showToast('200~30,000 사이의 목표 글자 수를 입력해 주세요.', 'error');
+        let changed = 0;
+        appState.works.forEach((w) => {
+          if (selectedWorkIds.has(w.id)) {
+            w.targetChars = chars;
+            changed += 1;
+          }
+        });
+        saveState(false, 'immediate');
+        renderSidebarList();
+        renderActiveWork();
+        showToast(`선택한 ${changed}개 작품의 목표 글자 수를 ${chars.toLocaleString()}자로 일괄 변경했습니다!`, 'success');
+      } else if (act === 'sb-bulk-pin') {
+        if (selectedWorkIds.size === 0) return showToast('먼저 고정할 작품을 체크해 주세요.', 'error');
+        let cnt = 0;
+        appState.works.forEach((w) => {
+          if (selectedWorkIds.has(w.id)) { w.pinned = true; cnt += 1; }
+        });
+        saveState(false, 'immediate');
+        renderSidebarList();
+        renderActiveWork();
+        showToast(`선택한 ${cnt}개 작품을 상단 고정했습니다!`, 'success');
+      } else if (act === 'sb-bulk-unpin') {
+        if (selectedWorkIds.size === 0) return showToast('먼저 고정 해제할 작품을 체크해 주세요.', 'error');
+        let cnt = 0;
+        appState.works.forEach((w) => {
+          if (selectedWorkIds.has(w.id)) { w.pinned = false; cnt += 1; }
+        });
+        saveState(false, 'immediate');
+        renderSidebarList();
+        renderActiveWork();
+        showToast(`선택한 ${cnt}개 작품의 상단 고정을 해제했습니다.`);
+      } else if (act === 'sb-bulk-delete') {
+        if (selectedWorkIds.size === 0) return showToast('먼저 삭제할 작품을 체크해 주세요.', 'error');
+        const count = selectedWorkIds.size;
+        const ok = await showConfirm(
+          `선택한 작품 ${count}개와 해당 작품들의 유저노트·에피소드·설정 데이터를 한꺼번에 삭제할까요?`,
+          { title: '작품 일괄 삭제', okText: `${count}개 삭제`, danger: true }
+        );
+        if (!ok) return;
+        selectedWorkIds.forEach((id) => saveStep3Draft(id, ''));
+        appState.works = appState.works.filter((w) => !selectedWorkIds.has(w.id));
+        selectedWorkIds.clear();
+        if (appState.works.length === 0) {
+          const defGroup = getGroupById(DEFAULT_GROUP_ID);
+          appState.works.push({
+            id: uid('w'),
+            title: '내 첫 번째 작품',
+            groupId: DEFAULT_GROUP_ID,
+            targetChars: defGroup.defaultTargetChars,
+            pinned: false,
+            currentNote: '',
+            newReport: '',
+            memo: '',
+            memoOpen: false,
+            pinnedEvents: '',
+            pinnedEventsOpen: false,
+            turnNote: '',
+            turnStatus: '',
+            quickMemo: '',
+            history: [],
+            episodes: [],
+            pluginData: {}
+          });
+        }
+        if (!appState.works.some((w) => w.id === appState.activeWorkId)) {
+          appState.activeWorkId = appState.works[0].id;
+          resetUndoSnapshot();
+        }
+        saveState(false, 'immediate');
+        renderSidebarList();
+        renderActiveWork();
+        notifyPlugins('onWorkChange');
+        showToast(`작품 ${count}개를 일괄 삭제했습니다.`);
       } else if (act === 'move-group-up') {
         e.stopPropagation();
         moveGroupStep(btn.dataset.groupId, -1);
@@ -5807,7 +6090,107 @@ ${bodyOnly}${pinnedContext}`;
       renderEpisodeList();
     });
 
+    document.getElementById('epToggleSelectBtn').addEventListener('click', () => {
+      epSelectMode = !epSelectMode;
+      if (!epSelectMode) selectedEpisodeIds.clear();
+      renderEpisodeList();
+    });
+
+    document.getElementById('epSelectAllChk').addEventListener('change', (e) => {
+      const shouldCheck = e.target.checked;
+      document.querySelectorAll('#epListContainer [data-ep-card-id]').forEach((card) => {
+        const id = card.dataset.epCardId;
+        if (shouldCheck) selectedEpisodeIds.add(id);
+        else selectedEpisodeIds.delete(id);
+      });
+      renderEpisodeList();
+    });
+
+    document.getElementById('epBulkAddKwBtn').addEventListener('click', () => {
+      if (selectedEpisodeIds.size === 0) return showToast('먼저 키워드를 추가할 에피소드를 체크해 주세요.', 'error');
+      const rawKw = document.getElementById('epBulkKwInput').value.trim().replace(/^#+/, '');
+      if (!rawKw) return showToast('추가할 키워드를 입력해 주세요.', 'error');
+      const work = getActiveWork();
+      let changed = 0;
+      (work.episodes || []).forEach((ep) => {
+        if (selectedEpisodeIds.has(ep.id)) {
+          const existing = extractEpisodeKeywords(ep);
+          if (!existing.some((k) => k.toLowerCase() === rawKw.toLowerCase())) {
+            existing.push(rawKw);
+            ep.keywords = existing.join(', ');
+            changed += 1;
+          }
+        }
+      });
+      document.getElementById('epBulkKwInput').value = '';
+      saveState(false, 'immediate');
+      renderEpisodeList();
+      showToast(`선택한 에피소드에 #${rawKw} 키워드를 일괄 추가했습니다! (${changed}건 반영)`, 'success');
+    });
+
+    document.getElementById('epBulkRemoveKwBtn').addEventListener('click', () => {
+      if (selectedEpisodeIds.size === 0) return showToast('먼저 키워드를 제거할 에피소드를 체크해 주세요.', 'error');
+      const rawKw = document.getElementById('epBulkKwInput').value.trim().replace(/^#+/, '');
+      if (!rawKw) return showToast('제거할 키워드를 입력해 주세요.', 'error');
+      const work = getActiveWork();
+      let changed = 0;
+      (work.episodes || []).forEach((ep) => {
+        if (selectedEpisodeIds.has(ep.id)) {
+          const existing = extractEpisodeKeywords(ep);
+          const filteredKws = existing.filter((k) => k.toLowerCase() !== rawKw.toLowerCase());
+          if (filteredKws.length !== existing.length) {
+            ep.keywords = filteredKws.join(', ');
+            changed += 1;
+          }
+        }
+      });
+      document.getElementById('epBulkKwInput').value = '';
+      saveState(false, 'immediate');
+      renderEpisodeList();
+      showToast(`선택한 에피소드에서 #${rawKw} 키워드를 일괄 제거했습니다! (${changed}건 반영)`, 'success');
+    });
+
+    document.getElementById('epBulkCopyOocBtn').addEventListener('click', async () => {
+      if (selectedEpisodeIds.size === 0) return showToast('먼저 복사할 에피소드를 체크해 주세요.', 'error');
+      const work = getActiveWork();
+      const picked = (work.episodes || []).filter((ep) => selectedEpisodeIds.has(ep.id));
+      const lines = picked.map((ep) => {
+        const who = ep.whoKnows ? `(${ep.whoKnows})` : '';
+        const cleanSummary = String(ep.summary || '').trim().replace(/[.。]+$/g, '');
+        return `- ${ep.title}${who}: ${cleanSummary}`;
+      }).join('\n');
+      const ooc = `[OOC: 과거 기억 일괄 참고:\n${lines}\n위 기억들을 현재 장면에 자연스럽게 반영하되 모르는 인물은 모른 채로 두고, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.]`;
+      const ok = await copyToClipboard(ooc);
+      showToast(ok ? `💉 선택한 ${picked.length}개 에피소드의 통합 OOC 기억 주입문을 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    document.getElementById('epBulkDeleteBtn').addEventListener('click', async () => {
+      if (selectedEpisodeIds.size === 0) return showToast('먼저 삭제할 에피소드를 체크해 주세요.', 'error');
+      const count = selectedEpisodeIds.size;
+      const ok = await showConfirm(`선택한 에피소드 카드 ${count}개를 한꺼번에 삭제할까요?`, {
+        title: '에피소드 일괄 삭제',
+        okText: `${count}개 삭제`,
+        danger: true
+      });
+      if (!ok) return;
+      const work = getActiveWork();
+      work.episodes = (work.episodes || []).filter((ep) => !selectedEpisodeIds.has(ep.id));
+      selectedEpisodeIds.clear();
+      saveState(false, 'immediate');
+      renderEpisodeList();
+      showToast(`에피소드 카드 ${count}개를 일괄 삭제했습니다.`);
+    });
+
     document.getElementById('epListContainer').addEventListener('click', async (e) => {
+      if (epSelectMode) {
+        const card = e.target.closest('[data-ep-card-id]');
+        if (!card) return;
+        const id = card.dataset.epCardId;
+        if (selectedEpisodeIds.has(id)) selectedEpisodeIds.delete(id);
+        else selectedEpisodeIds.add(id);
+        renderEpisodeList();
+        return;
+      }
       const btn = e.target.closest('[data-ep-act]');
       if (!btn) return;
       const work = getActiveWork();
