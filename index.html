@@ -1151,6 +1151,24 @@
   }
   .sort-over-top { box-shadow: inset 0 3px 0 0 var(--primary); }
   .sort-over-bottom { box-shadow: inset 0 -3px 0 0 var(--primary); }
+  .sort-over-left { box-shadow: inset 4px 0 0 0 var(--primary) !important; }
+  .sort-over-right { box-shadow: inset -4px 0 0 0 var(--primary) !important; }
+  .grid-sort-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+  }
   .group-works.sort-drop-target {
     background: var(--primary-soft);
     outline: 1.5px dashed var(--primary);
@@ -1855,6 +1873,7 @@
               </div>
             </div>
             <div class="step-head-right">
+              <button id="epToggleSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="epToggleSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="epAddNewBtn" type="button" class="btn-primary btn-sm">+ 직접 추가</button>
               <button id="epToggleImportBtn" type="button" class="btn-soft btn-sm">📥 텍스트 가져오기</button>
@@ -1914,6 +1933,15 @@
 
           <!-- Auto-collected #Keyword Filter Chips -->
           <div id="epKeywordFilterBar" class="ep-kw-chip-bar hidden"></div>
+
+          <!-- Episode Sort Banner -->
+          <div id="epSortBanner" class="grid-sort-banner hidden">
+            <span>⋮⋮ 손잡이 드래그 · ▲▼로 에피소드 순서 변경</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button id="epReverseOrderBtn" type="button" class="btn-xs">⇅ 순서 뒤집기</button>
+              <button id="epExitSortBtn" type="button" class="btn-xs btn-primary">완료</button>
+            </div>
+          </div>
 
           <!-- Episode Bulk Action Bar -->
           <div id="epBulkBar" class="ep-bulk-bar hidden">
@@ -2410,6 +2438,7 @@
   let epSearchQuery = '';
   let epKeywordFilter = '전체';
   let epSelectMode = false;
+  let epSortMode = false;
   const selectedEpisodeIds = new Set();
 
   const DEFAULT_CUSTOM_THEME = {
@@ -4106,6 +4135,14 @@ ${(reportText || '').trim()}`;
     const validEpIds = new Set(list.map((e) => e.id));
     [...selectedEpisodeIds].forEach((id) => { if (!validEpIds.has(id)) selectedEpisodeIds.delete(id); });
 
+    const toggleEpSortBtn = document.getElementById('epToggleSortBtn');
+    if (toggleEpSortBtn) {
+      toggleEpSortBtn.classList.toggle('btn-soft', epSortMode);
+      toggleEpSortBtn.textContent = epSortMode ? '✓ 완료' : '↕️ 순서';
+    }
+    const epSortBanner = document.getElementById('epSortBanner');
+    if (epSortBanner) epSortBanner.classList.toggle('hidden', !epSortMode);
+
     const toggleEpSelBtn = document.getElementById('epToggleSelectBtn');
     if (toggleEpSelBtn) {
       toggleEpSelBtn.classList.toggle('btn-soft', epSelectMode);
@@ -4136,27 +4173,33 @@ ${(reportText || '').trim()}`;
       return;
     }
 
-    container.innerHTML = filtered.map((ep) => {
+    container.innerHTML = filtered.map((ep, idx) => {
       const isChecked = epSelectMode && selectedEpisodeIds.has(ep.id);
       return `
         <div class="ep-card ${epSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-ep-card-id="${ep.id}">
           <div class="ep-card-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${epSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
               ${epSelectMode ? `<input type="checkbox" class="item-pick-chk" ${isChecked ? 'checked' : ''} />` : ''}
               <strong style="font-size:14px;">${escapeHtml(ep.title)}</strong>
               ${ep.whoKnows ? `<span class="badge">👁️ ${escapeHtml(ep.whoKnows)}</span>` : ''}
             </div>
-            ${epSelectMode ? '' : `
+            ${epSortMode ? `
+              <div style="display:flex;gap:2px;">
+                <button type="button" class="icon-btn" data-ep-act="move-up" data-ep-id="${ep.id}" title="앞으로 이동" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="icon-btn" data-ep-act="move-down" data-ep-id="${ep.id}" title="뒤로 이동" ${idx === filtered.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            ` : (epSelectMode ? '' : `
               <div style="display:flex;gap:3px;">
                 <button type="button" class="icon-btn" data-ep-act="edit" data-ep-id="${ep.id}" title="수정">✏️</button>
                 <button type="button" class="icon-btn danger" data-ep-act="delete" data-ep-id="${ep.id}" title="삭제">🗑️</button>
               </div>
-            `}
+            `)}
           </div>
           ${ep.keywords ? `<div class="ep-card-keywords"># ${escapeHtml(ep.keywords)}</div>` : ''}
           <div class="ep-card-summary">${escapeHtml(ep.summary)}</div>
           ${ep.recallLine ? `<div class="ep-card-recall">💬 ${escapeHtml(ep.recallLine)}</div>` : ''}
-          ${epSelectMode ? '' : `
+          ${(epSelectMode || epSortMode) ? '' : `
             <div class="action-row">
               <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 지문 호출 복사</button>
               <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-ooc" data-ep-id="${ep.id}">💉 OOC 기억 주입 복사</button>
@@ -6090,9 +6133,47 @@ ${bodyOnly}${pinnedContext}`;
       renderEpisodeList();
     });
 
+    document.getElementById('epToggleSortBtn').addEventListener('click', () => {
+      epSortMode = !epSortMode;
+      if (epSortMode) {
+        epSelectMode = false;
+        selectedEpisodeIds.clear();
+      }
+      renderEpisodeList();
+    });
+    document.getElementById('epExitSortBtn').addEventListener('click', () => {
+      epSortMode = false;
+      renderEpisodeList();
+    });
+    document.getElementById('epReverseOrderBtn').addEventListener('click', () => {
+      const work = getActiveWork();
+      if (!Array.isArray(work.episodes) || work.episodes.length < 2) {
+        return showToast('뒤집을 에피소드가 2개 이상 필요합니다.');
+      }
+      work.episodes.reverse();
+      saveState(false, 'immediate');
+      renderEpisodeList();
+      showToast('에피소드 순서를 위아래로 뒤집었습니다!', 'success');
+    });
+
+    attachGridSorter({
+      containerEl: document.getElementById('epListContainer'),
+      itemSelector: '.ep-card',
+      idAttr: 'data-ep-card-id',
+      isEnabled: () => epSortMode,
+      onReorder: (srcId, targetId, placeAfter) => {
+        const work = getActiveWork();
+        if (reorderArrayById(work.episodes, srcId, targetId, placeAfter)) {
+          saveState(false, 'immediate');
+          renderEpisodeList();
+        }
+      }
+    });
+
     document.getElementById('epToggleSelectBtn').addEventListener('click', () => {
       epSelectMode = !epSelectMode;
-      if (!epSelectMode) selectedEpisodeIds.clear();
+      if (epSelectMode) epSortMode = false;
+      else selectedEpisodeIds.clear();
       renderEpisodeList();
     });
 
@@ -6197,7 +6278,13 @@ ${bodyOnly}${pinnedContext}`;
       const ep = work.episodes.find((x) => x.id === btn.dataset.epId);
       if (!ep) return;
       const act = btn.dataset.epAct;
-      if (act === 'copy-recall') {
+      if (act === 'move-up' || act === 'move-down') {
+        const visibleIds = [...document.querySelectorAll('#epListContainer [data-ep-card-id]')].map((el) => el.dataset.epCardId);
+        if (stepArrayById(work.episodes, ep.id, act === 'move-up' ? -1 : 1, visibleIds)) {
+          saveState(false, 'immediate');
+          renderEpisodeList();
+        }
+      } else if (act === 'copy-recall') {
         const line = (ep.recallLine || `*${ep.title}이 문득 떠올랐다.*`).trim();
         const ok = await copyToClipboard(line);
         showToast(ok ? '💬 지문 호출 문장을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
@@ -6229,6 +6316,100 @@ ${bodyOnly}${pinnedContext}`;
       if (tb) ro.observe(tb);
       if (mb) ro.observe(mb);
     }
+  }
+
+  /* ---------- Shared Card-Grid Sorting Helpers (PC & Mobile Pointer DnD) ---------- */
+  function reorderArrayById(arr, srcId, targetId, placeAfter) {
+    if (!Array.isArray(arr) || !srcId || !targetId || srcId === targetId) return false;
+    const fromIdx = arr.findIndex((x) => x && x.id === srcId);
+    if (fromIdx === -1) return false;
+    const [moved] = arr.splice(fromIdx, 1);
+    let toIdx = arr.findIndex((x) => x && x.id === targetId);
+    if (toIdx === -1) arr.push(moved);
+    else arr.splice(placeAfter ? toIdx + 1 : toIdx, 0, moved);
+    return true;
+  }
+
+  function stepArrayById(arr, itemId, delta, visibleIds = null) {
+    if (!Array.isArray(arr) || !itemId || !delta) return false;
+    if (Array.isArray(visibleIds) && visibleIds.length > 0) {
+      const vIdx = visibleIds.indexOf(itemId);
+      const targetId = visibleIds[vIdx + delta];
+      if (vIdx === -1 || !targetId) return false;
+      return reorderArrayById(arr, itemId, targetId, delta > 0);
+    }
+    const idx = arr.findIndex((x) => x && x.id === itemId);
+    const next = idx + delta;
+    if (idx === -1 || next < 0 || next >= arr.length) return false;
+    const [moved] = arr.splice(idx, 1);
+    arr.splice(next, 0, moved);
+    return true;
+  }
+
+  function attachGridSorter({ containerEl, itemSelector, idAttr, isEnabled, onReorder }) {
+    if (!containerEl || containerEl.dataset.gridSorterBound) return;
+    containerEl.dataset.gridSorterBound = '1';
+    let state = null;
+
+    const clearVisuals = () => {
+      containerEl
+        .querySelectorAll('.sort-dragging,.sort-over-top,.sort-over-bottom,.sort-over-left,.sort-over-right')
+        .forEach((el) => el.classList.remove('sort-dragging', 'sort-over-top', 'sort-over-bottom', 'sort-over-left', 'sort-over-right'));
+    };
+
+    containerEl.addEventListener('pointerdown', (e) => {
+      if (typeof isEnabled === 'function' && !isEnabled()) return;
+      const handle = e.target.closest('.drag-handle');
+      if (!handle) return;
+      const srcEl = handle.closest(itemSelector);
+      if (!srcEl || !containerEl.contains(srcEl)) return;
+      const srcId = srcEl.getAttribute(idAttr);
+      if (!srcId) return;
+      e.preventDefault();
+      state = { srcId, srcEl, targetId: null, placeAfter: false };
+      srcEl.classList.add('sort-dragging');
+      try { handle.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    document.addEventListener('pointermove', (e) => {
+      if (!state) return;
+      containerEl
+        .querySelectorAll('.sort-over-top,.sort-over-bottom,.sort-over-left,.sort-over-right')
+        .forEach((el) => el.classList.remove('sort-over-top', 'sort-over-bottom', 'sort-over-left', 'sort-over-right'));
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const target = under ? under.closest(itemSelector) : null;
+      if (!target || !containerEl.contains(target)) return;
+      const tid = target.getAttribute(idAttr);
+      if (!tid || tid === state.srcId) return;
+
+      const tRect = target.getBoundingClientRect();
+      const cRect = containerEl.getBoundingClientRect();
+      const singleCol = cRect.width > 0 && tRect.width >= cRect.width * 0.68;
+      if (singleCol) {
+        const after = e.clientY > tRect.top + tRect.height / 2;
+        target.classList.add(after ? 'sort-over-bottom' : 'sort-over-top');
+        state.targetId = tid;
+        state.placeAfter = after;
+      } else {
+        const after = e.clientX > tRect.left + tRect.width / 2;
+        target.classList.add(after ? 'sort-over-right' : 'sort-over-left');
+        state.targetId = tid;
+        state.placeAfter = after;
+      }
+    });
+
+    const finish = (commit) => {
+      if (!state) return;
+      const s = state;
+      state = null;
+      clearVisuals();
+      if (commit && s.targetId && typeof onReorder === 'function') {
+        onReorder(s.srcId, s.targetId, s.placeAfter);
+      }
+    };
+
+    document.addEventListener('pointerup', () => finish(true));
+    document.addEventListener('pointercancel', () => finish(false));
   }
 
   /* ---------- Public Bridge for Modular Plugin Tabs ---------- */
@@ -6278,7 +6459,10 @@ ${bodyOnly}${pinnedContext}`;
     escapeHtml,
     uid,
     cleanForbiddenSymbols,
-    detectForbiddenSymbols
+    detectForbiddenSymbols,
+    reorderArrayById,
+    stepArrayById,
+    attachGridSorter
   };
 
   /* ---------- Bootstrap ---------- */

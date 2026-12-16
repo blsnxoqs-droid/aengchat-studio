@@ -473,8 +473,10 @@
   let spSearchQuery = '';
   let editingSpId = null;
   let drawerSelectMode = false;
+  let drawerSortMode = false;
   const selectedDrawerIds = new Set();
   let spSelectMode = false;
+  let spSortMode = false;
   const selectedSpIds = new Set();
   let rootEl = null;
 
@@ -1317,6 +1319,7 @@ ${masterText.trim()}`;
               </div>
             </div>
             <div class="step-head-right">
+              <button id="psToggleDrawerSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="psToggleDrawerSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="psToggleDrawerFormBtn" type="button" class="btn-primary btn-sm">+ 새 프롬프트 추가</button>
               <button id="psExportArchiveBtn1" type="button" class="btn-sm">📤 보관함 백업</button>
@@ -1349,6 +1352,12 @@ ${masterText.trim()}`;
               </div>
             </div>
             <input id="psDrawerSearchInput" type="text" placeholder="🔍 제목, 메모, 본문 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+          </div>
+
+          <!-- Drawer Sort Banner -->
+          <div id="psDrawerSortBanner" class="grid-sort-banner hidden">
+            <span>⋮⋮ 손잡이 드래그 · ▲▼로 서랍 항목 순서 변경</span>
+            <button id="psExitDrawerSortBtn" type="button" class="btn-xs btn-primary">완료</button>
           </div>
 
           <!-- Drawer Bulk Action Bar -->
@@ -1384,6 +1393,7 @@ ${masterText.trim()}`;
               </div>
             </div>
             <div class="step-head-right">
+              <button id="psToggleSpSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="psToggleSpSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="psToggleSpFormBtn" type="button" class="btn-primary btn-sm">+ 새 공용 페르소나</button>
             </div>
@@ -1415,6 +1425,12 @@ ${masterText.trim()}`;
               </div>
             </div>
             <input id="psSpSearchInput" type="text" placeholder="🔍 페르소나 제목, 내용 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+          </div>
+
+          <!-- Shared Persona Sort Banner -->
+          <div id="psSpSortBanner" class="grid-sort-banner hidden">
+            <span>⋮⋮ 손잡이 드래그 · ▲▼로 공용 페르소나 순서 변경</span>
+            <button id="psExitSpSortBtn" type="button" class="btn-xs btn-primary">완료</button>
           </div>
 
           <!-- Shared Persona Bulk Action Bar -->
@@ -1727,14 +1743,16 @@ ${masterText.trim()}`;
       container.innerHTML = '<div class="ps-empty">저장된 상태창 프리셋이 없습니다. 자주 쓰는 조합을 저장해 두면 새 방에서 1초 만에 꺼내 쓸 수 있어요.</div>';
       return;
     }
-    container.innerHTML = list.map((item) => `
+    container.innerHTML = list.map((item, idx) => `
       <div class="ps-slot-card">
         <div class="ps-slot-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="badge">${item.cfg?.mode === 'standalone' ? '❌ 풀세팅' : '⭕ 덧붙이기'}</span>
             <strong style="font-size:13px;">${B.escapeHtml(item.label)}</strong>
           </div>
-          <div style="display:flex;gap:4px;">
+          <div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="icon-btn" data-ps-sp-action="up" data-sp-id="${item.id}" title="위로" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button type="button" class="icon-btn" data-ps-sp-action="down" data-sp-id="${item.id}" title="아래로" ${idx === list.length - 1 ? 'disabled' : ''}>▼</button>
             <button type="button" class="btn-xs btn-soft" data-ps-sp-action="copy" data-sp-id="${item.id}">복사</button>
             <button type="button" class="btn-xs" data-ps-sp-action="load" data-sp-id="${item.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-ps-sp-action="delete" data-sp-id="${item.id}">삭제</button>
@@ -1830,6 +1848,14 @@ ${masterText.trim()}`;
     const existingDrawerIds = new Set(items.map((x) => x.id));
     [...selectedDrawerIds].forEach((id) => { if (!existingDrawerIds.has(id)) selectedDrawerIds.delete(id); });
 
+    const toggleDrwSortBtn = rootEl.querySelector('#psToggleDrawerSortBtn');
+    if (toggleDrwSortBtn) {
+      toggleDrwSortBtn.classList.toggle('btn-soft', drawerSortMode);
+      toggleDrwSortBtn.textContent = drawerSortMode ? '✓ 완료' : '↕️ 순서';
+    }
+    const drwSortBanner = rootEl.querySelector('#psDrawerSortBanner');
+    if (drwSortBanner) drwSortBanner.classList.toggle('hidden', !drawerSortMode);
+
     const toggleDrwBtn = rootEl.querySelector('#psToggleDrawerSelectBtn');
     if (toggleDrwBtn) {
       toggleDrwBtn.classList.toggle('btn-soft', drawerSelectMode);
@@ -1858,27 +1884,33 @@ ${masterText.trim()}`;
       return;
     }
 
-    grid.innerHTML = filtered.map((item) => {
+    grid.innerHTML = filtered.map((item, idx) => {
       const isChecked = drawerSelectMode && selectedDrawerIds.has(item.id);
       return `
         <div class="ps-lore-card ${drawerSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-ps-drawer-card-id="${item.id}">
           <div class="ps-lore-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${drawerSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
               ${drawerSelectMode ? `<input type="checkbox" class="ps-card-chk" ${isChecked ? 'checked' : ''} />` : ''}
               <span class="badge">${B.escapeHtml(item.category || '미분류')}</span>
               <strong style="font-size:13.5px;">${B.escapeHtml(item.title)}</strong>
             </div>
-            ${drawerSelectMode ? '' : `
+            ${drawerSortMode ? `
+              <div style="display:flex;gap:2px;">
+                <button type="button" class="icon-btn" data-ps-drawer-action="move-up" data-drawer-id="${item.id}" title="앞으로 이동" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="icon-btn" data-ps-drawer-action="move-down" data-drawer-id="${item.id}" title="뒤로 이동" ${idx === filtered.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            ` : (drawerSelectMode ? '' : `
               <div style="display:flex;gap:3px;">
                 <button type="button" class="icon-btn" data-ps-drawer-action="edit" data-drawer-id="${item.id}" title="수정">✏️</button>
                 <button type="button" class="icon-btn danger" data-ps-drawer-action="delete" data-drawer-id="${item.id}" title="삭제">🗑️</button>
               </div>
-            `}
+            `)}
           </div>
           ${item.note ? `<div class="ps-keywords">💡 ${B.escapeHtml(item.note)}</div>` : ''}
           <div class="ps-lore-body">${B.escapeHtml(item.text)}</div>
           <div class="action-row" style="margin-top:8px;">
-            ${drawerSelectMode ? '' : `<button type="button" class="btn-xs btn-soft grow" data-ps-drawer-action="copy" data-drawer-id="${item.id}">📋 복사</button>`}
+            ${(drawerSelectMode || drawerSortMode) ? '' : `<button type="button" class="btn-xs btn-soft grow" data-ps-drawer-action="copy" data-drawer-id="${item.id}">📋 복사</button>`}
             <span class="badge">${item.text.length.toLocaleString()}자</span>
           </div>
         </div>
@@ -1932,6 +1964,14 @@ ${masterText.trim()}`;
     const existingSpIds = new Set(items.map((x) => x.id));
     [...selectedSpIds].forEach((id) => { if (!existingSpIds.has(id)) selectedSpIds.delete(id); });
 
+    const toggleSpSortBtn = rootEl.querySelector('#psToggleSpSortBtn');
+    if (toggleSpSortBtn) {
+      toggleSpSortBtn.classList.toggle('btn-soft', spSortMode);
+      toggleSpSortBtn.textContent = spSortMode ? '✓ 완료' : '↕️ 순서';
+    }
+    const spSortBanner = rootEl.querySelector('#psSpSortBanner');
+    if (spSortBanner) spSortBanner.classList.toggle('hidden', !spSortMode);
+
     const toggleSpBtn = rootEl.querySelector('#psToggleSpSelectBtn');
     if (toggleSpBtn) {
       toggleSpBtn.classList.toggle('btn-soft', spSelectMode);
@@ -1960,27 +2000,33 @@ ${masterText.trim()}`;
       return;
     }
 
-    grid.innerHTML = filtered.map((item) => {
+    grid.innerHTML = filtered.map((item, idx) => {
       const isChecked = spSelectMode && selectedSpIds.has(item.id);
       return `
         <div class="ps-lore-card ${spSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-ps-sp-card-id="${item.id}">
           <div class="ps-lore-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${spSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
               ${spSelectMode ? `<input type="checkbox" class="ps-card-chk" ${isChecked ? 'checked' : ''} />` : ''}
               <span class="badge">${B.escapeHtml(item.group || '미분류')}</span>
               <strong style="font-size:13.5px;">${B.escapeHtml(item.title)}</strong>
             </div>
-            ${spSelectMode ? '' : `
+            ${spSortMode ? `
+              <div style="display:flex;gap:2px;">
+                <button type="button" class="icon-btn" data-ps-shared-action="move-up" data-shared-id="${item.id}" title="앞으로 이동" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="icon-btn" data-ps-shared-action="move-down" data-shared-id="${item.id}" title="뒤로 이동" ${idx === filtered.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            ` : (spSelectMode ? '' : `
               <div style="display:flex;gap:3px;">
                 <button type="button" class="icon-btn" data-ps-shared-action="edit" data-shared-id="${item.id}" title="수정">✏️</button>
                 <button type="button" class="icon-btn danger" data-ps-shared-action="delete" data-shared-id="${item.id}" title="삭제">🗑️</button>
               </div>
-            `}
+            `)}
           </div>
           ${item.note ? `<div class="ps-keywords">💡 ${B.escapeHtml(item.note)}</div>` : ''}
           <div class="ps-lore-body">${B.escapeHtml(item.text)}</div>
           <div class="action-row" style="margin-top:8px;">
-            ${spSelectMode ? '' : `
+            ${(spSelectMode || spSortMode) ? '' : `
               <button type="button" class="btn-xs btn-soft" data-ps-shared-action="copy" data-shared-id="${item.id}">📋 복사</button>
               <button type="button" class="btn-xs" data-ps-shared-action="send-conv" data-shared-id="${item.id}">✂️ 변환기로 보내기</button>
             `}
@@ -2204,7 +2250,12 @@ ${masterText.trim()}`;
       const item = list.find((x) => x.id === btn.dataset.spId);
       if (!item) return;
       const act = btn.dataset.psSpAction;
-      if (act === 'copy') {
+      if (act === 'up' || act === 'down') {
+        if (B.stepArrayById(list, item.id, act === 'up' ? -1 : 1)) {
+          B.saveState(false, 'immediate');
+          renderStatusPresets();
+        }
+      } else if (act === 'copy') {
         const ok = await B.copyToClipboard(item.text);
         B.showToast(ok ? `"${item.label}" 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'load') {
@@ -2396,9 +2447,35 @@ ${masterText.trim()}`;
       renderDrawerSection();
     });
 
+    rootEl.querySelector('#psToggleDrawerSortBtn').addEventListener('click', () => {
+      drawerSortMode = !drawerSortMode;
+      if (drawerSortMode) {
+        drawerSelectMode = false;
+        selectedDrawerIds.clear();
+      }
+      renderDrawerSection();
+    });
+    rootEl.querySelector('#psExitDrawerSortBtn').addEventListener('click', () => {
+      drawerSortMode = false;
+      renderDrawerSection();
+    });
+    B.attachGridSorter({
+      containerEl: rootEl.querySelector('#psDrawerGrid'),
+      itemSelector: '.ps-lore-card',
+      idAttr: 'data-ps-drawer-card-id',
+      isEnabled: () => drawerSortMode,
+      onReorder: (srcId, targetId, placeAfter) => {
+        if (B.reorderArrayById(ensureOocDrawer(), srcId, targetId, placeAfter)) {
+          B.saveState(false, 'immediate');
+          renderDrawerSection();
+        }
+      }
+    });
+
     rootEl.querySelector('#psToggleDrawerSelectBtn').addEventListener('click', () => {
       drawerSelectMode = !drawerSelectMode;
-      if (!drawerSelectMode) selectedDrawerIds.clear();
+      if (drawerSelectMode) drawerSortMode = false;
+      else selectedDrawerIds.clear();
       renderDrawerSection();
     });
 
@@ -2467,7 +2544,13 @@ ${masterText.trim()}`;
       const item = list.find((x) => x.id === btn.dataset.drawerId);
       if (!item) return;
       const act = btn.dataset.psDrawerAction;
-      if (act === 'copy') {
+      if (act === 'move-up' || act === 'move-down') {
+        const visibleIds = [...rootEl.querySelectorAll('#psDrawerGrid [data-ps-drawer-card-id]')].map((el) => el.dataset.psDrawerCardId);
+        if (B.stepArrayById(list, item.id, act === 'move-up' ? -1 : 1, visibleIds)) {
+          B.saveState(false, 'immediate');
+          renderDrawerSection();
+        }
+      } else if (act === 'copy') {
         const ok = await B.copyToClipboard(item.text);
         B.showToast(ok ? `"${item.title}" 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'edit') {
@@ -2592,9 +2675,35 @@ ${masterText.trim()}`;
       renderSharedPersonaSection();
     });
 
+    rootEl.querySelector('#psToggleSpSortBtn').addEventListener('click', () => {
+      spSortMode = !spSortMode;
+      if (spSortMode) {
+        spSelectMode = false;
+        selectedSpIds.clear();
+      }
+      renderSharedPersonaSection();
+    });
+    rootEl.querySelector('#psExitSpSortBtn').addEventListener('click', () => {
+      spSortMode = false;
+      renderSharedPersonaSection();
+    });
+    B.attachGridSorter({
+      containerEl: rootEl.querySelector('#psSpGrid'),
+      itemSelector: '.ps-lore-card',
+      idAttr: 'data-ps-sp-card-id',
+      isEnabled: () => spSortMode,
+      onReorder: (srcId, targetId, placeAfter) => {
+        if (B.reorderArrayById(ensureSharedPersonas(), srcId, targetId, placeAfter)) {
+          B.saveState(false, 'immediate');
+          renderSharedPersonaSection();
+        }
+      }
+    });
+
     rootEl.querySelector('#psToggleSpSelectBtn').addEventListener('click', () => {
       spSelectMode = !spSelectMode;
-      if (!spSelectMode) selectedSpIds.clear();
+      if (spSelectMode) spSortMode = false;
+      else selectedSpIds.clear();
       renderSharedPersonaSection();
     });
 
@@ -2655,7 +2764,13 @@ ${masterText.trim()}`;
       const item = list.find((x) => x.id === btn.dataset.sharedId);
       if (!item) return;
       const act = btn.dataset.psSharedAction;
-      if (act === 'copy') {
+      if (act === 'move-up' || act === 'move-down') {
+        const visibleIds = [...rootEl.querySelectorAll('#psSpGrid [data-ps-sp-card-id]')].map((el) => el.dataset.psSpCardId);
+        if (B.stepArrayById(list, item.id, act === 'move-up' ? -1 : 1, visibleIds)) {
+          B.saveState(false, 'immediate');
+          renderSharedPersonaSection();
+        }
+      } else if (act === 'copy') {
         const ok = await B.copyToClipboard(item.text);
         B.showToast(ok ? `"${item.title}" 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'send-conv') {

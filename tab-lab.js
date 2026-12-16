@@ -84,6 +84,7 @@
   let loreSearchQuery = '';
   let editingLoreId = null;
   let loreSelectMode = false;
+  let loreSortMode = false;
   const selectedLoreIds = new Set();
   let rootEl = null;
 
@@ -1021,6 +1022,7 @@ ${sourceText.trim()}`;
               </div>
             </div>
             <div class="step-head-right">
+              <button id="lbToggleLoreSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="lbToggleLoreSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="lbToggleLoreFormBtn" type="button" class="btn-primary btn-sm">+ 새 카드 추가</button>
               <button id="lbCopyAllLoreBtn" type="button" class="btn-sm">📋 전체 복사</button>
@@ -1072,6 +1074,12 @@ ${sourceText.trim()}`;
               </div>
             </div>
             <input id="lbLoreSearchInput" type="text" placeholder="🔍 이름, 키워드, 내용 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+          </div>
+
+          <!-- Lorebook Sort Banner -->
+          <div id="lbLoreSortBanner" class="grid-sort-banner hidden">
+            <span>⋮⋮ 손잡이 드래그 · ▲▼로 카드 순서 변경 (⭐ 중요 카드는 상단 그룹 내에서 정렬)</span>
+            <button id="lbExitLoreSortBtn" type="button" class="btn-xs btn-primary">완료</button>
           </div>
 
           <!-- Lorebook Bulk Action Bar -->
@@ -1293,6 +1301,8 @@ ${sourceText.trim()}`;
             ${cur.desc ? `<p class="step-desc">${B.escapeHtml(cur.desc)}</p>` : ''}
           </div>
           <div class="lb-chip-row">
+            <button type="button" class="icon-btn" data-lb-qna-act="move-set-left" title="세트 탭 왼쪽으로" ${visibleSets.findIndex((s) => s.id === cur.id) <= 0 ? 'disabled' : ''}>◀</button>
+            <button type="button" class="icon-btn" data-lb-qna-act="move-set-right" title="세트 탭 오른쪽으로" ${visibleSets.findIndex((s) => s.id === cur.id) >= visibleSets.length - 1 ? 'disabled' : ''}>▶</button>
             <button type="button" class="btn-xs btn-primary" data-lb-qna-act="add-step">+ 이 세트에 단계 추가</button>
             <button type="button" class="btn-xs" data-lb-qna-act="edit-set">✏️ 세트 수정</button>
             <button type="button" class="btn-xs btn-danger-soft" data-lb-qna-act="delete-set">🗑️ 세트 삭제</button>
@@ -1367,6 +1377,14 @@ ${sourceText.trim()}`;
     const existingLoreIds = new Set(cards.map((c) => c.id));
     [...selectedLoreIds].forEach((id) => { if (!existingLoreIds.has(id)) selectedLoreIds.delete(id); });
 
+    const toggleLoreSortBtn = rootEl.querySelector('#lbToggleLoreSortBtn');
+    if (toggleLoreSortBtn) {
+      toggleLoreSortBtn.classList.toggle('btn-soft', loreSortMode);
+      toggleLoreSortBtn.textContent = loreSortMode ? '✓ 완료' : '↕️ 순서';
+    }
+    const loreSortBanner = rootEl.querySelector('#lbLoreSortBanner');
+    if (loreSortBanner) loreSortBanner.classList.toggle('hidden', !loreSortMode);
+
     const toggleLoreSelBtn = rootEl.querySelector('#lbToggleLoreSelectBtn');
     if (toggleLoreSelBtn) {
       toggleLoreSelBtn.classList.toggle('btn-soft', loreSelectMode);
@@ -1397,25 +1415,33 @@ ${sourceText.trim()}`;
 
     grid.innerHTML = filtered.map((card) => {
       const isChecked = loreSelectMode && selectedLoreIds.has(card.id);
+      const sameTier = filtered.filter((c) => Boolean(c.starred) === Boolean(card.starred));
+      const tierIdx = sameTier.findIndex((c) => c.id === card.id);
       return `
         <div class="lb-lore-card ${card.starred ? 'starred' : ''} ${loreSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-lb-lore-card-id="${card.id}">
           <div class="lb-lore-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${loreSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
               ${loreSelectMode ? `<input type="checkbox" class="lb-card-chk" ${isChecked ? 'checked' : ''} />` : ''}
               <span class="badge">${B.escapeHtml(card.category || '미분류')}</span>
               <strong style="font-size:13.5px;">${B.escapeHtml(card.title)}</strong>
             </div>
-            ${loreSelectMode ? '' : `
+            ${loreSortMode ? `
+              <div style="display:flex;gap:2px;">
+                <button type="button" class="icon-btn" data-lb-lore-action="move-up" data-lore-id="${card.id}" title="앞으로 이동" ${tierIdx <= 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="icon-btn" data-lb-lore-action="move-down" data-lore-id="${card.id}" title="뒤로 이동" ${tierIdx >= sameTier.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            ` : (loreSelectMode ? '' : `
               <div style="display:flex;gap:3px;">
                 <button type="button" class="icon-btn ${card.starred ? 'pin-active' : ''}" data-lb-lore-action="star" data-lore-id="${card.id}" title="중요 표시">⭐</button>
                 <button type="button" class="icon-btn" data-lb-lore-action="edit" data-lore-id="${card.id}" title="수정">✏️</button>
                 <button type="button" class="icon-btn danger" data-lb-lore-action="delete" data-lore-id="${card.id}" title="삭제">🗑️</button>
               </div>
-            `}
+            `)}
           </div>
           ${card.keywords ? `<div class="lb-keywords"># ${B.escapeHtml(card.keywords)}</div>` : ''}
           <div class="lb-lore-body">${B.escapeHtml(card.content)}</div>
-          ${loreSelectMode ? '' : `
+          ${(loreSelectMode || loreSortMode) ? '' : `
             <div class="action-row" style="margin-top:8px;">
               <button type="button" class="btn-xs btn-soft" data-lb-lore-action="copy" data-lore-id="${card.id}">📋 설정 복사</button>
               <button type="button" class="btn-xs" data-lb-lore-action="copy-ooc" data-lore-id="${card.id}">💬 OOC 투입 복사</button>
@@ -1993,7 +2019,13 @@ ${sourceText.trim()}`;
       const setActBtn = e.target.closest('[data-lb-qna-act]');
       if (setActBtn) {
         const act = setActBtn.dataset.lbQnaAct;
-        if (act === 'copy-prep') {
+        if (act === 'move-set-left' || act === 'move-set-right') {
+          const visibleIds = [...rootEl.querySelectorAll('#lbQnaSetTabs [data-lb-qna-select]')].map((el) => el.dataset.lbQnaSelect);
+          if (B.stepArrayById(sets, cur.id, act === 'move-set-left' ? -1 : 1, visibleIds)) {
+            B.saveState(false, 'immediate');
+            renderQnaSection();
+          }
+        } else if (act === 'copy-prep') {
           const ok = await B.copyToClipboard(applyQnaUserName(cur.prepNote || ''));
           B.showToast(ok ? '사전 유저노트 설정 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
         } else if (act === 'edit-set') {
@@ -2377,9 +2409,42 @@ ${sourceText.trim()}`;
       renderLoreSection();
     });
 
+    rootEl.querySelector('#lbToggleLoreSortBtn').addEventListener('click', () => {
+      loreSortMode = !loreSortMode;
+      if (loreSortMode) {
+        loreSelectMode = false;
+        selectedLoreIds.clear();
+      }
+      renderLoreSection();
+    });
+    rootEl.querySelector('#lbExitLoreSortBtn').addEventListener('click', () => {
+      loreSortMode = false;
+      renderLoreSection();
+    });
+    B.attachGridSorter({
+      containerEl: rootEl.querySelector('#lbLoreGrid'),
+      itemSelector: '.lb-lore-card',
+      idAttr: 'data-lb-lore-card-id',
+      isEnabled: () => loreSortMode,
+      onReorder: (srcId, targetId, placeAfter) => {
+        const cards = ensureWorkLorebook();
+        const src = cards.find((c) => c.id === srcId);
+        const tgt = cards.find((c) => c.id === targetId);
+        if (!src || !tgt) return;
+        if (Boolean(src.starred) !== Boolean(tgt.starred)) {
+          return B.showToast('⭐ 중요 카드는 중요 카드끼리, 일반 카드는 일반 카드끼리 정렬할 수 있어요.');
+        }
+        if (B.reorderArrayById(cards, srcId, targetId, placeAfter)) {
+          B.saveState(false, 'immediate');
+          renderLoreSection();
+        }
+      }
+    });
+
     rootEl.querySelector('#lbToggleLoreSelectBtn').addEventListener('click', () => {
       loreSelectMode = !loreSelectMode;
-      if (!loreSelectMode) selectedLoreIds.clear();
+      if (loreSelectMode) loreSortMode = false;
+      else selectedLoreIds.clear();
       renderLoreSection();
     });
 
@@ -2475,7 +2540,18 @@ ${sourceText.trim()}`;
       if (!card) return;
       const act = btn.dataset.lbLoreAction;
 
-      if (act === 'star') {
+      if (act === 'move-up' || act === 'move-down') {
+        const visibleIds = [...rootEl.querySelectorAll('#lbLoreGrid [data-lb-lore-card-id]')]
+          .map((el) => el.dataset.lbLoreCardId)
+          .filter((id) => {
+            const c = cards.find((x) => x.id === id);
+            return c && Boolean(c.starred) === Boolean(card.starred);
+          });
+        if (B.stepArrayById(cards, card.id, act === 'move-up' ? -1 : 1, visibleIds)) {
+          B.saveState(false, 'immediate');
+          renderLoreSection();
+        }
+      } else if (act === 'star') {
         card.starred = !card.starred;
         B.saveState(false, 'immediate');
         renderLoreSection();

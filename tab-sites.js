@@ -12,6 +12,7 @@
   let siteSearch = '';
   let editingSiteId = null;
   let siteSelectMode = false;
+  let siteSortMode = false;
   const selectedSiteIds = new Set();
   let rootEl = null;
 
@@ -317,6 +318,7 @@
               </div>
             </div>
             <div class="step-head-right">
+              <button id="stToggleSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="stToggleSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="stToggleFormBtn" type="button" class="btn-primary btn-sm">+ 새 사이트 추가</button>
               <button id="stExportArchiveBtn" type="button" class="btn-sm">📤 보관함 백업</button>
@@ -364,6 +366,15 @@
             <div class="st-cat-add">
               <input id="stNewCatInput" type="text" placeholder="분류 추가" maxlength="20" />
               <button id="stAddCatBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
+            </div>
+          </div>
+
+          <!-- Sort Mode Banner -->
+          <div id="stSortBanner" class="grid-sort-banner hidden">
+            <span>⋮⋮ 손잡이 드래그 · ▲▼로 사이트 순서 변경</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button id="stSortAlphaBtn" type="button" class="btn-xs">🔤 가나다순</button>
+              <button id="stExitSortBtn" type="button" class="btn-xs btn-primary">완료</button>
             </div>
           </div>
 
@@ -474,6 +485,14 @@
     const existingIds = new Set(list.map((x) => x.id));
     [...selectedSiteIds].forEach((id) => { if (!existingIds.has(id)) selectedSiteIds.delete(id); });
 
+    const toggleSortBtn = rootEl.querySelector('#stToggleSortBtn');
+    if (toggleSortBtn) {
+      toggleSortBtn.classList.toggle('btn-soft', siteSortMode);
+      toggleSortBtn.textContent = siteSortMode ? '✓ 완료' : '↕️ 순서';
+    }
+    const sortBanner = rootEl.querySelector('#stSortBanner');
+    if (sortBanner) sortBanner.classList.toggle('hidden', !siteSortMode);
+
     const toggleSelBtn = rootEl.querySelector('#stToggleSelectBtn');
     if (toggleSelBtn) {
       toggleSelBtn.classList.toggle('btn-soft', siteSelectMode);
@@ -510,7 +529,7 @@
       return;
     }
 
-    grid.innerHTML = filtered.map((item) => {
+    grid.innerHTML = filtered.map((item, idx) => {
       const itemTags = Array.isArray(item.tags) ? item.tags : [];
       const accent = cardAccentClass(itemTags);
       const safeUrl = (item.url || '').trim();
@@ -521,14 +540,20 @@
         <div class="st-card ${accent} ${siteSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-st-card-id="${item.id}">
           <div class="st-head">
             <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+              ${siteSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
               ${siteSelectMode ? `<input type="checkbox" class="st-card-chk" data-st-pick="${item.id}" ${isChecked ? 'checked' : ''} />` : ''}
               <strong style="font-size:14px;">${B.escapeHtml(item.name)}</strong>
             </div>
             <div style="display:flex;gap:3px;">
-              ${validUrl ? `<a class="btn-xs btn-soft" href="${B.escapeHtml(validUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">↗ 열기</a>` : ''}
-              ${siteSelectMode ? '' : `
-                <button type="button" class="icon-btn" data-st-action="edit" data-site-id="${item.id}" title="수정">✏️</button>
-                <button type="button" class="icon-btn danger" data-st-action="delete" data-site-id="${item.id}" title="삭제">🗑️</button>
+              ${siteSortMode ? `
+                <button type="button" class="icon-btn" data-st-action="move-up" data-site-id="${item.id}" title="앞으로 이동" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="icon-btn" data-st-action="move-down" data-site-id="${item.id}" title="뒤로 이동" ${idx === filtered.length - 1 ? 'disabled' : ''}>▼</button>
+              ` : `
+                ${validUrl ? `<a class="btn-xs btn-soft" href="${B.escapeHtml(validUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">↗ 열기</a>` : ''}
+                ${siteSelectMode ? '' : `
+                  <button type="button" class="icon-btn" data-st-action="edit" data-site-id="${item.id}" title="수정">✏️</button>
+                  <button type="button" class="icon-btn danger" data-st-action="delete" data-site-id="${item.id}" title="삭제">🗑️</button>
+                `}
               `}
             </div>
           </div>
@@ -744,9 +769,44 @@
       renderSites();
     });
 
+    rootEl.querySelector('#stToggleSortBtn').addEventListener('click', () => {
+      siteSortMode = !siteSortMode;
+      if (siteSortMode) {
+        siteSelectMode = false;
+        selectedSiteIds.clear();
+      }
+      renderSites();
+    });
+    rootEl.querySelector('#stExitSortBtn').addEventListener('click', () => {
+      siteSortMode = false;
+      renderSites();
+    });
+    rootEl.querySelector('#stSortAlphaBtn').addEventListener('click', () => {
+      const list = ensureSiteList();
+      if (list.length < 2) return B.showToast('정렬할 사이트가 2개 이상 필요합니다.');
+      list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+      B.saveState(false, 'immediate');
+      renderSites();
+      B.showToast('사이트를 가나다순으로 정렬했습니다!', 'success');
+    });
+
+    B.attachGridSorter({
+      containerEl: rootEl.querySelector('#stGrid'),
+      itemSelector: '.st-card',
+      idAttr: 'data-st-card-id',
+      isEnabled: () => siteSortMode,
+      onReorder: (srcId, targetId, placeAfter) => {
+        if (B.reorderArrayById(ensureSiteList(), srcId, targetId, placeAfter)) {
+          B.saveState(false, 'immediate');
+          renderSites();
+        }
+      }
+    });
+
     rootEl.querySelector('#stToggleSelectBtn').addEventListener('click', () => {
       siteSelectMode = !siteSelectMode;
-      if (!siteSelectMode) selectedSiteIds.clear();
+      if (siteSelectMode) siteSortMode = false;
+      else selectedSiteIds.clear();
       renderSites();
     });
 
@@ -857,7 +917,13 @@
       const list = ensureSiteList();
       const item = list.find((x) => x.id === btn.dataset.siteId);
       if (!item) return;
-      if (btn.dataset.stAction === 'edit') {
+      if (btn.dataset.stAction === 'move-up' || btn.dataset.stAction === 'move-down') {
+        const visibleIds = [...rootEl.querySelectorAll('#stGrid [data-st-card-id]')].map((el) => el.dataset.stCardId);
+        if (B.stepArrayById(list, item.id, btn.dataset.stAction === 'move-up' ? -1 : 1, visibleIds)) {
+          B.saveState(false, 'immediate');
+          renderSites();
+        }
+      } else if (btn.dataset.stAction === 'edit') {
         openForm(item);
       } else if (btn.dataset.stAction === 'delete') {
         const ok = await B.showConfirm(`"${item.name}" 사이트를 목록에서 삭제할까요?`, { title: '사이트 삭제', okText: '삭제', danger: true });
