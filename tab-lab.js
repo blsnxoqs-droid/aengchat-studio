@@ -315,6 +315,14 @@
       @media (max-width: 1024px) {
         .lb-grid-2 { grid-template-columns: 1fr; }
       }
+      .lb-tall-textarea {
+        min-height: 460px;
+      }
+      @media (max-width: 960px), (max-height: 620px) {
+        .lb-tall-textarea {
+          min-height: 260px;
+        }
+      }
       @media (max-width: 640px) {
         .lb-mini-grid-2 { grid-template-columns: 1fr; }
       }
@@ -682,6 +690,7 @@ ${sourceText.trim()}`;
                 <h2 class="step-title">뽑힌 이벤트 &amp; 보관함</h2>
               </div>
               <div class="lb-chip-row">
+                <button type="button" class="btn-xs" data-expand-target="lbGachaOutput">↕️ 넓게 보기</button>
                 <button id="lbCopyOocOnlyBtn" type="button" class="btn-xs btn-success" title="채팅창에 바로 붙여넣을 [OOC: ...] 부분만 복사">📋 OOC만 복사</button>
                 <button id="lbCopyGachaOutBtn" type="button" class="btn-xs">전체 복사</button>
                 <button id="lbSaveEventBtn" type="button" class="btn-xs btn-soft">⭐ 보관함 저장</button>
@@ -733,21 +742,23 @@ ${sourceText.trim()}`;
               <div class="field-header">
                 <span class="field-label">📅 사건 타임라인</span>
                 <div class="lb-chip-row">
+                  <button type="button" class="btn-xs" data-expand-target="lbTimelineOut">↕️ 넓게 보기</button>
                   <button id="lbCopyTlManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 본가 AI에 붙여넣을 연표 정리 프롬프트 복사">📋 연표 수동 프롬프트</button>
                   <button id="lbCopyTimelineBtn" type="button" class="btn-xs">📋 결과 복사</button>
                 </div>
               </div>
-              <textarea id="lbTimelineOut" rows="13" placeholder="[📅 사건 연표 정리] 버튼을 누르거나 [📋 연표 수동 프롬프트]로 본가 AI에서 정리해 보세요."></textarea>
+              <textarea id="lbTimelineOut" class="lb-tall-textarea" rows="18" placeholder="[📅 사건 연표 정리] 버튼을 누르거나 [📋 연표 수동 프롬프트]로 본가 AI에서 정리해 보세요."></textarea>
             </div>
             <div>
               <div class="field-header">
                 <span class="field-label">💞 인물 관계 &amp; 감정선 변화</span>
                 <div class="lb-chip-row">
+                  <button type="button" class="btn-xs" data-expand-target="lbRelationOut">↕️ 넓게 보기</button>
                   <button id="lbCopyRelManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 본가 AI에 붙여넣을 감정선 분석 프롬프트 복사">📋 감정선 수동 프롬프트</button>
                   <button id="lbCopyRelationBtn" type="button" class="btn-xs">📋 결과 복사</button>
                 </div>
               </div>
-              <textarea id="lbRelationOut" rows="13" placeholder="[💞 관계·감정선 분석] 버튼을 누르거나 [📋 감정선 수동 프롬프트]로 본가 AI에서 정리해 보세요."></textarea>
+              <textarea id="lbRelationOut" class="lb-tall-textarea" rows="18" placeholder="[💞 관계·감정선 분석] 버튼을 누르거나 [📋 감정선 수동 프롬프트]로 본가 AI에서 정리해 보세요."></textarea>
             </div>
           </div>
         </section>
@@ -840,7 +851,7 @@ ${sourceText.trim()}`;
             <div class="field-group">
               <div class="field-header">
                 <span class="field-label">추출할 명장면 구간</span>
-                <button id="lbClearSceneBtn" type="button" class="btn-xs">비우기</button>
+                <div class="lb-chip-row"><button type="button" class="btn-xs" data-expand-target="lbSceneInput">↕️ 넓게 보기</button><button id="lbClearSceneBtn" type="button" class="btn-xs">비우기</button></div>
               </div>
               <textarea id="lbSceneInput" rows="6" placeholder="마음에 드는 채팅 답변이나 장면 묘사를 여기에 붙여넣으세요."></textarea>
             </div>

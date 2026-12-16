@@ -384,16 +384,11 @@
     flex-direction: column;
   }
 
-  /* Sticky Header Wrapper (Pins BOTH topbar and main tab bar together) */
-  .sticky-header-wrap {
+  /* Sticky Topbar + Main Tab Bar + Subtabs (Plan B: PC 3-tier sticky / Mobile & Fold 2-tier sticky) */
+  .topbar {
     position: sticky;
     top: 0;
-    z-index: 30;
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .topbar {
+    z-index: 32;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     padding: 12px 20px;
@@ -462,14 +457,20 @@
 
   /* Studio Main Tab Bar (Modular Tabs) */
   .main-tabbar {
+    position: sticky;
+    top: var(--topbar-h, 58px);
+    z-index: 31;
     background: var(--surface-sub);
     border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
     padding: 0 20px;
     display: flex;
     align-items: center;
     gap: 4px;
     overflow-x: auto;
+    scrollbar-width: none;
   }
+  .main-tabbar::-webkit-scrollbar { display: none; }
   .main-tab-btn {
     border: none;
     border-bottom: 2.5px solid transparent;
@@ -1199,6 +1200,160 @@
   @media (max-width: 640px) {
     .theme-mode-switch, .color-picker-grid { grid-template-columns: 1fr; }
   }
+  /* ===== [v6] 서브메뉴 고정(B안) + 넓게 보기 토글 + 에피소드 보관함 ===== */
+  .ps-subtabs, .lb-subtabs {
+    position: sticky;
+    top: var(--subtab-top, 102px);
+    z-index: 29;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  }
+  .ps-subtab-btn, .lb-subtab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  @media (max-width: 960px), (max-height: 620px) {
+    .topbar {
+      position: static;
+    }
+    .main-tabbar {
+      top: 0;
+      padding: 0 10px;
+    }
+    .ps-subtabs, .lb-subtabs {
+      top: var(--maintab-h, 42px) !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 6px 8px !important;
+      min-height: 46px !important;
+      border-radius: 10px !important;
+    }
+    .ps-subtabs::-webkit-scrollbar, .lb-subtabs::-webkit-scrollbar {
+      display: none;
+    }
+    .ps-subtab-btn, .lb-subtab-btn {
+      height: 32px !important;
+      padding: 5px 11px !important;
+      font-size: 12.5px !important;
+    }
+  }
+
+  /* 넓게 보기 전역 토글 */
+  textarea.ta-expanded {
+    min-height: 540px !important;
+    height: 60vh !important;
+  }
+  @media (max-width: 960px), (max-height: 620px) {
+    textarea.ta-expanded {
+      min-height: 340px !important;
+      height: 50vh !important;
+    }
+  }
+  .btn-expand-active {
+    background: var(--primary-soft) !important;
+    border-color: var(--primary-border) !important;
+    color: var(--primary) !important;
+  }
+
+  /* 에피소드 보관함 UI */
+  .episode-bar-card {
+    padding: 0;
+    overflow: hidden;
+  }
+  .ep-extract-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 11px;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-sub);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .ep-extract-option label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+  }
+  .ep-extract-option input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .ep-detect-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+    border-radius: 9px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .ep-card {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+    background: var(--surface-sub);
+  }
+  .ep-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .ep-card-keywords {
+    font-size: 11.5px;
+    color: var(--primary);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .ep-card-summary {
+    font-size: 12.8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 7px;
+    line-height: 1.55;
+  }
+  .ep-card-recall {
+    font-size: 12px;
+    color: var(--text-sub);
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    margin-bottom: 8px;
+  }
+  .ep-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 640px) {
+    .ep-form-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -1229,9 +1384,8 @@
 
   <!-- Main Content -->
   <div class="main-wrap">
-    <!-- Sticky Header + Tab Bar Wrapper -->
-    <div class="sticky-header-wrap">
-      <header class="topbar">
+    <!-- Topbar & Main Tab Bar (Plan B Sticky) -->
+    <header id="appTopbar" class="topbar">
         <div class="topbar-left">
           <button id="sidebarOpenBtn" class="btn-sm hidden" title="사이드바 열기">☰</button>
           <button id="mobileMenuBtn" class="btn-sm mobile-only" title="메뉴 열기">☰</button>
@@ -1251,11 +1405,10 @@
         </div>
       </header>
 
-      <!-- Main Modular Tab Bar -->
-      <nav id="mainTabBar" class="main-tabbar" aria-label="스튜디오 기능 탭">
-        <button type="button" class="main-tab-btn active" data-main-tab="usernote">📝 유저노트</button>
-      </nav>
-    </div>
+    <!-- Main Modular Tab Bar -->
+    <nav id="mainTabBar" class="main-tabbar" aria-label="스튜디오 기능 탭">
+      <button type="button" class="main-tab-btn active" data-main-tab="usernote">📝 유저노트</button>
+    </nav>
 
     <!-- Tab 1: Original UserNote Workspace -->
     <main id="tabPanel-usernote" class="workspace">
@@ -1323,6 +1476,19 @@
         </div>
       </section>
 
+      <!-- 3.5. One-line Episode Archive Bar (Opens Popup Modal) -->
+      <section class="card episode-bar-card">
+        <button id="openEpisodeModalBtn" class="collapsible-toggle" type="button">
+          <div class="collapsible-toggle-left">
+            <span>🎞️</span>
+            <span style="font-weight:700;font-size:13.5px;">에피소드 보관함</span>
+            <span id="episodeCountPill" class="badge">0개</span>
+            <span id="episodePreviewText" class="memo-preview">유저노트 밖 과거 사건 보관 · 필요할 때 지문/OOC로 1초 호출</span>
+          </div>
+          <span style="font-size:12px;font-weight:700;color:var(--primary);">열기 ▸</span>
+        </button>
+      </section>
+
       <!-- 4. STEP 1 -->
       <section class="card">
         <div class="step-head" style="margin-bottom:0;">
@@ -1360,7 +1526,8 @@
                 <span>현재 저장된 유저노트</span>
                 <span id="currentNoteCountBadge" class="badge">0 / 1000자</span>
               </div>
-              <div style="display:flex;gap:5px;">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn-xs" data-expand-target="currentNoteInput">↕️ 넓게 보기</button>
                 <button id="copyCurrentNoteBtn" class="btn-xs">복사</button>
                 <button id="clearCurrentNoteBtn" class="btn-xs">초기화</button>
               </div>
@@ -1371,9 +1538,19 @@
           <div class="field-group">
             <div class="field-header">
               <div class="field-label"><span>새로 추출한 OOC 리포트</span></div>
-              <button id="clearNewReportBtn" class="btn-xs">비우기</button>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn-xs" data-expand-target="newReportInput">↕️ 넓게 보기</button>
+                <button id="clearNewReportBtn" class="btn-xs">비우기</button>
+              </div>
             </div>
             <textarea id="newReportInput" rows="7" placeholder="STEP 1 지시문으로 앵챗에서 받아온 최신 OOC 리포트를 여기에 붙여넣으세요."></textarea>
+            <div class="ep-extract-option">
+              <label>
+                <input id="extractEpisodesChk" type="checkbox" checked />
+                <span>🎞️ 병합 시 에피소드 자동 추출 포함 (1회 통합 출력 · 무료 API/웹 지원)</span>
+              </label>
+              <button id="openEpisodeModalQuickBtn" type="button" class="btn-xs">보관함 보기</button>
+            </div>
           </div>
 
           <div class="action-row">
@@ -1393,6 +1570,7 @@
               <h2 class="step-title">결과 검수 · 기호 세탁 · 저장</h2>
             </div>
             <div class="step-head-right">
+              <button type="button" class="btn-xs" data-expand-target="resultNoteInput">↕️ 넓게 보기</button>
               <button id="toggleCompareBtn" class="btn-xs" title="기존 유저노트와 새 결과 나란히 대조">🔀 전·후 비교</button>
               <button id="undoResultBtn" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
               <button id="clearResultBtn" class="btn-xs">비우기</button>
@@ -1402,6 +1580,11 @@
           <div class="diag-bar">
             <span id="resultCountBadge" class="badge">0 / 1000자</span>
             <span id="symbolStatusBadge" class="badge ok">✅ 금지 기호 없음</span>
+          </div>
+
+          <div id="step3EpisodeDetectBar" class="ep-detect-bar hidden">
+            <span id="step3EpisodeDetectMsg">🎞️ 에피소드 블록이 감지되었습니다! 유저노트와 분리해 보관함에 저장할까요?</span>
+            <button id="splitStep3EpisodesBtn" type="button" class="btn-primary btn-xs">✂️ 에피소드 자동 분리·저장</button>
           </div>
 
           <!-- Side-by-Side Comparison Panel -->
@@ -1705,6 +1888,74 @@
   </div>
 </div>
 
+<!-- Episode Archive Modal -->
+<div id="episodeModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">🎞️ 에피소드 보관함 · <span id="episodeWorkTitle"></span></h3>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button id="epAddNewBtn" type="button" class="btn-xs btn-primary">+ 직접 추가</button>
+        <button id="epToggleImportBtn" type="button" class="btn-xs btn-soft">📥 텍스트 가져오기</button>
+        <button id="closeEpisodeModalBtn" type="button" class="icon-btn" style="font-size:16px;">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px;padding:9px 11px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border);">
+        <span style="font-size:12px;color:var(--text-sub);font-weight:600;">STEP 2 리포트에서 에피소드만 따로 뽑기:</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button id="epApiExtractBtn" type="button" class="btn-xs btn-primary">
+            <span id="epExtractSpinner" class="spinner hidden"></span>
+            <span>✨ API로 에피소드 추출</span>
+          </button>
+          <button id="epManualExtractCopyBtn" type="button" class="btn-xs btn-soft">📋 무료 웹용 프롬프트 복사</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Paste Import Box (for free web standalone extraction) -->
+      <div id="epImportBox" class="hidden" style="padding:12px;margin-bottom:12px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
+        <div class="field-header" style="margin-bottom:6px;">
+          <span class="field-label">📥 무료 웹 AI 답변([EP] 형식) 붙여넣기</span>
+          <button id="epCloseImportBtn" type="button" class="btn-xs">닫기</button>
+        </div>
+        <textarea id="epImportTextarea" rows="5" placeholder="무료 웹 AI에서 받은 [EP] ... [/EP] 또는 ===EPISODE=== 결과를 그대로 붙여넣으세요."></textarea>
+        <div class="action-row" style="margin-top:8px;">
+          <div style="flex:1;"></div>
+          <button id="epRunImportBtn" type="button" class="btn-primary btn-sm">✂️ 자동 파싱 · 보관함 저장</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Add/Edit Episode Form -->
+      <div id="epFormBox" class="hidden" style="padding:12px;margin-bottom:12px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
+        <div class="field-header" style="margin-bottom:8px;">
+          <span id="epFormTitle" class="field-label">➕ 새 에피소드 카드</span>
+          <button id="epCancelFormBtn" type="button" class="btn-xs">닫기</button>
+        </div>
+        <div class="ep-form-grid">
+          <input id="epTitleInput" type="text" placeholder="제목 (예: 바다의 약속)" />
+          <input id="epKeywordsInput" type="text" placeholder="키워드 (쉼표 구분 · 예: B, 바다, 약속)" />
+        </div>
+        <div style="margin-bottom:8px;">
+          <input id="epWhoKnowsInput" type="text" placeholder="아는 사람 (예: 유저, B / A는 모름)" />
+        </div>
+        <textarea id="epSummaryInput" rows="3" placeholder="내용 (예: 8/14 밤 바다에서 B가 ○○하자고 제안, 유저가 수락함)" style="margin-bottom:8px;"></textarea>
+        <input id="epRecallInput" type="text" placeholder="불러오기 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)" />
+        <div class="action-row" style="margin-top:8px;">
+          <div style="flex:1;"></div>
+          <button id="epSaveFormBtn" type="button" class="btn-primary btn-sm">💾 카드 저장</button>
+        </div>
+      </div>
+
+      <!-- Search & Count -->
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+        <input id="epSearchInput" type="text" placeholder="🔍 인물, 키워드, 제목, 내용 검색..." style="flex:1;min-width:180px;padding:7px 11px;font-size:13px;" />
+        <span id="epModalCountBadge" class="badge">0개</span>
+      </div>
+
+      <div id="epListContainer"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Group Create/Edit Modal -->
 <div id="groupModal" class="modal-overlay hidden">
   <div class="modal modal-sm">
@@ -1886,6 +2137,8 @@
   let confirmResolver = null;
   let sidebarSortMode = false;
   let dragSortState = null;
+  let editingEpisodeId = null;
+  let epSearchQuery = '';
 
   const DEFAULT_CUSTOM_THEME = {
     enabled: false,
@@ -1933,6 +2186,20 @@
         try { tab.onActivate(); } catch (err) { console.error(err); }
       }
     });
+    updateStickyOffsets();
+  }
+
+  function updateStickyOffsets() {
+    const topbar = document.getElementById('appTopbar');
+    const tabbar = document.getElementById('mainTabBar');
+    if (!topbar || !tabbar) return;
+    const topH = Math.round(topbar.getBoundingClientRect().height);
+    const tabH = Math.round(tabbar.getBoundingClientRect().height);
+    const isCompact = window.matchMedia('(max-width: 960px), (max-height: 620px)').matches;
+    const root = document.documentElement;
+    root.style.setProperty('--topbar-h', `${topH}px`);
+    root.style.setProperty('--maintab-h', `${tabH}px`);
+    root.style.setProperty('--subtab-top', `${isCompact ? tabH : topH + tabH}px`);
   }
 
   function notifyPlugins(hookName) {
@@ -2277,6 +2544,7 @@
           pinnedEvents: '',
           pinnedEventsOpen: false,
           history: [],
+          episodes: [],
           pluginData: {}
         }
       ],
@@ -2286,6 +2554,7 @@
         customModel: '',
         globalDefaultChars: 1000,
         presets: [...DEFAULT_PRESETS],
+        extractEpisodes: true,
         prompt1: DEFAULT_PROMPT_1,
         prompt2: DEFAULT_PROMPT_2
       }
@@ -2303,6 +2572,7 @@
       (w.memo || '').trim() ||
       (w.pinnedEvents || '').trim() ||
       (w.history && w.history.length > 0) ||
+      (w.episodes && w.episodes.length > 0) ||
       (w.pluginData && Object.keys(w.pluginData).length > 0) ||
       w.title !== '내 첫 번째 작품'
     )) return true;
@@ -2355,6 +2625,15 @@
         pinnedEvents: String(w.pinnedEvents ?? ''),
         pinnedEventsOpen: Boolean(w.pinnedEventsOpen),
         history: hist,
+        episodes: Array.isArray(w.episodes) ? w.episodes.map((ep) => ({
+          id: String(ep.id || uid('ep')),
+          title: String(ep.title || '').trim() || '이름 없는 에피소드',
+          keywords: String(ep.keywords || '').trim(),
+          whoKnows: String(ep.whoKnows || '').trim(),
+          summary: String(ep.summary || '').trim(),
+          recallLine: String(ep.recallLine || '').trim(),
+          createdAt: Number(ep.createdAt || Date.now())
+        })).filter((ep) => ep.title || ep.summary) : [],
         pluginData: (w.pluginData && typeof w.pluginData === 'object' && !Array.isArray(w.pluginData)) ? w.pluginData : {}
       };
     }) : [];
@@ -2381,6 +2660,7 @@
         customModel: String(s.customModel ?? ''),
         globalDefaultChars: globalChars,
         presets: cleanPresets.length > 0 ? cleanPresets : [...DEFAULT_PRESETS],
+        extractEpisodes: s.extractEpisodes !== false,
         prompt1: typeof s.prompt1 === 'string' && s.prompt1.trim() ? s.prompt1 : DEFAULT_PROMPT_1,
         prompt2: typeof s.prompt2 === 'string' && s.prompt2.trim() ? s.prompt2 : DEFAULT_PROMPT_2
       }
@@ -2444,6 +2724,9 @@
     }
     if (!w.pluginData || typeof w.pluginData !== 'object') {
       w.pluginData = {};
+    }
+    if (!Array.isArray(w.episodes)) {
+      w.episodes = [];
     }
     return w;
   }
@@ -3103,8 +3386,11 @@
     document.getElementById('pinnedEventsInput').value = work.pinnedEvents;
     document.getElementById('resultNoteInput').value = getStep3Draft(work.id);
 
+    const epChk = document.getElementById('extractEpisodesChk');
+    if (epChk) epChk.checked = appState.settings.extractEpisodes !== false;
     renderMemoState();
     renderPinnedEventsState();
+    renderEpisodeBarState();
     renderPresetChips();
     updateStep2Diagnostics();
     updateStep3Diagnostics();
@@ -3141,12 +3427,29 @@
 
   function updateStep3Diagnostics() {
     const work = getActiveWork();
-    const text = document.getElementById('resultNoteInput').value || '';
+    const rawText = document.getElementById('resultNoteInput').value || '';
+    const epParsed = parseEpisodeOutput(rawText);
+    const detectBar = document.getElementById('step3EpisodeDetectBar');
+    if (detectBar) {
+      if (epParsed.hasEpisodeBlock) {
+        detectBar.classList.remove('hidden');
+        const msgEl = document.getElementById('step3EpisodeDetectMsg');
+        if (msgEl) {
+          msgEl.textContent = epParsed.episodes.length > 0
+            ? `🎞️ 에피소드 ${epParsed.episodes.length}건 감지됨! 유저노트와 분리해 보관함에 저장하세요.`
+            : '🎞️ ===EPISODE=== 영역이 감지됨! 클릭해 유저노트 본문만 깔끔히 남기세요.';
+        }
+      } else {
+        detectBar.classList.add('hidden');
+      }
+    }
+
+    const text = epParsed.hasEpisodeBlock ? epParsed.noteBody : rawText;
     const len = text.length;
     const b = getBudgetInfo(work);
 
     const countBadge = document.getElementById('resultCountBadge');
-    countBadge.textContent = `${len.toLocaleString()} / ${work.targetChars.toLocaleString()}자`;
+    countBadge.textContent = `${len.toLocaleString()} / ${work.targetChars.toLocaleString()}자${epParsed.hasEpisodeBlock ? ' (에피소드 제외)' : ''}`;
     if (len === 0) {
       countBadge.className = 'badge';
     } else if (len > work.targetChars) {
@@ -3245,6 +3548,262 @@
     document.getElementById('undoResultBtn').classList.add('hidden');
   }
 
+  /* ---------- Episode Archive Helpers (Free 1-Pass Auto-Split & Modal) ---------- */
+  function buildEpisodePromptAppendix(work) {
+    const existingTitles = (work.episodes || []).slice(0, 30).map((e) => e.title).filter(Boolean);
+    const dupLine = existingTitles.length > 0
+      ? `\n이미 보관된 에피소드 제목(중복 추출 금지): ${existingTitles.join(', ')}`
+      : '';
+    return `\n\n=== [추가 작업: 에피소드 보관함 자동 추출 (유저노트 글자 수 제한 외 별도 출력)] ===
+위 유저노트 본문 작성이 완전히 끝난 뒤, 한 줄 띄우고 정확히 ===EPISODE=== 구분선을 적으세요.
+그 아래에 이번 [새 OOC 리포트]의 사건 중 유저노트 압축으로 세부 디테일이 줄어들기 아깝거나 나중에 다시 꺼내 쓰면 좋을 핵심 에피소드만 0~2개 선별해 아래 형식으로 작성하세요.
+특별히 남길 사건이 없거나 이미 보관된 사건과 중복이면 ===EPISODE=== 아래에 '없음'만 적으세요.${dupLine}
+
+[EP]
+제목: 사건을 대표하는 짧은 제목 (15자 이내)
+키워드: 검색용 인물명·장소·소재 쉼표 구분 (예: B, 바다, 약속)
+아는사람: 이 사건을 아는 인물과 모르는 인물 (예: 유저, B / A는 모름)
+내용: 날짜·장소·핵심 행동과 결과를 1~2줄로 명확히 요약
+불러오기: 챗 중 대사나 지문에 바로 섞어 쓸 자연스러운 1줄 리마인드 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)
+[/EP]`;
+  }
+
+  function buildStandaloneEpisodePrompt(work, reportText) {
+    const existingTitles = (work.episodes || []).slice(0, 30).map((e) => e.title).filter(Boolean);
+    const dupLine = existingTitles.length > 0
+      ? `\n이미 보관된 에피소드 제목(중복 추출 금지): ${existingTitles.join(', ')}`
+      : '';
+    return `당신은 장편 AI 롤플레이의 과거 사건을 기억 카드로 아카이빙하는 전문가입니다.
+아래 [OOC 리포트]에서 유저노트(1,000자 제한) 밖 에피소드 보관함에 따로 담아두면 나중에 다시 꺼내 쓰기 좋은 핵심 사건을 1~3개 추출하세요. 없는 사건을 창작하지 말고 실제 팩트만 정리하세요. 남길 사건이 없으면 '없음'만 출력하세요.${dupLine}
+
+[출력 형식 - 정확히 아래 형태로만 출력]
+===EPISODE===
+[EP]
+제목: 사건을 대표하는 짧은 제목 (15자 이내)
+키워드: 검색용 인물명·장소·소재 쉼표 구분 (예: B, 바다, 약속)
+아는사람: 이 사건을 아는 인물과 모르는 인물 (예: 유저, B / A는 모름)
+내용: 날짜·장소·핵심 행동과 결과를 1~2줄로 명확히 요약
+불러오기: 챗 중 대사나 지문에 바로 섞어 쓸 자연스러운 1줄 리마인드 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)
+[/EP]
+
+=== [OOC 리포트] ===
+${(reportText || '').trim()}`;
+  }
+
+  function parseSingleEpisodeChunk(chunk) {
+    const cleaned = String(chunk || '').replace(/^\s*\[\/?EP\]\s*$/gim, '').trim();
+    if (!cleaned || /^없음\.?$/.test(cleaned)) return null;
+    const fields = { title: '', keywords: '', whoKnows: '', summary: '', recallLine: '' };
+    const lines = cleaned.split(/\r?\n/);
+    let lastKey = '';
+    for (const rawLine of lines) {
+      const line = rawLine.trim().replace(/^[-•*]\s+/, '').replace(/\*\*/g, '');
+      if (!line) continue;
+      const m = line.match(/^(제목|키워드|아는\s*사람|내용|불러오기)\s*[:：]\s*(.*)$/);
+      if (m) {
+        const k = m[1].replace(/\s+/g, '');
+        const v = m[2].trim();
+        if (k === '제목') { fields.title = v; lastKey = 'title'; }
+        else if (k === '키워드') { fields.keywords = v; lastKey = 'keywords'; }
+        else if (k === '아는사람') { fields.whoKnows = v; lastKey = 'whoKnows'; }
+        else if (k === '내용') { fields.summary = v; lastKey = 'summary'; }
+        else if (k === '불러오기') { fields.recallLine = v; lastKey = 'recallLine'; }
+      } else if (lastKey) {
+        fields[lastKey] = fields[lastKey] ? `${fields[lastKey]}\n${line}` : line;
+      }
+    }
+    if (!fields.title && !fields.summary) return null;
+    if (!fields.title) fields.title = fields.summary.slice(0, 18);
+    if (!fields.recallLine) fields.recallLine = `*${fields.title}에 대한 기억이 문득 떠올랐다.*`;
+    return fields;
+  }
+
+  function parseEpisodeOutput(rawText) {
+    const text = String(rawText || '').replace(/\r\n/g, '\n');
+    const sepRegex = /(?:^|\n)[ \t]*(?:={3,}|-{3,})\s*EPISODE\s*(?:={3,}|-{3,})[ \t]*(?:\n|$)/i;
+    const sepMatch = text.match(sepRegex);
+
+    let noteBody = text;
+    let epPart = '';
+    let hasEpisodeBlock = false;
+
+    if (sepMatch) {
+      hasEpisodeBlock = true;
+      noteBody = text.slice(0, sepMatch.index).trim();
+      epPart = text.slice(sepMatch.index + sepMatch[0].length).trim();
+    } else {
+      const epTagIdx = text.search(/(?:^|\n)[ \t]*\[EP\][ \t]*(?:\n|$)/i);
+      if (epTagIdx !== -1) {
+        hasEpisodeBlock = true;
+        noteBody = text.slice(0, epTagIdx).trim();
+        epPart = text.slice(epTagIdx).trim();
+      }
+    }
+
+    if (!hasEpisodeBlock) {
+      return { hasEpisodeBlock: false, noteBody: text.trim(), episodes: [] };
+    }
+
+    epPart = epPart.replace(/^\x60{3}[a-zA-Z0-9_-]*\n?|\n?\x60{3}$/g, '').trim();
+    const episodes = [];
+
+    if (epPart && !/^없음\.?$/i.test(epPart)) {
+      const epBlocks = [...epPart.matchAll(/\[EP\]([\s\S]*?)\[\/EP\]/gi)];
+      if (epBlocks.length > 0) {
+        epBlocks.forEach((m) => {
+          const parsed = parseSingleEpisodeChunk(m[1]);
+          if (parsed) episodes.push(parsed);
+        });
+      } else {
+        const chunks = epPart.split(/(?=(?:^|\n)[ \t]*(?:[-•*]\s*)?\*{0,2}제목\s*[:：])/);
+        chunks.forEach((ch) => {
+          const parsed = parseSingleEpisodeChunk(ch);
+          if (parsed) episodes.push(parsed);
+        });
+      }
+    }
+
+    return { hasEpisodeBlock: true, noteBody, episodes };
+  }
+
+  function mergeParsedEpisodes(work, parsedList) {
+    if (!Array.isArray(work.episodes)) work.episodes = [];
+    let added = 0;
+    let updated = 0;
+    (parsedList || []).forEach((item) => {
+      if (!item || (!item.title && !item.summary)) return;
+      const normTitle = String(item.title || '').trim().toLowerCase();
+      const existing = work.episodes.find((e) => String(e.title || '').trim().toLowerCase() === normTitle);
+      if (existing) {
+        existing.keywords = item.keywords || existing.keywords;
+        existing.whoKnows = item.whoKnows || existing.whoKnows;
+        existing.summary = item.summary || existing.summary;
+        existing.recallLine = item.recallLine || existing.recallLine;
+        updated += 1;
+      } else {
+        work.episodes.unshift({
+          id: uid('ep'),
+          title: item.title,
+          keywords: item.keywords || '',
+          whoKnows: item.whoKnows || '',
+          summary: item.summary || '',
+          recallLine: item.recallLine || `*${item.title}이 문득 떠올랐다.*`,
+          createdAt: Date.now()
+        });
+        added += 1;
+      }
+    });
+    return { added, updated };
+  }
+
+  function renderEpisodeBarState() {
+    const work = getActiveWork();
+    const list = Array.isArray(work.episodes) ? work.episodes : [];
+    const pill = document.getElementById('episodeCountPill');
+    const preview = document.getElementById('episodePreviewText');
+    if (pill) {
+      pill.textContent = `${list.length}개`;
+      pill.className = list.length > 0 ? 'badge ok' : 'badge';
+    }
+    if (preview) {
+      if (list.length === 0) {
+        preview.textContent = '유저노트 밖 과거 사건 보관 · 필요할 때 지문/OOC로 1초 호출';
+      } else {
+        const titles = list.slice(0, 3).map((e) => e.title).join(' · ');
+        preview.textContent = `최근: ${titles}${list.length > 3 ? ` 외 ${list.length - 3}건` : ''}`;
+      }
+    }
+  }
+
+  function renderEpisodeModalList() {
+    const work = getActiveWork();
+    const list = Array.isArray(work.episodes) ? work.episodes : [];
+    document.getElementById('episodeWorkTitle').textContent = work.title;
+    const q = epSearchQuery.trim().toLowerCase();
+    const filtered = list.filter((ep) =>
+      !q || `${ep.title} ${ep.keywords} ${ep.whoKnows} ${ep.summary} ${ep.recallLine}`.toLowerCase().includes(q)
+    );
+    document.getElementById('epModalCountBadge').textContent = q ? `${filtered.length} / ${list.length}개` : `${list.length}개`;
+    const container = document.getElementById('epListContainer');
+
+    if (filtered.length === 0) {
+      container.innerHTML = list.length === 0
+        ? '<div style="text-align:center;color:var(--text-muted);padding:28px 12px;font-size:13px;border:1px dashed var(--border-strong);border-radius:10px;">아직 보관된 에피소드가 없습니다.<br>STEP 2에서 <b>에피소드 자동 추출 포함</b>을 켜고 병합하거나, 위 버튼으로 직접 추가·가져오기 해보세요.</div>'
+        : '<div style="text-align:center;color:var(--text-muted);padding:24px 12px;font-size:13px;">검색 결과가 없습니다.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map((ep) => `
+      <div class="ep-card">
+        <div class="ep-card-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:14px;">${escapeHtml(ep.title)}</strong>
+            ${ep.whoKnows ? `<span class="badge">👁️ ${escapeHtml(ep.whoKnows)}</span>` : ''}
+          </div>
+          <div style="display:flex;gap:3px;">
+            <button type="button" class="icon-btn" data-ep-act="edit" data-ep-id="${ep.id}" title="수정">✏️</button>
+            <button type="button" class="icon-btn danger" data-ep-act="delete" data-ep-id="${ep.id}" title="삭제">🗑️</button>
+          </div>
+        </div>
+        ${ep.keywords ? `<div class="ep-card-keywords"># ${escapeHtml(ep.keywords)}</div>` : ''}
+        <div class="ep-card-summary">${escapeHtml(ep.summary)}</div>
+        ${ep.recallLine ? `<div class="ep-card-recall">💬 ${escapeHtml(ep.recallLine)}</div>` : ''}
+        <div class="action-row" style="margin-top:6px;">
+          <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 지문 호출 복사</button>
+          <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-ooc" data-ep-id="${ep.id}">💉 OOC 기억 주입 복사</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openEpisodeModal() {
+    editingEpisodeId = null;
+    epSearchQuery = '';
+    document.getElementById('epSearchInput').value = '';
+    document.getElementById('epFormBox').classList.add('hidden');
+    document.getElementById('epImportBox').classList.add('hidden');
+    renderEpisodeModalList();
+    openModal('episodeModal');
+  }
+
+  function openEpisodeForm(ep = null) {
+    editingEpisodeId = ep ? ep.id : null;
+    document.getElementById('epFormTitle').textContent = ep ? '✏️ 에피소드 카드 수정' : '➕ 새 에피소드 카드';
+    document.getElementById('epTitleInput').value = ep ? ep.title : '';
+    document.getElementById('epKeywordsInput').value = ep ? (ep.keywords || '') : '';
+    document.getElementById('epWhoKnowsInput').value = ep ? (ep.whoKnows || '') : '';
+    document.getElementById('epSummaryInput').value = ep ? (ep.summary || '') : '';
+    document.getElementById('epRecallInput').value = ep ? (ep.recallLine || '') : '';
+    document.getElementById('epFormBox').classList.remove('hidden');
+    document.getElementById('epTitleInput').focus();
+  }
+
+  function separateStep3Episodes(silentIfNone = false) {
+    const box = document.getElementById('resultNoteInput');
+    const parsed = parseEpisodeOutput(box.value);
+    if (!parsed.hasEpisodeBlock) {
+      if (!silentIfNone) showToast('분리할 에피소드 블록(===EPISODE===)이 없습니다.');
+      return { separated: false, added: 0, updated: 0 };
+    }
+    const work = getActiveWork();
+    saveUndoSnapshot(box.value);
+    const cleanNote = extractCleanAIOutput(parsed.noteBody);
+    const finalNote = work.pinnedEvents.trim() ? attachPinnedSection(cleanNote, work) : cleanNote;
+    setResultNoteValue(finalNote);
+    const res = mergeParsedEpisodes(work, parsed.episodes);
+    if (res.added > 0 || res.updated > 0) {
+      saveState(false, 'immediate');
+      renderEpisodeBarState();
+    }
+    if (!silentIfNone) {
+      const msg = (res.added + res.updated) > 0
+        ? `유저노트와 분리 완료! 에피소드 ${res.added}건 추가${res.updated ? ` · ${res.updated}건 갱신` : ''}됨`
+        : '===EPISODE=== 영역을 정리했습니다. (새로 저장할 에피소드 없음)';
+      showToast(msg, 'success');
+    }
+    return { separated: true, added: res.added, updated: res.updated };
+  }
+
   /* ---------- Prompt Building & Gemini API ---------- */
   function buildStage2Prompt(work, currentNote, newReport) {
     const b = getBudgetInfo(work);
@@ -3264,13 +3823,14 @@
       ? `\n\n=== [고정 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 병합 완료 후 프로그램이 최종 유저노트 하단에 [고정] 섹션으로 원문 그대로 자동 부착합니다. 맥락 파악용으로만 참고하고, 출력 본문에 [고정] 섹션을 직접 쓰거나 아래 사건을 [서사] 등에 중복 반복하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
       : '';
 
+    const epAppendix = appState.settings.extractEpisodes !== false ? buildEpisodePromptAppendix(work) : '';
     return `${template}
 
 === [기존 유저노트] ===
 ${cleanExisting || '(없음 - 신규 작성)'}
 
 === [새 OOC 리포트] ===
-${(newReport || '').trim()}${pinnedContext}`;
+${(newReport || '').trim()}${pinnedContext}${epAppendix}`;
   }
 
   function buildRecompressPrompt(work, currentText) {
@@ -3421,7 +3981,7 @@ ${bodyOnly}${pinnedContext}`;
       resolveConfirm(null);
       return;
     }
-    ['settingsModal', 'historyModal', 'groupModal', 'workModal'].forEach(closeModal);
+    ['settingsModal', 'historyModal', 'episodeModal', 'groupModal', 'workModal'].forEach(closeModal);
     document.querySelectorAll('.plugin-modal-overlay').forEach((el) => el.classList.add('hidden'));
   }
 
@@ -3753,6 +4313,7 @@ ${bodyOnly}${pinnedContext}`;
             pinnedEvents: '',
             pinnedEventsOpen: false,
             history: [],
+            episodes: [],
             pluginData: {}
           });
         }
@@ -3965,9 +4526,11 @@ ${bodyOnly}${pinnedContext}`;
       spinner.classList.remove('hidden');
       try {
         const promptText = buildStage2Prompt(work, currentNote, newReport);
-        const output = await callGeminiAPI(promptText);
+        const rawOutput = await callGeminiAPI(promptText, null, { rawOutput: true });
+        const parsed = parseEpisodeOutput(rawOutput);
+        const cleanNote = extractCleanAIOutput(parsed.noteBody);
         const target = appState.works.find((w) => w.id === work.id) || work;
-        const finalOutput = attachPinnedSection(output, target);
+        const finalOutput = attachPinnedSection(cleanNote, target);
         if (appState.activeWorkId === work.id) {
           const resultBox = document.getElementById('resultNoteInput');
           if (resultBox.value.trim()) saveUndoSnapshot(resultBox.value);
@@ -3975,8 +4538,17 @@ ${bodyOnly}${pinnedContext}`;
         } else {
           saveStep3Draft(work.id, finalOutput);
         }
+        let epMsg = '';
+        if (parsed.hasEpisodeBlock && parsed.episodes.length > 0) {
+          const epRes = mergeParsedEpisodes(target, parsed.episodes);
+          if (epRes.added > 0 || epRes.updated > 0) {
+            saveState(false, 'immediate');
+            if (appState.activeWorkId === work.id) renderEpisodeBarState();
+            epMsg = ` · 에피소드 ${epRes.added + epRes.updated}건 자동 보관`;
+          }
+        }
         const suffix = b.pinnedBlock ? ' · [고정] 자동 부착' : '';
-        showToast(`병합 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix})`, 'success');
+        showToast(`병합 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix}${epMsg})`, 'success');
       } catch (err) {
         showToast(`병합 실패: ${err.message}`, 'error');
       } finally {
@@ -4030,6 +4602,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('oneClickFinishBtn').addEventListener('click', async () => {
       const box = document.getElementById('resultNoteInput');
       if (!box.value.trim()) return showToast('STEP 3 결과가 비어 있습니다.', 'error');
+      const epSplit = separateStep3Episodes(true);
       const work = getActiveWork();
       let cleaned = cleanForbiddenSymbols(box.value);
       if (work.pinnedEvents.trim()) cleaned = attachPinnedSection(cleaned, work);
@@ -4043,10 +4616,12 @@ ${bodyOnly}${pinnedContext}`;
       const saved = saveStep3ToStep2('원클릭 세탁·저장');
       if (!saved) return;
       const ok = await copyToClipboard(box.value);
-      showToast(ok ? '세탁 → STEP 2 저장 → 클립보드 복사 완료!' : '세탁·저장 완료 (복사 권한 확인)', 'success');
+      const epTag = (epSplit.added + epSplit.updated) > 0 ? ` (에피소드 ${epSplit.added + epSplit.updated}건 자동 보관)` : '';
+      showToast(ok ? `세탁 → STEP 2 저장 → 클립보드 복사 완료!${epTag}` : `세탁·저장 완료${epTag}`, 'success');
     });
 
     document.getElementById('saveToStep2Btn').addEventListener('click', async () => {
+      separateStep3Episodes(true);
       const work = getActiveWork();
       const over = document.getElementById('resultNoteInput').value.trim().length - work.targetChars;
       if (over > 0 && !(await showConfirm(`STEP 3이 글자 수를 ${over}자 넘었어요. 그래도 저장할까요?`))) return;
@@ -4539,6 +5114,7 @@ ${bodyOnly}${pinnedContext}`;
           pinnedEvents: '',
           pinnedEventsOpen: false,
           history: [],
+          episodes: [],
           pluginData: {}
         };
         appState.works.unshift(newWork);
@@ -4559,7 +5135,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('workTargetCharsInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveWorkModal(); });
 
     // Close modals on backdrop or Escape
-    ['settingsModal', 'historyModal', 'groupModal', 'workModal'].forEach((id) => {
+    ['settingsModal', 'historyModal', 'episodeModal', 'groupModal', 'workModal'].forEach((id) => {
       document.getElementById(id).addEventListener('click', (e) => {
         if (e.target.id === id) closeModal(id);
       });
@@ -4764,6 +5340,185 @@ ${bodyOnly}${pinnedContext}`;
 
     document.addEventListener('pointerup', () => finishDrag(true));
     document.addEventListener('pointercancel', () => finishDrag(false));
+
+    // Universal Expand/Collapse Toggle for Textareas (↕️ 넓게 보기)
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-expand-target]');
+      if (!btn) return;
+      const ta = document.getElementById(btn.dataset.expandTarget);
+      if (!ta) return;
+      const expanded = ta.classList.toggle('ta-expanded');
+      btn.classList.toggle('btn-expand-active', expanded);
+      btn.textContent = expanded ? '↕️ 기본 크기' : '↕️ 넓게 보기';
+      if (expanded) ta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // Episode Archive & Auto-Extract Events
+    document.getElementById('extractEpisodesChk').addEventListener('change', (e) => {
+      appState.settings.extractEpisodes = e.target.checked;
+      saveState(false, 'immediate');
+    });
+    document.getElementById('openEpisodeModalBtn').addEventListener('click', openEpisodeModal);
+    document.getElementById('openEpisodeModalQuickBtn').addEventListener('click', openEpisodeModal);
+    document.getElementById('closeEpisodeModalBtn').addEventListener('click', () => closeModal('episodeModal'));
+    document.getElementById('splitStep3EpisodesBtn').addEventListener('click', () => separateStep3Episodes(false));
+
+    document.getElementById('epAddNewBtn').addEventListener('click', () => {
+      const box = document.getElementById('epFormBox');
+      if (!box.classList.contains('hidden') && !editingEpisodeId) {
+        box.classList.add('hidden');
+      } else {
+        document.getElementById('epImportBox').classList.add('hidden');
+        openEpisodeForm(null);
+      }
+    });
+    document.getElementById('epCancelFormBtn').addEventListener('click', () => {
+      editingEpisodeId = null;
+      document.getElementById('epFormBox').classList.add('hidden');
+    });
+    document.getElementById('epSaveFormBtn').addEventListener('click', () => {
+      const title = document.getElementById('epTitleInput').value.trim();
+      const keywords = document.getElementById('epKeywordsInput').value.trim();
+      const whoKnows = document.getElementById('epWhoKnowsInput').value.trim();
+      const summary = document.getElementById('epSummaryInput').value.trim();
+      const recallLine = document.getElementById('epRecallInput').value.trim() || (title ? `*${title}에 대한 기억이 문득 떠올랐다.*` : '');
+      if (!title || !summary) return showToast('제목과 내용은 꼭 입력해 주세요.', 'error');
+
+      const work = getActiveWork();
+      if (editingEpisodeId) {
+        const target = work.episodes.find((e) => e.id === editingEpisodeId);
+        if (target) {
+          target.title = title;
+          target.keywords = keywords;
+          target.whoKnows = whoKnows;
+          target.summary = summary;
+          target.recallLine = recallLine;
+        }
+        showToast(`"${title}" 에피소드를 수정했습니다.`, 'success');
+      } else {
+        work.episodes.unshift({ id: uid('ep'), title, keywords, whoKnows, summary, recallLine, createdAt: Date.now() });
+        showToast(`"${title}" 에피소드를 보관함에 저장했습니다!`, 'success');
+      }
+      editingEpisodeId = null;
+      document.getElementById('epFormBox').classList.add('hidden');
+      saveState(false, 'immediate');
+      renderEpisodeBarState();
+      renderEpisodeModalList();
+    });
+
+    document.getElementById('epToggleImportBtn').addEventListener('click', () => {
+      document.getElementById('epFormBox').classList.add('hidden');
+      const box = document.getElementById('epImportBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) document.getElementById('epImportTextarea').focus();
+    });
+    document.getElementById('epCloseImportBtn').addEventListener('click', () => {
+      document.getElementById('epImportBox').classList.add('hidden');
+    });
+    document.getElementById('epRunImportBtn').addEventListener('click', () => {
+      const raw = document.getElementById('epImportTextarea').value.trim();
+      if (!raw) return showToast('붙여넣은 텍스트가 비어 있습니다.', 'error');
+      const wrapped = /===EPISODE===|\[EP\]/i.test(raw) ? raw : `===EPISODE===\n${raw}`;
+      const parsed = parseEpisodeOutput(wrapped);
+      if (parsed.episodes.length === 0) {
+        return showToast('에피소드 형식(제목: / 내용:)을 찾지 못했습니다.', 'error');
+      }
+      const work = getActiveWork();
+      const res = mergeParsedEpisodes(work, parsed.episodes);
+      saveState(false, 'immediate');
+      renderEpisodeBarState();
+      renderEpisodeModalList();
+      document.getElementById('epImportTextarea').value = '';
+      document.getElementById('epImportBox').classList.add('hidden');
+      showToast(`에피소드 ${res.added}건 추가${res.updated ? ` · ${res.updated}건 갱신` : ''} 완료!`, 'success');
+    });
+
+    document.getElementById('epManualExtractCopyBtn').addEventListener('click', async () => {
+      const work = getActiveWork();
+      const reportText = (document.getElementById('newReportInput').value || '').trim();
+      if (!reportText) return showToast('먼저 STEP 2 아래 칸에 OOC 리포트를 붙여넣어 주세요.', 'error');
+      const promptText = buildStandaloneEpisodePrompt(work, reportText);
+      const ok = await copyToClipboard(promptText);
+      showToast(ok ? '무료 웹 AI용 에피소드 추출 프롬프트 복사 완료! 답변은 [📥 텍스트 가져오기]에 붙여넣으세요.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    document.getElementById('epApiExtractBtn').addEventListener('click', async () => {
+      const work = getActiveWork();
+      const reportText = (document.getElementById('newReportInput').value || '').trim();
+      if (!reportText) return showToast('먼저 STEP 2 아래 칸에 OOC 리포트를 붙여넣어 주세요.', 'error');
+      const btn = document.getElementById('epApiExtractBtn');
+      const spinner = document.getElementById('epExtractSpinner');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      try {
+        const promptText = buildStandaloneEpisodePrompt(work, reportText);
+        const raw = await callGeminiAPI(promptText, null, { rawOutput: true });
+        const wrapped = /===EPISODE===|\[EP\]/i.test(raw) ? raw : `===EPISODE===\n${raw}`;
+        const parsed = parseEpisodeOutput(wrapped);
+        const target = appState.works.find((w) => w.id === work.id) || work;
+        if (parsed.episodes.length === 0) {
+          showToast('이번 리포트에서 새로 보관할 핵심 에피소드가 없습니다.');
+        } else {
+          const res = mergeParsedEpisodes(target, parsed.episodes);
+          saveState(false, 'immediate');
+          if (appState.activeWorkId === work.id) {
+            renderEpisodeBarState();
+            renderEpisodeModalList();
+          }
+          showToast(`✨ 에피소드 ${res.added}건 추가${res.updated ? ` · ${res.updated}건 갱신` : ''} 완료!`, 'success');
+        }
+      } catch (err) {
+        showToast(`에피소드 추출 실패: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('epSearchInput').addEventListener('input', (e) => {
+      epSearchQuery = e.target.value;
+      renderEpisodeModalList();
+    });
+
+    document.getElementById('epListContainer').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-ep-act]');
+      if (!btn) return;
+      const work = getActiveWork();
+      const ep = work.episodes.find((x) => x.id === btn.dataset.epId);
+      if (!ep) return;
+      const act = btn.dataset.epAct;
+      if (act === 'copy-recall') {
+        const line = (ep.recallLine || `*${ep.title}이 문득 떠올랐다.*`).trim();
+        const ok = await copyToClipboard(line);
+        showToast(ok ? '💬 지문 호출 문장을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      } else if (act === 'copy-ooc') {
+        const who = ep.whoKnows ? `(${ep.whoKnows})` : '';
+        const ooc = `[OOC: 과거 기억 참고${who} - ${ep.title}: ${ep.summary}. 이 기억을 현재 장면에 자연스럽게 반영하되 모르는 인물은 모른 채로 두고, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.]`;
+        const ok = await copyToClipboard(ooc);
+        showToast(ok ? '💉 OOC 기억 주입문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      } else if (act === 'edit') {
+        document.getElementById('epImportBox').classList.add('hidden');
+        openEpisodeForm(ep);
+      } else if (act === 'delete') {
+        const ok = await showConfirm(`"${ep.title}" 에피소드 카드를 삭제할까요?`, { title: '에피소드 삭제', okText: '삭제', danger: true });
+        if (!ok) return;
+        work.episodes = work.episodes.filter((x) => x.id !== ep.id);
+        saveState(false, 'immediate');
+        renderEpisodeBarState();
+        renderEpisodeModalList();
+        showToast('에피소드 카드를 삭제했습니다.');
+      }
+    });
+
+    // Dynamic Sticky Offset Observer (PC / Mobile / Fold8)
+    window.addEventListener('resize', updateStickyOffsets);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateStickyOffsets);
+      const tb = document.getElementById('appTopbar');
+      const mb = document.getElementById('mainTabBar');
+      if (tb) ro.observe(tb);
+      if (mb) ro.observe(mb);
+    }
   }
 
   /* ---------- Public Bridge for Modular Plugin Tabs ---------- */
@@ -4828,6 +5583,7 @@ ${bodyOnly}${pinnedContext}`;
     renderSidebarList();
     renderActiveWork();
     bindEvents();
+    updateStickyOffsets();
 
     if (isSyncConfigured() && syncConfig.autoSync) {
       pullFromCloud({ force: false, silent: true });

@@ -1053,18 +1053,19 @@ ${masterText.trim()}`;
   function renderSkeleton(panelEl) {
     rootEl = panelEl;
     panelEl.innerHTML = `
-      <!-- Sub-navigation (요청 순서: 상태창 -> OOC·프롬프트 서랍 -> 공용 페르소나 -> 작품별 변환) -->
+      <!-- Sub-navigation (5개 탭 분리: 상태창 1번 -> 즉석 OOC 2번 -> 프롬프트·양식 서랍 -> 공용 페르소나 -> 작품별 변환) -->
       <div class="ps-subtabs">
-        <button type="button" class="ps-subtab-btn active" data-ps-subtab="status">📊 상태창 &amp; 즉석 OOC</button>
+        <button type="button" class="ps-subtab-btn active" data-ps-subtab="status">📊 상태창</button>
+        <button type="button" class="ps-subtab-btn" data-ps-subtab="ooc">🚑 즉석 OOC</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="drawer">🧰 프롬프트·양식 서랍</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="shared">🪪 공용 페르소나</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="persona">✂️ 작품별 변환</button>
       </div>
 
-      <!-- Sub-tab 1 (Default): Status Bar & OOC Builder -->
+      <!-- Sub-tab 1 (Default): Custom Status Bar Builder (PC: Left Options / Right Preview & Presets) -->
       <div id="psPanel-status" class="ps-subpanel">
         <div class="ps-grid-2">
-          <!-- Left: Custom Status Bar Builder -->
+          <!-- Left: Status Options -->
           <section class="card">
             <div class="step-head">
               <div class="step-head-left">
@@ -1142,6 +1143,19 @@ ${masterText.trim()}`;
                 </label>
               </div>
             </div>
+          </section>
+
+          <!-- Right: Live Status Preview & Saved Presets -->
+          <section class="card">
+            <div class="step-head">
+              <div class="step-head-left">
+                <span class="step-tag">PREVIEW</span>
+                <div>
+                  <h2 class="step-title">완성된 커스텀 상태창 &amp; 프리셋</h2>
+                  <p class="step-desc">왼쪽 체크에 맞춰 실시간으로 완성됩니다. 자주 쓰는 조합은 프리셋으로 저장해 두세요.</p>
+                </div>
+              </div>
+            </div>
 
             <div class="field-group">
               <div class="field-header">
@@ -1149,10 +1163,13 @@ ${masterText.trim()}`;
                   <span>완성된 커스텀 상태창 OOC</span>
                   <span id="psStatusBlockBadge" class="badge ok">0블록</span>
                 </div>
-                <button id="psRebuildStatusBtn" type="button" class="btn-xs">🔄 자동 재생성</button>
+                <div class="ps-chip-row">
+                  <button type="button" class="btn-xs" data-expand-target="psStatusOutput">↕️ 넓게 보기</button>
+                  <button id="psRebuildStatusBtn" type="button" class="btn-xs">🔄 자동 재생성</button>
+                </div>
               </div>
               <div id="psStatusWarnBox" class="ps-warn-note hidden"></div>
-              <textarea id="psStatusOutput" rows="8"></textarea>
+              <textarea id="psStatusOutput" rows="10"></textarea>
             </div>
 
             <div class="action-row">
@@ -1160,7 +1177,7 @@ ${masterText.trim()}`;
               <button id="psSendStatusToMemoBtn" type="button" class="btn-soft btn-sm">📝 작품 메모장에 추가</button>
             </div>
 
-            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0 12px;" />
             <div class="field-header">
               <span class="field-label">⭐ 내 상태창 조합 프리셋 (전 작품 공용 · 동기화)</span>
             </div>
@@ -1170,15 +1187,20 @@ ${masterText.trim()}`;
             </div>
             <div id="psStatusPresetList" class="ps-slot-list"></div>
           </section>
+        </div>
+      </div>
 
-          <!-- Right: Instant OOC Quick-Fix Assembler (saves directly into Drawer) -->
+      <!-- Sub-tab 2: Instant OOC Quick-Fix Assembler (PC: Left Checks / Right Output & Save to Drawer) -->
+      <div id="psPanel-ooc" class="ps-subpanel hidden">
+        <div class="ps-grid-2">
+          <!-- Left: Checkboxes & Custom Request -->
           <section class="card">
             <div class="step-head">
               <div class="step-head-left">
                 <span class="step-tag">QUICK FIX</span>
                 <div>
                   <h2 class="step-title">🚑 즉석 OOC 교정기</h2>
-                  <p class="step-desc">방금 턴의 시점·캐붕·분량 이탈을 체크해 즉석 조립합니다. 자주 쓰는 조합은 서랍으로 바로 저장하세요.</p>
+                  <p class="step-desc">방금 턴의 시점·캐붕·분량 이탈을 체크해 즉석 조립합니다. 모바일에서도 스크롤 없이 바로 꺼내 쓰세요.</p>
                 </div>
               </div>
             </div>
@@ -1192,20 +1214,30 @@ ${masterText.trim()}`;
               <div class="field-header"><span class="field-label">직접 덧붙일 요청 (선택)</span></div>
               <input id="psOocCustomLine" type="text" placeholder="예: 다음 턴에는 비가 갑자기 쏟아지는 상황으로 이어줘" />
             </div>
+          </section>
 
-            <div class="field-group">
-              <div class="field-header">
-                <span class="field-label">조립된 OOC 미리보기</span>
+          <!-- Right: Assembled Preview & Save to Drawer -->
+          <section class="card">
+            <div class="step-head">
+              <div class="step-head-left">
+                <span class="step-tag">OUTPUT</span>
+                <h2 class="step-title">조립된 OOC &amp; 서랍 저장</h2>
+              </div>
+              <div class="ps-chip-row">
+                <button type="button" class="btn-xs" data-expand-target="psOocOutput">↕️ 넓게 보기</button>
                 <button id="psClearOocBtn" type="button" class="btn-xs">선택 해제</button>
               </div>
-              <textarea id="psOocOutput" rows="7" placeholder="위 항목을 체크하거나 직접 요청을 입력하면 [OOC: ...] 형식으로 자동 조립됩니다."></textarea>
+            </div>
+
+            <div class="field-group">
+              <textarea id="psOocOutput" rows="9" placeholder="왼쪽 항목을 체크하거나 직접 요청을 입력하면 [OOC: ...] 형식으로 자동 조립됩니다."></textarea>
             </div>
 
             <div class="action-row">
               <button id="psCopyOocBtn" type="button" class="btn-success grow">📋 즉석 OOC 복사</button>
             </div>
 
-            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0 12px;" />
 
             <div class="field-group">
               <div class="field-header">
@@ -1332,7 +1364,7 @@ ${masterText.trim()}`;
                   <p class="step-desc">공용 페르소나를 불러오거나 직접 적은 뒤, 플랫폼 글자 수 제한에 맞춰 원클릭 변환합니다.</p>
                 </div>
               </div>
-              <span id="psMasterCountBadge" class="badge">0자</span>
+              <div class="ps-chip-row"><button type="button" class="btn-xs" data-expand-target="psMasterInput">↕️ 넓게 보기</button><span id="psMasterCountBadge" class="badge">0자</span></div>
             </div>
 
             <textarea id="psMasterInput" rows="12" placeholder="이름, 나이, 외형, 성격, 말투, 배경, 습관, 캐릭터와의 초기 관계 등 상세 페르소나를 자유롭게 적어두세요. (작품별로 자동 저장 &amp; 동기화됩니다)"></textarea>
@@ -1374,6 +1406,7 @@ ${masterText.trim()}`;
                 <h2 class="step-title">변환 결과 &amp; 저장 슬롯</h2>
               </div>
               <div class="ps-chip-row">
+                <button type="button" class="btn-xs" data-expand-target="psOutputInput">↕️ 넓게 보기</button>
                 <span id="psOutputCountBadge" class="badge">0 / 500자</span>
                 <span id="psOutputTokenBadge" class="badge">~0 tok</span>
               </div>
