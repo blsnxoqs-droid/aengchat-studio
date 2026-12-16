@@ -10,6 +10,8 @@
   const DEFAULT_QNA_CATEGORIES = ['관계별', '외전', '기타'];
   const DEFAULT_SITE_CATEGORIES = ['주력', '가끔', '대기'];
 
+  const BUILTIN_MELTING_BACKUP_SCRIPT = "(async () => {\n  const sleep = ms => new Promise(r => setTimeout(r, ms));\n  let scroller = document.elementFromPoint(innerWidth * 0.6, innerHeight * 0.5);\n  while (scroller && scroller !== document.body) {\n    const st = getComputedStyle(scroller);\n    if (/(auto|scroll|overlay)/.test(st.overflowY) && scroller.scrollHeight > scroller.clientHeight + 20) break;\n    scroller = scroller.parentElement;\n  }\n  if (!scroller || scroller === document.body) scroller = document.scrollingElement || document.documentElement;\n  const isRev = getComputedStyle(scroller).flexDirection === 'column-reverse';\n\n  document.getElementById('__melt_hud')?.remove();\n  const hud = document.createElement('div');\n  hud.id = '__melt_hud';\n  hud.style.cssText = 'position:fixed;top:14px;right:14px;z-index:999999;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font:600 13px/1.4 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;align-items:center;gap:10px;';\n  const hudText = document.createElement('span');\n  const stopBtn = document.createElement('button');\n  stopBtn.textContent = '중단·저장';\n  stopBtn.style.cssText = 'background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:700;font-size:12px;';\n  let stopped = false;\n  stopBtn.onclick = () => { stopped = true; stopBtn.textContent = '저장 중...'; };\n  hud.append(hudText, stopBtn);\n  document.body.appendChild(hud);\n\n  const getItems = () => {\n    const nodes = [...scroller.querySelectorAll('[data-index],[data-item-index]')];\n    if (nodes.length >= 2) {\n      return nodes.map(el => ({\n        idx: Number(el.dataset.index ?? el.dataset.itemIndex),\n        top: el.getBoundingClientRect().top,\n        text: (el.innerText || '').trim()\n      })).filter(x => x.text);\n    }\n    let list = [...scroller.querySelectorAll('div,ul,ol')].find(el =>\n      el.offsetHeight > scroller.clientHeight * 1.2 &&\n      [...el.children].filter(c => /^(DIV|LI|ARTICLE)$/.test(c.tagName) && (c.innerText || '').trim()).length >= 2\n    );\n    if (!list) {\n      list = scroller;\n      while (list.children.length === 1 && list.firstElementChild.children.length > 0) list = list.firstElementChild;\n    }\n    return [...list.children].map(el => ({\n      idx: null,\n      top: el.getBoundingClientRect().top,\n      text: (el.innerText || '').trim()\n    })).filter(x => x.text);\n  };\n\n  let same = 0, lastSig = '';\n  for (let i = 1; i <= 1000 && !stopped; i++) {\n    hudText.textContent = `1단계: 첫 대화로 올라가는 중... (${i}회)`;\n    scroller.scrollTop = isRev ? -Math.max(0, scroller.scrollHeight - scroller.clientHeight - 50) : 50;\n    await sleep(60);\n    scroller.scrollTop = isRev ? -scroller.scrollHeight : 0;\n    await sleep(850);\n    const items = getItems().sort((a, b) => a.top - b.top);\n    const sig = scroller.scrollHeight + '|' + (items[0]?.text.slice(0, 40) || '');\n    if (sig === lastSig) { if (++same >= 6) break; } else { same = 0; lastSig = sig; }\n  }\n\n  const byIdx = new Map(), ordered = [], seen = new Set();\n  let ascIndex = true, checkedDir = false;\n  const collect = () => {\n    const items = getItems().sort((a, b) => a.top - b.top);\n    if (!checkedDir && items.length >= 2 && items[0].idx !== null && items[1].idx !== null) {\n      ascIndex = items[0].idx <= items[1].idx;\n      checkedDir = true;\n    }\n    for (const it of items) {\n      if (it.idx !== null && !Number.isNaN(it.idx)) {\n        if (!byIdx.has(it.idx) || it.text.length > byIdx.get(it.idx).length) byIdx.set(it.idx, it.text);\n      } else if (!seen.has(it.text)) {\n        seen.add(it.text);\n        ordered.push(it.text);\n      }\n    }\n  };\n\n  const step = Math.max(250, Math.floor(scroller.clientHeight * 0.68));\n  let endSame = 0;\n  for (let i = 1; i <= 10000 && !stopped; i++) {\n    collect();\n    const cnt = byIdx.size || ordered.length;\n    if (i % 3 === 0) hudText.textContent = `2단계: 대화 수집 중... (${cnt.toLocaleString()}개 블록)`;\n    const prevTop = scroller.scrollTop;\n    scroller.scrollTop = isRev ? Math.min(0, prevTop + step) : prevTop + step;\n    await sleep(200);\n    collect();\n    const atBottom = isRev\n      ? scroller.scrollTop >= -2\n      : (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 5);\n    if (atBottom && scroller.scrollTop === prevTop) {\n      if (++endSame >= 3) break;\n    } else {\n      endSame = 0;\n    }\n  }\n\n  const result = byIdx.size > 0\n    ? [...byIdx.keys()].sort((a, b) => ascIndex ? a - b : b - a).map(k => byIdx.get(k))\n    : ordered;\n\n  const fullText = result.join('\\n\\n────────────────────\\n\\n');\n  const a = document.createElement('a');\n  a.href = URL.createObjectURL(new Blob([fullText], { type: 'text/plain;charset=utf-8' }));\n  a.download = `melting_chat_${result.length}blocks_${new Date().toISOString().slice(0, 10)}.txt`;\n  a.click();\n\n  hudText.textContent = `✅ 완료! 총 ${result.length.toLocaleString()}개 블록 (${fullText.length.toLocaleString()}자)`;\n  stopBtn.textContent = '닫기';\n  stopBtn.style.background = '#10b981';\n  stopBtn.onclick = () => hud.remove();\n})();";
+
   /* ---------- Shared Archive Import / Export Helper (공용 JSON 이관) ---------- */
   function ensureGlobalArchiveContainers() {
     const st = B.getState();
@@ -51,6 +53,28 @@
         });
       });
       st.pluginData.customOocs = [];
+    }
+    // 기본 내장 항목 1회 자동 등록 (삭제 시 재생성 방지 · 클라우드 pull 충돌 방지)
+    if (!st.pluginData.seededBuiltins || typeof st.pluginData.seededBuiltins !== 'object') {
+      st.pluginData.seededBuiltins = {};
+    }
+    if (!st.pluginData.seededBuiltins.meltingBackupV1) {
+      const hasAlready = st.pluginData.oocDrawer.some(
+        (x) => x && (x.id === 'builtin_melting_backup_v1' || String(x.title || '').includes('멜팅 전체 대화 백업'))
+      );
+      if (!hasAlready) {
+        const targetCat = st.pluginData.oocDrawerCats.includes('장기기억·타임라인')
+          ? '장기기억·타임라인'
+          : (st.pluginData.oocDrawerCats[0] || '미분류');
+        st.pluginData.oocDrawer.unshift({
+          id: 'builtin_melting_backup_v1',
+          category: targetCat,
+          title: '멜팅 전체 대화 백업 스크립트 (F12)',
+          note: 'PC 웹 멜팅 채팅방에서 F12 → Console에 붙여넣고 Enter (100~1,000턴+ 자동 수집 · .txt 저장 · 우상단 중단·저장 지원)',
+          text: BUILTIN_MELTING_BACKUP_SCRIPT
+        });
+      }
+      st.pluginData.seededBuiltins.meltingBackupV1 = true;
     }
     return st.pluginData;
   }
