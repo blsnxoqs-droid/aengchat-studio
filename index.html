@@ -1392,11 +1392,9 @@
   }
   .ep-extract-option {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 8px 11px;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 11px;
     margin-top: 10px;
     border: 1px solid var(--border);
     border-radius: 9px;
@@ -1404,6 +1402,30 @@
     font-size: 12.5px;
     font-weight: 600;
     color: var(--text-sub);
+  }
+  .ep-extract-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ep-kw-chip-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+  }
+  .ep-kw-chip-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-right: 2px;
   }
   .ep-extract-option label {
     display: inline-flex;
@@ -1522,6 +1544,7 @@
           <button id="renameWorkBtn" class="icon-btn" title="작품 이름/그룹 수정">✏️</button>
           <button id="activeWorkGroupBadge" class="group-badge-btn" title="클릭하여 그룹 변경">미분류</button>
           <button id="pinActiveWorkBtn" class="icon-btn" title="상단 고정 토글">📌</button>
+          <button id="duplicateActiveWorkBtn" class="icon-btn" title="현재 작품 통째로 복제 (IF 분기 · 새 방 이사)">📑</button>
           <button id="apiStatusBtn" class="status-pill disconnected">🔑 API 미연결</button>
           <button id="syncStatusBtn" class="status-pill disconnected" title="클라우드 자동 동기화 설정">☁️ 동기화 미연결</button>
           <button id="quickSyncBtn" class="btn-xs hidden" title="지금 바로 동기화">🔄</button>
@@ -1536,7 +1559,7 @@
 
     <!-- Main Modular Tab Bar -->
     <nav id="mainTabBar" class="main-tabbar" aria-label="스튜디오 기능 탭">
-      <button type="button" class="main-tab-btn active" data-main-tab="usernote">📝 유저노트</button>
+      <button type="button" class="main-tab-btn active" data-main-tab="usernote">🧠 기억관리소</button>
     </nav>
 
     <!-- Tab 1: UserNote Workspace (3 Sub-tabs) -->
@@ -1667,11 +1690,19 @@
               </div>
               <textarea id="newReportInput" rows="7" placeholder="STEP 1 지시문으로 앵챗에서 받아온 최신 OOC 리포트를 여기에 붙여넣으세요."></textarea>
               <div class="ep-extract-option">
-                <label>
-                  <input id="extractEpisodesChk" type="checkbox" checked />
-                  <span>🎞️ 병합 시 에피소드 자동 추출 포함 (1회 통합 출력 · 무료 API/웹 지원)</span>
-                </label>
-                <button id="openEpisodeTabQuickBtn" type="button" class="btn-xs">보관함 보기 →</button>
+                <div class="ep-extract-row">
+                  <label>
+                    <input id="extractEpisodesChk" type="checkbox" checked />
+                    <span>🎞️ 병합 시 에피소드 자동 추출 포함 (1회 통합 출력 · 무료 API/웹 지원)</span>
+                  </label>
+                  <button id="openEpisodeTabQuickBtn" type="button" class="btn-xs">보관함 보기 →</button>
+                </div>
+                <div class="ep-extract-row">
+                  <label>
+                    <input id="autoClearReportChk" type="checkbox" checked />
+                    <span>🧹 STEP 3 저장 시 STEP 2 리포트 자동 비우기 (중복 병합 방지)</span>
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -1811,10 +1842,13 @@
           </div>
 
           <!-- Search & Count -->
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
             <input id="epSearchInput" type="text" placeholder="🔍 인물, 키워드, 제목, 내용 검색..." style="flex:1;min-width:180px;padding:7px 11px;font-size:13px;" />
             <span id="epListCountBadge" class="badge">0개</span>
           </div>
+
+          <!-- Auto-collected #Keyword Filter Chips -->
+          <div id="epKeywordFilterBar" class="ep-kw-chip-bar hidden"></div>
 
           <div id="epListContainer" class="ep-grid"></div>
         </section>
@@ -2289,6 +2323,7 @@
   let activeUnSubTab = 'merge';
   let editingEpisodeId = null;
   let epSearchQuery = '';
+  let epKeywordFilter = '전체';
 
   const DEFAULT_CUSTOM_THEME = {
     enabled: false,
@@ -2722,6 +2757,7 @@
         globalDefaultChars: 1000,
         presets: [...DEFAULT_PRESETS],
         extractEpisodes: true,
+        autoClearReport: true,
         prompt1: DEFAULT_PROMPT_1,
         prompt2: DEFAULT_PROMPT_2
       }
@@ -2834,6 +2870,7 @@
         globalDefaultChars: globalChars,
         presets: cleanPresets.length > 0 ? cleanPresets : [...DEFAULT_PRESETS],
         extractEpisodes: s.extractEpisodes !== false,
+        autoClearReport: s.autoClearReport !== false,
         prompt1: typeof s.prompt1 === 'string' && s.prompt1.trim() ? s.prompt1 : DEFAULT_PROMPT_1,
         prompt2: typeof s.prompt2 === 'string' && s.prompt2.trim() ? s.prompt2 : DEFAULT_PROMPT_2
       }
@@ -3350,6 +3387,7 @@
             ? `<button class="icon-btn" data-action="move-work-up" data-work-id="${work.id}" title="위로">▲</button>
                <button class="icon-btn" data-action="move-work-down" data-work-id="${work.id}" title="아래로">▼</button>`
             : `<button class="icon-btn ${work.pinned ? 'pin-active' : ''}" data-action="toggle-pin" data-work-id="${work.id}" title="${work.pinned ? '고정 해제' : '상단 고정'}">📌</button>
+               <button class="icon-btn" data-action="duplicate-work" data-work-id="${work.id}" title="작품 복제 (IF 분기 · 새 방 이사)">📑</button>
                <button class="icon-btn" data-action="edit-work" data-work-id="${work.id}" title="이름/그룹 수정">✏️</button>
                <button class="icon-btn danger" data-action="delete-work" data-work-id="${work.id}" title="작품 삭제">🗑️</button>`}
         </div>
@@ -3564,6 +3602,8 @@
 
     const epChk = document.getElementById('extractEpisodesChk');
     if (epChk) epChk.checked = appState.settings.extractEpisodes !== false;
+    const acChk = document.getElementById('autoClearReportChk');
+    if (acChk) acChk.checked = appState.settings.autoClearReport !== false;
     editingEpisodeId = null;
     document.getElementById('epFormBox')?.classList.add('hidden');
     document.getElementById('epImportBox')?.classList.add('hidden');
@@ -3868,6 +3908,13 @@ ${(reportText || '').trim()}`;
     return { added, updated };
   }
 
+  function extractEpisodeKeywords(ep) {
+    return String(ep?.keywords || '')
+      .split(/[,/#·]+/)
+      .map((k) => k.trim())
+      .filter(Boolean);
+  }
+
   function renderEpisodeList() {
     const work = getActiveWork();
     const list = Array.isArray(work.episodes) ? work.episodes : [];
@@ -3877,13 +3924,57 @@ ${(reportText || '').trim()}`;
     const titleEl = document.getElementById('episodeWorkTitle');
     if (titleEl) titleEl.textContent = work.title;
 
+    // Auto-collect keyword chips from all episodes of active work
+    const kwCounts = new Map();
+    list.forEach((ep) => {
+      const seenInEp = new Set();
+      extractEpisodeKeywords(ep).forEach((kw) => {
+        const key = kw.toLowerCase();
+        if (seenInEp.has(key)) return;
+        seenInEp.add(key);
+        if (!kwCounts.has(key)) kwCounts.set(key, { label: kw, count: 0 });
+        kwCounts.get(key).count += 1;
+      });
+    });
+
+    if (epKeywordFilter !== '전체' && !kwCounts.has(epKeywordFilter.toLowerCase())) {
+      epKeywordFilter = '전체';
+    }
+
+    const kwBar = document.getElementById('epKeywordFilterBar');
+    if (kwBar) {
+      const sortedKws = [...kwCounts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ko'));
+      if (sortedKws.length === 0) {
+        kwBar.classList.add('hidden');
+        kwBar.innerHTML = '';
+      } else {
+        kwBar.classList.remove('hidden');
+        let chipsHtml = `<span class="ep-kw-chip-label">#키워드 필터:</span>`;
+        chipsHtml += `<button type="button" class="btn-xs ${epKeywordFilter === '전체' ? 'btn-primary' : ''}" data-ep-kw="전체">전체 (${list.length})</button>`;
+        chipsHtml += sortedKws.slice(0, 30).map((item) => {
+          const active = epKeywordFilter.toLowerCase() === item.label.toLowerCase();
+          return `<button type="button" class="btn-xs ${active ? 'btn-primary' : ''}" data-ep-kw="${escapeHtml(item.label)}">#${escapeHtml(item.label)} (${item.count})</button>`;
+        }).join('');
+        kwBar.innerHTML = chipsHtml;
+      }
+    }
+
     const q = epSearchQuery.trim().toLowerCase();
-    const filtered = list.filter((ep) =>
-      !q || `${ep.title} ${ep.keywords} ${ep.whoKnows} ${ep.summary} ${ep.recallLine}`.toLowerCase().includes(q)
-    );
+    const kwTarget = epKeywordFilter.toLowerCase();
+    const filtered = list.filter((ep) => {
+      if (epKeywordFilter !== '전체') {
+        const epKws = extractEpisodeKeywords(ep).map((k) => k.toLowerCase());
+        if (!epKws.includes(kwTarget)) return false;
+      }
+      if (q && !`${ep.title} ${ep.keywords} ${ep.whoKnows} ${ep.summary} ${ep.recallLine}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
     const countBadge = document.getElementById('epListCountBadge');
     if (countBadge) {
-      countBadge.textContent = q ? `${filtered.length} / ${list.length}개` : `${list.length}개`;
+      const isFiltered = Boolean(q) || epKeywordFilter !== '전체';
+      countBadge.textContent = isFiltered ? `${filtered.length} / ${list.length}개` : `${list.length}개`;
     }
     const container = document.getElementById('epListContainer');
     if (!container) return;
@@ -4088,11 +4179,53 @@ ${bodyOnly}${pinnedContext}`;
     work.currentNote = resultText;
     pushHistory(work, resultText, reason);
     document.getElementById('currentNoteInput').value = resultText;
+    if (appState.settings.autoClearReport !== false && work.newReport) {
+      work.newReport = '';
+      document.getElementById('newReportInput').value = '';
+    }
     saveState(true, 'immediate');
     updateStep2Diagnostics();
     renderSidebarList();
     if (compareModeOpen) renderCompareView();
     return true;
+  }
+
+  async function duplicateWorkById(workId) {
+    const src = appState.works.find((w) => w.id === workId);
+    if (!src) return;
+    const ok = await showConfirm(
+      `"${src.title}" 작품의 유저노트·핵심 이벤트·에피소드·로어북·상태창·캐릭터 외형 설정을 통째로 복제해 분기 작품을 만들까요?`,
+      { title: '작품 복제 (IF 분기 · 새 방 이사)', okText: '복제하기' }
+    );
+    if (!ok) return;
+
+    const baseTitle = src.title.replace(/\s*\(분기(?:\s+\d+)?\)\s*$/, '').trim() || src.title;
+    const existingTitles = new Set(appState.works.map((w) => w.title));
+    let nextTitle = `${baseTitle} (분기)`;
+    let idx = 2;
+    while (existingTitles.has(nextTitle)) {
+      nextTitle = `${baseTitle} (분기 ${idx++})`;
+    }
+
+    const cloned = JSON.parse(JSON.stringify(src));
+    cloned.id = uid('w');
+    cloned.title = nextTitle;
+    cloned.pinned = false;
+    cloned.newReport = '';
+    cloned.history = (cloned.history || []).map((h) => ({ ...h, id: uid('h') }));
+    cloned.episodes = (cloned.episodes || []).map((ep) => ({ ...ep, id: uid('ep') }));
+
+    const srcIdx = appState.works.findIndex((w) => w.id === workId);
+    appState.works.splice(srcIdx >= 0 ? srcIdx + 1 : 0, 0, cloned);
+    appState.activeWorkId = cloned.id;
+    epKeywordFilter = '전체';
+    resetUndoSnapshot();
+    saveState(false, 'immediate');
+    renderSidebarList();
+    renderActiveWork();
+    notifyPlugins('onWorkChange');
+    closeMobileSidebar();
+    showToast(`📑 "${nextTitle}" 분기 작품을 생성했습니다! ✏️ 버튼으로 이름을 바꿔보세요.`, 'success');
   }
 
   /* ---------- Presets Management ---------- */
@@ -4356,6 +4489,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('addGroupBtn').addEventListener('click', () => openGroupModal(null));
     document.getElementById('renameWorkBtn').addEventListener('click', () => openWorkModal(getActiveWork().id));
     document.getElementById('activeWorkGroupBadge').addEventListener('click', () => openWorkModal(getActiveWork().id));
+    document.getElementById('duplicateActiveWorkBtn').addEventListener('click', () => duplicateWorkById(getActiveWork().id));
     document.getElementById('pinActiveWorkBtn').addEventListener('click', () => {
       const w = getActiveWork();
       w.pinned = !w.pinned;
@@ -4421,6 +4555,7 @@ ${bodyOnly}${pinnedContext}`;
       } else if (action === 'select-work') {
         if (appState.activeWorkId !== workId) {
           appState.activeWorkId = workId;
+          epKeywordFilter = '전체';
           saveState(false, 'none');
           resetUndoSnapshot();
           renderSidebarList();
@@ -4436,6 +4571,9 @@ ${bodyOnly}${pinnedContext}`;
         saveState(false, 'immediate');
         renderSidebarList();
         renderActiveWork();
+      } else if (action === 'duplicate-work') {
+        e.stopPropagation();
+        await duplicateWorkById(workId);
       } else if (action === 'edit-work') {
         e.stopPropagation();
         openWorkModal(workId);
@@ -5541,6 +5679,10 @@ ${bodyOnly}${pinnedContext}`;
       appState.settings.extractEpisodes = e.target.checked;
       saveState(false, 'immediate');
     });
+    document.getElementById('autoClearReportChk').addEventListener('change', (e) => {
+      appState.settings.autoClearReport = e.target.checked;
+      saveState(false, 'immediate');
+    });
     document.getElementById('openEpisodeTabQuickBtn').addEventListener('click', () => switchUserNoteSubTab('episodes'));
     document.getElementById('splitStep3EpisodesBtn').addEventListener('click', () => separateStep3Episodes(false));
 
@@ -5657,6 +5799,13 @@ ${bodyOnly}${pinnedContext}`;
       epSearchQuery = e.target.value;
       renderEpisodeList();
     });
+    document.getElementById('epKeywordFilterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ep-kw]');
+      if (!btn) return;
+      const clicked = btn.dataset.epKw;
+      epKeywordFilter = (clicked !== '전체' && epKeywordFilter.toLowerCase() === clicked.toLowerCase()) ? '전체' : clicked;
+      renderEpisodeList();
+    });
 
     document.getElementById('epListContainer').addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-ep-act]');
@@ -5683,7 +5832,6 @@ ${bodyOnly}${pinnedContext}`;
         if (!ok) return;
         work.episodes = work.episodes.filter((x) => x.id !== ep.id);
         saveState(false, 'immediate');
-        renderEpisodeList();
         renderEpisodeList();
         showToast('에피소드 카드를 삭제했습니다.');
       }

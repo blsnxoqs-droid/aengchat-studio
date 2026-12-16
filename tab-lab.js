@@ -615,10 +615,10 @@ ${sourceText.trim()}`;
     panelEl.innerHTML = `
       <!-- Sub-navigation (요청 순서: 사건가챠 -> 타임라인&감정정리 -> 롤플레잉 질답 -> 명장면 이미지 -> 미니 로어북) -->
       <div class="lb-subtabs">
-        <button type="button" class="lb-subtab-btn active" data-lb-subtab="gacha">🎲 돌발 이벤트 가챠</button>
+        <button type="button" class="lb-subtab-btn active" data-lb-subtab="gacha">🎲 돌발 이벤트 뽑기</button>
         <button type="button" class="lb-subtab-btn" data-lb-subtab="timeline">🗺️ 타임라인 &amp; 감정정리</button>
         <button type="button" class="lb-subtab-btn" data-lb-subtab="qna">💬 롤플레잉 질답</button>
-        <button type="button" class="lb-subtab-btn" data-lb-subtab="img">🎨 명장면 → 이미지</button>
+        <button type="button" class="lb-subtab-btn" data-lb-subtab="img">🎨 이미지 프롬프트</button>
         <button type="button" class="lb-subtab-btn" data-lb-subtab="lore">📚 미니 로어북</button>
       </div>
 
@@ -2362,7 +2362,7 @@ ${sourceText.trim()}`;
   /* ---------- Register Tab ---------- */
   B.registerTab({
     id: 'lab',
-    label: '🧪 플레이 & 도감',
+    label: '🎨 덕질공방',
     mount(panelEl) {
       injectStyles();
       renderSkeleton(panelEl);

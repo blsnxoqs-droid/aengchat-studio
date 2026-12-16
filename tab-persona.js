@@ -9,6 +9,7 @@
   const DEFAULT_LORE_CATEGORIES = ['조연/인물', '장소/배경', '떡밥/비밀', '아이템/설정'];
   const DEFAULT_QNA_CATEGORIES = ['관계별', '외전', '기타'];
   const DEFAULT_SITE_CATEGORIES = ['주력', '가끔', '대기'];
+  const DEFAULT_SITE_STATUS_TAGS = ['원본 ⭕', '원본 ❌', '미확인', '출첵 없음'];
 
   const BUILTIN_MELTING_BACKUP_SCRIPT = "(async () => {\n  const sleep = ms => new Promise(r => setTimeout(r, ms));\n  let scroller = document.elementFromPoint(innerWidth * 0.6, innerHeight * 0.5);\n  while (scroller && scroller !== document.body) {\n    const st = getComputedStyle(scroller);\n    if (/(auto|scroll|overlay)/.test(st.overflowY) && scroller.scrollHeight > scroller.clientHeight + 20) break;\n    scroller = scroller.parentElement;\n  }\n  if (!scroller || scroller === document.body) scroller = document.scrollingElement || document.documentElement;\n  const isRev = getComputedStyle(scroller).flexDirection === 'column-reverse';\n\n  document.getElementById('__melt_hud')?.remove();\n  const hud = document.createElement('div');\n  hud.id = '__melt_hud';\n  hud.style.cssText = 'position:fixed;top:14px;right:14px;z-index:999999;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font:600 13px/1.4 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;align-items:center;gap:10px;';\n  const hudText = document.createElement('span');\n  const stopBtn = document.createElement('button');\n  stopBtn.textContent = '중단·저장';\n  stopBtn.style.cssText = 'background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:700;font-size:12px;';\n  let stopped = false;\n  stopBtn.onclick = () => { stopped = true; stopBtn.textContent = '저장 중...'; };\n  hud.append(hudText, stopBtn);\n  document.body.appendChild(hud);\n\n  const getItems = () => {\n    const nodes = [...scroller.querySelectorAll('[data-index],[data-item-index]')];\n    if (nodes.length >= 2) {\n      return nodes.map(el => ({\n        idx: Number(el.dataset.index ?? el.dataset.itemIndex),\n        top: el.getBoundingClientRect().top,\n        text: (el.innerText || '').trim()\n      })).filter(x => x.text);\n    }\n    let list = [...scroller.querySelectorAll('div,ul,ol')].find(el =>\n      el.offsetHeight > scroller.clientHeight * 1.2 &&\n      [...el.children].filter(c => /^(DIV|LI|ARTICLE)$/.test(c.tagName) && (c.innerText || '').trim()).length >= 2\n    );\n    if (!list) {\n      list = scroller;\n      while (list.children.length === 1 && list.firstElementChild.children.length > 0) list = list.firstElementChild;\n    }\n    return [...list.children].map(el => ({\n      idx: null,\n      top: el.getBoundingClientRect().top,\n      text: (el.innerText || '').trim()\n    })).filter(x => x.text);\n  };\n\n  let same = 0, lastSig = '';\n  for (let i = 1; i <= 1000 && !stopped; i++) {\n    hudText.textContent = `1단계: 첫 대화로 올라가는 중... (${i}회)`;\n    scroller.scrollTop = isRev ? -Math.max(0, scroller.scrollHeight - scroller.clientHeight - 50) : 50;\n    await sleep(60);\n    scroller.scrollTop = isRev ? -scroller.scrollHeight : 0;\n    await sleep(850);\n    const items = getItems().sort((a, b) => a.top - b.top);\n    const sig = scroller.scrollHeight + '|' + (items[0]?.text.slice(0, 40) || '');\n    if (sig === lastSig) { if (++same >= 6) break; } else { same = 0; lastSig = sig; }\n  }\n\n  const byIdx = new Map(), ordered = [], seen = new Set();\n  let ascIndex = true, checkedDir = false;\n  const collect = () => {\n    const items = getItems().sort((a, b) => a.top - b.top);\n    if (!checkedDir && items.length >= 2 && items[0].idx !== null && items[1].idx !== null) {\n      ascIndex = items[0].idx <= items[1].idx;\n      checkedDir = true;\n    }\n    for (const it of items) {\n      if (it.idx !== null && !Number.isNaN(it.idx)) {\n        if (!byIdx.has(it.idx) || it.text.length > byIdx.get(it.idx).length) byIdx.set(it.idx, it.text);\n      } else if (!seen.has(it.text)) {\n        seen.add(it.text);\n        ordered.push(it.text);\n      }\n    }\n  };\n\n  const step = Math.max(250, Math.floor(scroller.clientHeight * 0.68));\n  let endSame = 0;\n  for (let i = 1; i <= 10000 && !stopped; i++) {\n    collect();\n    const cnt = byIdx.size || ordered.length;\n    if (i % 3 === 0) hudText.textContent = `2단계: 대화 수집 중... (${cnt.toLocaleString()}개 블록)`;\n    const prevTop = scroller.scrollTop;\n    scroller.scrollTop = isRev ? Math.min(0, prevTop + step) : prevTop + step;\n    await sleep(200);\n    collect();\n    const atBottom = isRev\n      ? scroller.scrollTop >= -2\n      : (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 5);\n    if (atBottom && scroller.scrollTop === prevTop) {\n      if (++endSame >= 3) break;\n    } else {\n      endSame = 0;\n    }\n  }\n\n  const result = byIdx.size > 0\n    ? [...byIdx.keys()].sort((a, b) => ascIndex ? a - b : b - a).map(k => byIdx.get(k))\n    : ordered;\n\n  const fullText = result.join('\\n\\n────────────────────\\n\\n');\n  const a = document.createElement('a');\n  a.href = URL.createObjectURL(new Blob([fullText], { type: 'text/plain;charset=utf-8' }));\n  a.download = `melting_chat_${result.length}blocks_${new Date().toISOString().slice(0, 10)}.txt`;\n  a.click();\n\n  hudText.textContent = `✅ 완료! 총 ${result.length.toLocaleString()}개 블록 (${fullText.length.toLocaleString()}자)`;\n  stopBtn.textContent = '닫기';\n  stopBtn.style.background = '#10b981';\n  stopBtn.onclick = () => hud.remove();\n})();";
 
@@ -34,6 +35,9 @@
     }
     if (!Array.isArray(st.pluginData.siteCategories)) {
       st.pluginData.siteCategories = [...DEFAULT_SITE_CATEGORIES];
+    }
+    if (!Array.isArray(st.pluginData.siteStatusTags)) {
+      st.pluginData.siteStatusTags = [...DEFAULT_SITE_STATUS_TAGS];
     }
     // 기존 '공용 OOC 템플릿'에 저장돼 있던 항목이 있으면 서랍으로 자동 통합 (유실 방지)
     if (Array.isArray(st.pluginData.customOocs) && st.pluginData.customOocs.length > 0) {
@@ -111,6 +115,7 @@
           loreCategories: pd.loreCategories,
           qnaCategories: pd.qnaCategories,
           siteCategories: pd.siteCategories,
+          siteStatusTags: pd.siteStatusTags,
           gachaGenres: Array.isArray(pd.gachaGenres) ? pd.gachaGenres : undefined,
           gachaMoods: Array.isArray(pd.gachaMoods) ? pd.gachaMoods : undefined,
           sharedPersonas: pd.sharedPersonas,
@@ -200,6 +205,7 @@
             mergeCatList(pd.loreCategories, parsed.loreCategories);
             mergeCatList(pd.qnaCategories, parsed.qnaCategories);
             mergeCatList(pd.siteCategories, parsed.siteCategories);
+            mergeCatList(pd.siteStatusTags, parsed.siteStatusTags);
             if (Array.isArray(parsed.gachaGenres)) { if (!Array.isArray(pd.gachaGenres)) pd.gachaGenres = []; mergeCatList(pd.gachaGenres, parsed.gachaGenres); }
             if (Array.isArray(parsed.gachaMoods)) { if (!Array.isArray(pd.gachaMoods)) pd.gachaMoods = []; mergeCatList(pd.gachaMoods, parsed.gachaMoods); }
 
@@ -256,8 +262,7 @@
         { id: 'mind', label: '💭본심', hint: '속마음', uiLabel: '💭본심(1줄)', topLine: true },
         { id: 'affection', label: '❤️호감', hint: '호감·신뢰', uiLabel: '❤️호감·신뢰', topLine: true },
         { id: 'gaze', label: '👀시선', hint: '시선·표정', uiLabel: '👀시선·표정', topLine: false },
-        { id: 'touch', label: '🤝접촉', hint: '이번 스킨십·없음', uiLabel: '🤝이번 접촉', topLine: false },
-        { id: 'allow', label: '🫶허용', hint: '스킨십 허용선', uiLabel: '🫶스킨십선', topLine: false }
+        { id: 'touch', label: '🤝접촉', hint: '이번 스킨십·없음', uiLabel: '🤝이번 접촉', topLine: false }
       ]
     },
     {
@@ -334,9 +339,9 @@
         },
         {
           id: 'intimacyLine',
-          label: '🫶 거리·허용선',
-          desc: '물리적·심리적 스킨십 허용선 변화',
-          build: (cfg) => `[🫶 거리·허용선] (${cfg.optExcludeUser ? '유저와의 ' : ''}물리적·심리적 접촉 허용선, 인물별 1줄 단문)`
+          label: '🫶 스킨십 진도',
+          desc: '실제 진행된 접촉과 아직 거부·불가한 행동 (계기 없으면 직전 유지)',
+          build: (cfg) => `[🫶 스킨십 진도] (${cfg.optExcludeUser ? '유저 제외·' : ''}실제 접촉과 아직 거부·불가한 행동 병기·계기 없으면 직전 유지) 이름: (실제 접촉 / 거부·불가)`
         }
       ]
     },
@@ -416,8 +421,8 @@
     },
     {
       id: 'fix-pov',
-      label: '시점·문체·대명사 복구',
-      text: "직전 턴의 시점 이탈·문체 변질을 모방하지 말고 폐기해 초기 서술 시점과 지문 톤을 복구하며, 유저를 '당신·그녀·그' 등 단일 대명사로만 반복 지칭하지 말고 이름·호칭과 자연스럽게 혼용할 것"
+      label: '시점 교정 (3인칭 · 나→이름)',
+      text: "전지적 3인칭 시점으로 서술할 것. '나'를 유저 이름으로 바꿀 것"
     },
     {
       id: 'fix-ooc-char',
@@ -814,6 +819,9 @@
     if (!sb || typeof sb !== 'object' || typeof sb.mode !== 'string' || !Array.isArray(sb.charFields)) {
       work.pluginData.statusBuilder = createDefaultStatusConfig('append');
     } else {
+      if (sb.charFields.includes('allow')) {
+        sb.charFields = sb.charFields.filter((id) => id !== 'allow');
+      }
       if (sb.layout !== 'one-line' && sb.layout !== 'two-line') {
         sb.layout = sb.charFields.length >= 5 ? 'two-line' : 'one-line';
       }
@@ -904,9 +912,8 @@ ${masterText.trim()}`;
     const customExtraCount = (cfg.customExtraBlock || '').split('\n').map((l) => l.trim()).filter(Boolean).length;
     const totalBlocks = (hasSpaceTime ? 1 : 0) + (hasCharBlock ? 1 : 0) + extraCount + customExtraCount;
     const dupMind = (cfg.charFields || []).includes('mind') && (cfg.extraBlocks || []).includes('mindContrast');
-    const dupAllow = (cfg.charFields || []).includes('allow') && (cfg.extraBlocks || []).includes('intimacyLine');
     const dupMulti = (cfg.charFields || []).includes('chemi') && (cfg.charFields || []).includes('rivalry');
-    return { totalBlocks, dupMind, dupAllow, dupMulti };
+    return { totalBlocks, dupMind, dupMulti };
   }
 
   function buildStatusInstruction(cfg) {
@@ -1523,9 +1530,6 @@ ${masterText.trim()}`;
       }
       if (stats.dupMind) {
         warns.push("인물 칸 '💭본심'과 추가 블록 '[💭 속마음 대비]'가 겹칩니다. 둘 중 하나만 남기면 더 깔끔해요.");
-      }
-      if (stats.dupAllow) {
-        warns.push("인물 칸 '🫶허용'과 추가 블록 '[🫶 거리·허용선]'이 겹칩니다. 둘 중 하나만 선택해 보세요.");
       }
       if (stats.dupMulti) {
         warns.push("다인챗 '🔗케미'와 '⚡견제'가 함께 켜져 있어요. 훈훈·티키타카 위주면 '🔗케미' 하나만 켜도 충분합니다.");
@@ -2551,7 +2555,7 @@ ${masterText.trim()}`;
   /* ---------- Register Tab into Studio ---------- */
   B.registerTab({
     id: 'persona',
-    label: '🎭 설정 & 프롬프트',
+    label: '🎛️ 세팅실',
     mount(panelEl) {
       injectStyles();
       renderSkeleton(panelEl);

@@ -5,12 +5,28 @@
   if (!B) return;
 
   const DEFAULT_SITE_CATEGORIES = ['주력', '가끔', '대기'];
+  const DEFAULT_SITE_STATUS_TAGS = ['원본 ⭕', '원본 ❌', '미확인', '출첵 없음'];
 
-  let siteFilter = 'all';
+  let siteTagFilter = '전체';
   let siteCatFilter = '전체';
   let siteSearch = '';
   let editingSiteId = null;
   let rootEl = null;
+
+  function migrateSiteTagsIfNeeded(item) {
+    if (!item || typeof item !== 'object') return [];
+    if (Array.isArray(item.tags)) {
+      item.tags = [...new Set(item.tags.map((t) => String(t || '').trim()).filter(Boolean))];
+      return item.tags;
+    }
+    const tags = [];
+    if (item.keepPersona === 'keep') tags.push('원본 ⭕');
+    else if (item.keepPersona === 'no') tags.push('원본 ❌');
+    else tags.push('미확인');
+    if (item.noCheckin) tags.push('출첵 없음');
+    item.tags = tags;
+    return item.tags;
+  }
 
   function ensureSiteData() {
     const st = B.getState();
@@ -19,6 +35,10 @@
     if (!Array.isArray(st.pluginData.siteCategories)) {
       st.pluginData.siteCategories = [...DEFAULT_SITE_CATEGORIES];
     }
+    if (!Array.isArray(st.pluginData.siteStatusTags)) {
+      st.pluginData.siteStatusTags = [...DEFAULT_SITE_STATUS_TAGS];
+    }
+    st.pluginData.siteList.forEach(migrateSiteTagsIfNeeded);
     return st.pluginData;
   }
 
@@ -30,12 +50,30 @@
     return ensureSiteData().siteCategories;
   }
 
+  function ensureSiteStatusTags() {
+    return ensureSiteData().siteStatusTags;
+  }
+
   function populateSiteCatSelect(selectEl, cats, selectedValue = '') {
     if (!selectEl) return;
     const opts = ['미분류', ...cats.filter((c) => c !== '미분류')];
     if (selectedValue && !opts.includes(selectedValue)) opts.push(selectedValue);
     selectEl.innerHTML = opts.map((c) => `<option value="${B.escapeHtml(c)}">${c === '미분류' ? '분류: 미분류' : B.escapeHtml(c)}</option>`).join('');
     selectEl.value = selectedValue && opts.includes(selectedValue) ? selectedValue : '미분류';
+  }
+
+  function tagBadgeHtml(tag) {
+    if (/원본\s*⭕|⭕/.test(tag)) return `<span class="badge ok">${B.escapeHtml(tag)}</span>`;
+    if (/원본\s*❌|❌/.test(tag)) return `<span class="badge danger">${B.escapeHtml(tag)}</span>`;
+    if (tag === '미확인') return `<span class="badge warn">${B.escapeHtml(tag)}</span>`;
+    return `<span class="badge">${B.escapeHtml(tag)}</span>`;
+  }
+
+  function cardAccentClass(tags) {
+    if (tags.some((t) => /원본\s*⭕/.test(t))) return 'keep';
+    if (tags.some((t) => /원본\s*❌/.test(t))) return 'no';
+    if (tags.includes('미확인')) return 'unknown';
+    return 'custom';
   }
 
   function injectStyles() {
@@ -62,6 +100,7 @@
       .st-card.keep { border-left: 3.5px solid var(--success, #16a34a); }
       .st-card.no { border-left: 3.5px solid var(--danger, #dc2626); }
       .st-card.unknown { border-left: 3.5px solid var(--warn, #d97706); }
+      .st-card.custom { border-left: 3.5px solid var(--primary, #4f46e5); }
       .st-head {
         display: flex;
         align-items: center;
@@ -146,6 +185,36 @@
         font-size: 12px;
         border-radius: 999px;
       }
+      .st-tag-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        user-select: none;
+        transition: border-color 0.12s, background 0.12s, color 0.12s;
+      }
+      .st-tag-check:hover { background: var(--surface-hover); }
+      .st-tag-check.checked {
+        background: var(--primary-soft);
+        border-color: var(--primary-border);
+        color: var(--primary);
+      }
+      .st-tag-check input { width: auto; margin: 0; accent-color: var(--primary); }
+      .st-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 160px 1fr;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      @media (max-width: 720px) {
+        .st-form-grid { grid-template-columns: 1fr; }
+      }
       .st-empty {
         text-align: center;
         color: var(--text-muted);
@@ -159,10 +228,38 @@
     document.head.appendChild(style);
   }
 
-  function keepBadgeHtml(kp) {
-    if (kp === 'keep') return '<span class="badge ok">원본 ⭕</span>';
-    if (kp === 'no') return '<span class="badge danger">원본 ❌</span>';
-    return '<span class="badge warn">미확인</span>';
+  function renderFormTagPills(selectedTags = []) {
+    if (!rootEl) return;
+    const allTags = ensureSiteStatusTags();
+    const selSet = new Set(selectedTags);
+    const extraSelected = selectedTags.filter((t) => !allTags.includes(t));
+    const displayTags = [...allTags, ...extraSelected];
+    const row = rootEl.querySelector('#stFormTagsRow');
+    if (!row) return;
+
+    if (displayTags.length === 0) {
+      row.innerHTML = '<span style="font-size:12px;color:var(--text-muted);">등록된 특징 태그가 없습니다. 아래 [+ 추가]로 원하는 태그를 만들어 보세요.</span>';
+      return;
+    }
+
+    row.innerHTML = displayTags.map((tag) => {
+      const checked = selSet.has(tag);
+      return `
+        <label class="st-tag-check ${checked ? 'checked' : ''}">
+          <input type="checkbox" data-st-form-tag="${B.escapeHtml(tag)}" ${checked ? 'checked' : ''} />
+          <span>${B.escapeHtml(tag)}</span>
+        </label>
+      `;
+    }).join('');
+  }
+
+  function getSelectedFormTags() {
+    if (!rootEl) return [];
+    const tags = [];
+    rootEl.querySelectorAll('[data-st-form-tag]:checked').forEach((chk) => {
+      tags.push(chk.dataset.stFormTag);
+    });
+    return tags;
   }
 
   function renderSkeleton(panelEl) {
@@ -175,7 +272,7 @@
               <span class="step-tag">SITES</span>
               <div>
                 <h2 class="step-title">AI 채팅 사이트 관리</h2>
-                <p class="step-desc">페르소나 원본 유지 여부(⭕/❌), 출첵 유무, 커스텀 분류와 플랫폼별 수정 주의사항을 한눈에 확인합니다. (전 작품 공용 · 동기화)</p>
+                <p class="step-desc">원본 유지·출첵·특징 태그와 내 분류를 모두 자유롭게 커스텀하고, 플랫폼별 수정 주의사항을 한눈에 확인합니다. (전 작품 공용 · 동기화)</p>
               </div>
             </div>
             <div class="step-head-right">
@@ -189,31 +286,33 @@
               <span id="stFormTitle" class="field-label">➕ 새 사이트 등록</span>
               <button id="stCancelFormBtn" type="button" class="btn-xs">닫기</button>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 155px 145px 1fr;gap:8px;margin-bottom:8px;">
+            <div class="st-form-grid">
               <input id="stNameInput" type="text" placeholder="사이트 이름 (예: 멜팅, 티팟, 블룸)" />
-              <select id="stKeepInput">
-                <option value="keep">페르소나 원본 ⭕</option>
-                <option value="no">페르소나 원본 ❌</option>
-                <option value="unknown">원본 유지 미확인</option>
-              </select>
               <select id="stCatInput"></select>
               <input id="stUrlInput" type="url" placeholder="바로가기 URL (선택 · https://...)" />
             </div>
+            <div style="margin-bottom:8px;">
+              <div style="font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:5px;">특징 태그 선택 (복수 선택 가능)</div>
+              <div id="stFormTagsRow" class="st-chip-row"></div>
+            </div>
             <input id="stNoteInput" type="text" placeholder="수정 주의사항 / 메모 (예: 현재에서 수정, 글로벌 저장 금지, 팝업 뜸)" />
             <div class="action-row" style="margin-top:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
-                <input id="stNoCheckinInput" type="checkbox" style="width:auto;" />
-                <span>출석체크 없는 사이트</span>
-              </label>
               <div style="flex:1;"></div>
               <button id="stSaveBtn" type="button" class="btn-primary btn-sm">💾 저장</button>
             </div>
           </div>
 
-          <!-- Row 1: Persona Keep Status Filter & Search -->
+          <!-- Row 1: Custom Status/Feature Tags (Add / Delete just like Categories) & Search -->
           <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-            <div id="stFilterBar" class="st-chip-row"></div>
-            <input id="stSearchInput" type="text" placeholder="🔍 사이트 이름, 메모 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1;min-width:220px;">
+              <span style="font-size:12px;font-weight:700;color:var(--text-muted);">특징 태그:</span>
+              <div id="stTagFilterBar" class="st-chip-row"></div>
+              <div class="st-cat-add">
+                <input id="stNewTagInput" type="text" placeholder="태그 추가" maxlength="20" />
+                <button id="stAddTagBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
+              </div>
+            </div>
+            <input id="stSearchInput" type="text" placeholder="🔍 사이트 이름, 태그, 메모 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
           </div>
 
           <!-- Row 2: Custom Site Categories (Add / Delete -> 미분류) -->
@@ -235,31 +334,46 @@
   function renderSites() {
     if (!rootEl) return;
     const list = ensureSiteList();
+    const statusTags = ensureSiteStatusTags();
+    const tagSet = new Set(statusTags);
     const cats = ensureSiteCategories();
     const catSet = new Set(cats);
 
     const catSelect = rootEl.querySelector('#stCatInput');
     populateSiteCatSelect(catSelect, cats, catSelect ? catSelect.value : '미분류');
 
-    const cntAll = list.length;
-    const cntKeep = list.filter((x) => x.keepPersona === 'keep').length;
-    const cntNo = list.filter((x) => x.keepPersona === 'no').length;
-    const cntUnk = list.filter((x) => x.keepPersona !== 'keep' && x.keepPersona !== 'no').length;
-    const cntNoChk = list.filter((x) => Boolean(x.noCheckin)).length;
+    // If form is open, keep its tag checkboxes synced with newly added/deleted tags
+    const formBox = rootEl.querySelector('#stFormBox');
+    if (formBox && !formBox.classList.contains('hidden')) {
+      renderFormTagPills(getSelectedFormTags());
+    }
 
-    const filters = [
-      { id: 'all', label: `전체 (${cntAll})` },
-      { id: 'keep', label: `원본 ⭕ (${cntKeep})` },
-      { id: 'no', label: `원본 ❌ (${cntNo})` },
-      { id: 'unknown', label: `미확인 (${cntUnk})` },
-      { id: 'noCheckin', label: `출첵 없음 (${cntNoChk})` }
-    ];
+    // Row 1: Custom Status/Feature Tags Filter Bar
+    const untaggedCount = list.filter((x) => !Array.isArray(x.tags) || x.tags.filter((t) => tagSet.has(t)).length === 0).length;
+    if (siteTagFilter !== '전체' && siteTagFilter !== '미지정' && !tagSet.has(siteTagFilter)) {
+      siteTagFilter = '전체';
+    }
+    if (siteTagFilter === '미지정' && untaggedCount === 0) {
+      siteTagFilter = '전체';
+    }
 
-    rootEl.querySelector('#stFilterBar').innerHTML = filters.map((f) => `
-      <button type="button" class="btn-xs ${siteFilter === f.id ? 'btn-primary' : ''}" data-st-filter="${f.id}">${f.label}</button>
-    `).join('');
+    let tagHtml = `<button type="button" class="btn-xs ${siteTagFilter === '전체' ? 'btn-primary' : ''}" data-st-tag="전체">전체 (${list.length})</button>`;
+    tagHtml += statusTags.map((tag) => {
+      const count = list.filter((x) => Array.isArray(x.tags) && x.tags.includes(tag)).length;
+      const active = siteTagFilter === tag;
+      return `
+        <div class="st-cat-chip ${active ? 'active' : ''}">
+          <button type="button" class="st-cat-chip-btn" data-st-tag="${B.escapeHtml(tag)}">${B.escapeHtml(tag)} (${count})</button>
+          <button type="button" class="st-cat-chip-del" data-st-del-tag="${B.escapeHtml(tag)}" title="'${B.escapeHtml(tag)}' 태그 삭제">×</button>
+        </div>
+      `;
+    }).join('');
+    if (untaggedCount > 0) {
+      tagHtml += `<button type="button" class="btn-xs ${siteTagFilter === '미지정' ? 'btn-primary' : ''}" data-st-tag="미지정">미지정 (${untaggedCount})</button>`;
+    }
+    rootEl.querySelector('#stTagFilterBar').innerHTML = tagHtml;
 
-    // Custom Category Filter Row
+    // Row 2: Custom Category Filter Bar
     const uncatCount = list.filter((x) => !x.category || !catSet.has(x.category)).length;
     if (siteCatFilter !== '전체' && siteCatFilter !== '미분류' && !catSet.has(siteCatFilter)) {
       siteCatFilter = '전체';
@@ -286,13 +400,12 @@
 
     const q = siteSearch.trim().toLowerCase();
     const filtered = list.filter((item) => {
-      if (siteFilter === 'keep' && item.keepPersona !== 'keep') return false;
-      if (siteFilter === 'no' && item.keepPersona !== 'no') return false;
-      if (siteFilter === 'unknown' && (item.keepPersona === 'keep' || item.keepPersona === 'no')) return false;
-      if (siteFilter === 'noCheckin' && !item.noCheckin) return false;
+      const itemTags = Array.isArray(item.tags) ? item.tags : [];
+      if (siteTagFilter === '미지정' && itemTags.some((t) => tagSet.has(t))) return false;
+      if (siteTagFilter !== '전체' && siteTagFilter !== '미지정' && !itemTags.includes(siteTagFilter)) return false;
       if (siteCatFilter === '미분류' && item.category && catSet.has(item.category)) return false;
       if (siteCatFilter !== '전체' && siteCatFilter !== '미분류' && item.category !== siteCatFilter) return false;
-      if (q && !`${item.name} ${item.note || ''} ${item.category || ''}`.toLowerCase().includes(q)) return false;
+      if (q && !`${item.name} ${itemTags.join(' ')} ${item.note || ''} ${item.category || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
@@ -303,12 +416,13 @@
     }
 
     grid.innerHTML = filtered.map((item) => {
-      const kpClass = item.keepPersona === 'keep' ? 'keep' : item.keepPersona === 'no' ? 'no' : 'unknown';
+      const itemTags = Array.isArray(item.tags) ? item.tags : [];
+      const accent = cardAccentClass(itemTags);
       const safeUrl = (item.url || '').trim();
       const validUrl = /^https?:\/\//i.test(safeUrl) ? safeUrl : '';
       const hasCustomCat = item.category && item.category !== '미분류' && catSet.has(item.category);
       return `
-        <div class="st-card ${kpClass}">
+        <div class="st-card ${accent}">
           <div class="st-head">
             <strong style="font-size:14px;">${B.escapeHtml(item.name)}</strong>
             <div style="display:flex;gap:3px;">
@@ -318,9 +432,8 @@
             </div>
           </div>
           <div class="st-badges">
-            ${keepBadgeHtml(item.keepPersona)}
+            ${itemTags.map(tagBadgeHtml).join('')}
             ${hasCustomCat ? `<span class="badge">${B.escapeHtml(item.category)}</span>` : ''}
-            ${item.noCheckin ? '<span class="badge">출첵 없음</span>' : ''}
           </div>
           ${item.note ? `<div class="st-note">${B.escapeHtml(item.note)}</div>` : ''}
         </div>
@@ -334,20 +447,37 @@
     const openForm = (item = null) => {
       const box = rootEl.querySelector('#stFormBox');
       const cats = ensureSiteCategories();
+      const statusTags = ensureSiteStatusTags();
       editingSiteId = item ? item.id : null;
       rootEl.querySelector('#stFormTitle').textContent = item ? '✏️ 사이트 정보 수정' : '➕ 새 사이트 등록';
       rootEl.querySelector('#stNameInput').value = item ? item.name : '';
-      rootEl.querySelector('#stKeepInput').value = item ? (item.keepPersona || 'unknown') : 'keep';
       const defaultCat = item
         ? (item.category || '미분류')
         : (siteCatFilter !== '전체' && siteCatFilter !== '미분류' && cats.includes(siteCatFilter) ? siteCatFilter : '미분류');
       populateSiteCatSelect(rootEl.querySelector('#stCatInput'), cats, defaultCat);
       rootEl.querySelector('#stUrlInput').value = item ? (item.url || '') : '';
       rootEl.querySelector('#stNoteInput').value = item ? (item.note || '') : '';
-      rootEl.querySelector('#stNoCheckinInput').checked = Boolean(item && item.noCheckin);
+
+      let initialTags = [];
+      if (item) {
+        initialTags = [...migrateSiteTagsIfNeeded(item)];
+      } else if (siteTagFilter !== '전체' && siteTagFilter !== '미지정' && statusTags.includes(siteTagFilter)) {
+        initialTags = [siteTagFilter];
+      } else if (statusTags.includes('원본 ⭕')) {
+        initialTags = ['원본 ⭕'];
+      }
+      renderFormTagPills(initialTags);
+
       box.classList.remove('hidden');
       rootEl.querySelector('#stNameInput').focus();
     };
+
+    rootEl.querySelector('#stFormTagsRow').addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-st-form-tag]');
+      if (!chk) return;
+      const wrap = chk.closest('.st-tag-check');
+      if (wrap) wrap.classList.toggle('checked', chk.checked);
+    });
 
     rootEl.querySelector('#stToggleFormBtn').addEventListener('click', () => {
       const box = rootEl.querySelector('#stFormBox');
@@ -365,27 +495,43 @@
 
     rootEl.querySelector('#stSaveBtn').addEventListener('click', () => {
       const name = rootEl.querySelector('#stNameInput').value.trim();
-      const keepPersona = rootEl.querySelector('#stKeepInput').value;
       const category = rootEl.querySelector('#stCatInput').value || '미분류';
       const url = rootEl.querySelector('#stUrlInput').value.trim();
       const note = rootEl.querySelector('#stNoteInput').value.trim();
-      const noCheckin = rootEl.querySelector('#stNoCheckinInput').checked;
+      const tags = getSelectedFormTags();
       if (!name) return B.showToast('사이트 이름을 입력해 주세요.', 'error');
+
+      const keepPersona = tags.some((t) => /원본\s*⭕/.test(t))
+        ? 'keep'
+        : tags.some((t) => /원본\s*❌/.test(t))
+          ? 'no'
+          : 'unknown';
+      const noCheckin = tags.some((t) => /출첵\s*없/.test(t));
 
       const list = ensureSiteList();
       if (editingSiteId) {
         const target = list.find((x) => x.id === editingSiteId);
         if (target) {
           target.name = name;
+          target.tags = tags;
           target.keepPersona = keepPersona;
+          target.noCheckin = noCheckin;
           target.category = category === '미분류' ? '' : category;
           target.url = url;
           target.note = note;
-          target.noCheckin = noCheckin;
         }
         B.showToast(`"${name}" 정보를 수정했습니다.`, 'success');
       } else {
-        list.unshift({ id: B.uid('site'), name, keepPersona, category: category === '미분류' ? '' : category, noCheckin, note, url });
+        list.unshift({
+          id: B.uid('site'),
+          name,
+          tags,
+          keepPersona,
+          noCheckin,
+          category: category === '미분류' ? '' : category,
+          note,
+          url
+        });
         B.showToast(`"${name}" 사이트를 추가했습니다!`, 'success');
       }
       editingSiteId = null;
@@ -394,13 +540,57 @@
       renderSites();
     });
 
-    rootEl.querySelector('#stFilterBar').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-st-filter]');
+    // Row 1: Custom Status/Feature Tags Add & Delete
+    const addSiteStatusTag = () => {
+      const inp = rootEl.querySelector('#stNewTagInput');
+      const val = inp.value.trim();
+      if (!val) return B.showToast('추가할 태그 이름을 입력해 주세요.', 'error');
+      if (val === '전체' || val === '미지정') return B.showToast(`"${val}"은 예약된 이름입니다.`, 'error');
+      const tags = ensureSiteStatusTags();
+      if (tags.includes(val)) return B.showToast(`"${val}" 태그가 이미 있습니다.`, 'error');
+      tags.push(val);
+      inp.value = '';
+      B.saveState(false, 'immediate');
+      renderSites();
+      B.showToast(`"${val}" 태그를 추가했습니다!`, 'success');
+    };
+
+    rootEl.querySelector('#stAddTagBtn').addEventListener('click', addSiteStatusTag);
+    rootEl.querySelector('#stNewTagInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) addSiteStatusTag();
+    });
+
+    rootEl.querySelector('#stTagFilterBar').addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('[data-st-del-tag]');
+      if (delBtn) {
+        e.stopPropagation();
+        const tag = delBtn.dataset.stDelTag;
+        const list = ensureSiteList();
+        const usedCount = list.filter((x) => Array.isArray(x.tags) && x.tags.includes(tag)).length;
+        if (usedCount > 0) {
+          const ok = await B.showConfirm(
+            `"${tag}" 태그를 삭제할까요?\n(이 태그가 붙어 있던 사이트 ${usedCount}개는 지워지지 않고 해당 태그만 해제됩니다.)`,
+            { title: '태그 삭제', okText: '삭제', danger: true }
+          );
+          if (!ok) return;
+          list.forEach((x) => {
+            if (Array.isArray(x.tags)) x.tags = x.tags.filter((t) => t !== tag);
+          });
+        }
+        ensureSiteData().siteStatusTags = ensureSiteStatusTags().filter((t) => t !== tag);
+        if (siteTagFilter === tag) siteTagFilter = '전체';
+        B.saveState(false, 'immediate');
+        renderSites();
+        B.showToast(`"${tag}" 태그를 삭제했습니다.`);
+        return;
+      }
+      const btn = e.target.closest('[data-st-tag]');
       if (!btn) return;
-      siteFilter = btn.dataset.stFilter;
+      siteTagFilter = btn.dataset.stTag;
       renderSites();
     });
 
+    // Row 2: Custom Categories Add & Delete
     const addSiteCategory = () => {
       const inp = rootEl.querySelector('#stNewCatInput');
       const val = inp.value.trim();
