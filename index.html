@@ -523,11 +523,11 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-  .ps-subtabs, .lb-subtabs {
+  .un-subtabs, .ps-subtabs, .lb-subtabs {
     min-height: 53px;
     align-items: center;
   }
-  .ps-subtab-btn, .lb-subtab-btn {
+  .un-subtab-btn, .ps-subtab-btn, .lb-subtab-btn {
     height: 35px;
   }
   .target-input-group {
@@ -885,6 +885,7 @@
     overflow: hidden;
   }
   .modal.modal-sm { max-width: 440px; }
+  #settingsModal .modal { max-width: 900px; }
   .modal-header {
     padding: 14px 18px;
     border-bottom: 1px solid var(--border);
@@ -1200,14 +1201,142 @@
   @media (max-width: 640px) {
     .theme-mode-switch, .color-picker-grid { grid-template-columns: 1fr; }
   }
-  /* ===== [v6] 서브메뉴 고정(B안) + 넓게 보기 토글 + 에피소드 보관함 ===== */
-  .ps-subtabs, .lb-subtabs {
+  /* ===== [v7] 유저노트 서브메뉴 + 턴수 기록 바 + 에피소드 그리드 + 서브메뉴 고정(B안) ===== */
+  .un-subtabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+  }
+  .un-subtab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-sub);
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .un-subtab-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .un-subtab-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+  .un-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    color: var(--text-sub);
+    line-height: 1.3;
+  }
+  .un-subtab-btn.active .un-tab-badge {
+    background: var(--surface);
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+  .un-subpanel {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* 턴수 & 자유메모 1줄 바 */
+  .card.turn-bar {
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .turn-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .turn-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .turn-input {
+    width: 96px !important;
+    height: 34px;
+    padding: 4px 9px !important;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .turn-memo-item {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+  }
+  .turn-memo-input {
+    height: 34px;
+    padding: 4px 10px !important;
+    font-size: 13px;
+  }
+  @media (max-width: 640px) {
+    .card.turn-bar {
+      gap: 8px;
+      padding: 9px 12px;
+    }
+    .turn-item {
+      flex: 1 1 calc(50% - 6px);
+      min-width: 130px;
+    }
+    .turn-input {
+      flex: 1;
+      width: auto !important;
+      min-width: 78px;
+    }
+    .turn-memo-item {
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+  }
+
+  /* 에피소드 카드 그리드 (서브탭 확장 뷰) */
+  .ep-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 10px;
+  }
+  .ep-grid .ep-card {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ep-grid .ep-card .action-row {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+  @media (max-width: 640px) {
+    .ep-grid { grid-template-columns: 1fr; }
+  }
+
+  .un-subtabs, .ps-subtabs, .lb-subtabs {
     position: sticky;
     top: var(--subtab-top, 102px);
     z-index: 29;
     box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
   }
-  .ps-subtab-btn, .lb-subtab-btn {
+  .un-subtab-btn, .ps-subtab-btn, .lb-subtab-btn {
     flex-shrink: 0;
     white-space: nowrap;
   }
@@ -1219,7 +1348,7 @@
       top: 0;
       padding: 0 10px;
     }
-    .ps-subtabs, .lb-subtabs {
+    .un-subtabs, .ps-subtabs, .lb-subtabs {
       top: var(--maintab-h, 42px) !important;
       flex-wrap: nowrap !important;
       overflow-x: auto;
@@ -1229,10 +1358,10 @@
       min-height: 46px !important;
       border-radius: 10px !important;
     }
-    .ps-subtabs::-webkit-scrollbar, .lb-subtabs::-webkit-scrollbar {
+    .un-subtabs::-webkit-scrollbar, .ps-subtabs::-webkit-scrollbar, .lb-subtabs::-webkit-scrollbar {
       display: none;
     }
-    .ps-subtab-btn, .lb-subtab-btn {
+    .un-subtab-btn, .ps-subtab-btn, .lb-subtab-btn {
       height: 32px !important;
       padding: 5px 11px !important;
       font-size: 12.5px !important;
@@ -1410,218 +1539,306 @@
       <button type="button" class="main-tab-btn active" data-main-tab="usernote">📝 유저노트</button>
     </nav>
 
-    <!-- Tab 1: Original UserNote Workspace -->
+    <!-- Tab 1: UserNote Workspace (3 Sub-tabs) -->
     <main id="tabPanel-usernote" class="workspace">
-      <!-- 1. Target Chars & Custom Presets Bar -->
-      <section class="card target-bar">
-        <div class="target-input-group">
-          <span class="target-label">🎯 작품 목표 글자 수</span>
-          <input id="targetCharsInput" class="target-num-input" type="number" min="200" max="30000" step="50" value="1000" />
-          <span class="target-label">자</span>
-          <span id="groupDefaultHint" class="hint-pill"></span>
-        </div>
-        <div class="preset-area">
-          <div id="presetChipsContainer" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
-          <div class="preset-add-inline">
-            <input id="newPresetInput" type="number" min="200" max="30000" step="50" placeholder="숫자 추가" />
-            <button id="addPresetBtn" class="btn-xs btn-soft" title="빠른 설정 버튼 추가">+ 추가</button>
-          </div>
-        </div>
-      </section>
+      <!-- UserNote Sub-navigation (Plan B Sticky) -->
+      <div class="un-subtabs">
+        <button type="button" class="un-subtab-btn active" data-un-subtab="merge">✍️ 병합 작업실</button>
+        <button type="button" class="un-subtab-btn" data-un-subtab="episodes">🎞️ 에피소드 보관함 <span id="epTabCountBadge" class="un-tab-badge">0</span></button>
+        <button type="button" class="un-subtab-btn" data-un-subtab="memo">📝 보조 메모장 <span id="memoTabBadge" class="un-tab-badge hidden">0자</span></button>
+      </div>
 
-      <!-- 2. Collapsible Work Memo -->
-      <section class="card collapsible-card">
-        <button id="memoToggleBtn" class="collapsible-toggle" type="button">
-          <div class="collapsible-toggle-left">
-            <span id="memoArrow">▸</span>
-            <span style="font-weight:700;font-size:13.5px;">📝 작품별 보조 메모장</span>
-            <span id="memoPreviewInfo" class="memo-preview">페르소나 프로필, 상태창 템플릿, 플랫폼 메모 보관 (AI 병합 미포함)</span>
+      <!-- Sub-tab 1: Merge Studio -->
+      <div id="unPanel-merge" class="un-subpanel">
+        <!-- 1. Target Chars & Custom Presets Bar -->
+        <section class="card target-bar">
+          <div class="target-input-group">
+            <span class="target-label">🎯 작품 목표 글자 수</span>
+            <input id="targetCharsInput" class="target-num-input" type="number" min="200" max="30000" step="50" value="1000" />
+            <span class="target-label">자</span>
+            <span id="groupDefaultHint" class="hint-pill"></span>
           </div>
-          <span style="font-size:11.5px;color:var(--text-muted);">접기/펼치기</span>
-        </button>
-        <div id="memoBody" class="collapsible-body hidden">
-          <div class="collapsible-body-bar">
-            <span style="font-size:12px;color:var(--text-muted);">유저노트 본문에 넣기 힘든 설정·상태창·OOC 메모를 보관하세요. (자동 저장 &amp; 동기화 포함)</span>
-            <button id="copyMemoBtn" class="btn-xs" type="button">📋 메모 복사</button>
-          </div>
-          <textarea id="workMemoInput" rows="4" placeholder="예: 유저 페르소나 설정, 자주 쓰는 상태창 양식, 플랫폼별 주의사항 등"></textarea>
-        </div>
-      </section>
-
-      <!-- 3. Collapsible Pinned Events Panel -->
-      <section class="card collapsible-card">
-        <button id="pinnedEventsToggleBtn" class="collapsible-toggle" type="button">
-          <div class="collapsible-toggle-left">
-            <span id="pinnedEventsArrow">▸</span>
-            <span style="font-weight:700;font-size:13.5px;">📌 절대 잊으면 안 되는 고정 이벤트</span>
-            <span id="pinnedEventsBudgetPill" class="badge">미사용</span>
-          </div>
-          <span style="font-size:11.5px;color:var(--text-muted);">접기/펼치기</span>
-        </button>
-        <div id="pinnedEventsBody" class="collapsible-body hidden">
-          <div class="collapsible-body-bar">
-            <span style="font-size:12px;color:var(--text-muted);">
-              고정 이벤트는 작품의 목표 글자 수에서 자동으로 차감되어 AI에게 남은 분량만 배정하며, 병합·재압축 완료 후 <b>[고정]</b> 섹션으로 원문 그대로 자동 부착됩니다 (AI가 임의로 삭제·수정할 확률 0%).
-            </span>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <button id="applyPinnedToStep3Btn" class="btn-xs btn-soft" type="button">📌 STEP 3에 고정 반영</button>
-              <button id="cleanPinnedBtn" class="btn-xs" type="button">🧹 고정 기호 정리</button>
-              <button id="clearPinnedBtn" class="btn-xs" type="button">비우기</button>
+          <div class="preset-area">
+            <div id="presetChipsContainer" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
+            <div class="preset-add-inline">
+              <input id="newPresetInput" type="number" min="200" max="30000" step="50" placeholder="숫자 추가" />
+              <button id="addPresetBtn" class="btn-xs btn-soft" title="빠른 설정 버튼 추가">+ 추가</button>
             </div>
-          </div>
-          <div id="pinnedBudgetBreakdown" class="pinned-budget-bar">
-            고정 블록(제목+줄바꿈 포함): 0자 | AI 병합 가용: 1,000자 | 작품 총 한도: 1,000자
-          </div>
-          <textarea id="pinnedEventsInput" rows="3" placeholder="예: 5일차 옥상에서 회색 후드를 덮어주며 처음 마음을 고백함"></textarea>
-        </div>
-      </section>
-
-      <!-- 3.5. One-line Episode Archive Bar (Opens Popup Modal) -->
-      <section class="card episode-bar-card">
-        <button id="openEpisodeModalBtn" class="collapsible-toggle" type="button">
-          <div class="collapsible-toggle-left">
-            <span>🎞️</span>
-            <span style="font-weight:700;font-size:13.5px;">에피소드 보관함</span>
-            <span id="episodeCountPill" class="badge">0개</span>
-            <span id="episodePreviewText" class="memo-preview">유저노트 밖 과거 사건 보관 · 필요할 때 지문/OOC로 1초 호출</span>
-          </div>
-          <span style="font-size:12px;font-weight:700;color:var(--primary);">열기 ▸</span>
-        </button>
-      </section>
-
-      <!-- 4. STEP 1 -->
-      <section class="card">
-        <div class="step-head" style="margin-bottom:0;">
-          <div class="step-head-left">
-            <span class="step-tag">STEP 1</span>
-            <div>
-              <h2 class="step-title">1단계 OOC 리포트 추출 지시문</h2>
-              <p class="step-desc">앵챗에 복사해 보내고, 나온 리포트를 아래 STEP 2에 붙여넣으세요.</p>
-            </div>
-          </div>
-          <div class="step-head-right">
-            <button id="editPrompt1Btn" class="btn-sm">📝 지시문 수정</button>
-            <button id="togglePrompt1PreviewBtn" class="btn-sm">미리보기</button>
-            <button id="copyPrompt1Btn" class="btn-primary btn-sm">📋 1단계 OOC 지시문 복사</button>
-          </div>
-        </div>
-        <div id="prompt1PreviewBox" class="prompt-preview-box hidden"></div>
-      </section>
-
-      <!-- 5. STEP 2 & STEP 3 -->
-      <div class="steps-grid">
-        <!-- STEP 2 -->
-        <section class="card">
-          <div class="step-head">
-            <div class="step-head-left">
-              <span class="step-tag">STEP 2</span>
-              <h2 class="step-title">유저노트 &amp; 새 리포트 병합</h2>
-            </div>
-            <span id="step2SaveStatus" style="font-size:12px;color:var(--text-muted);">자동 저장됨</span>
-          </div>
-
-          <div class="field-group">
-            <div class="field-header">
-              <div class="field-label">
-                <span>현재 저장된 유저노트</span>
-                <span id="currentNoteCountBadge" class="badge">0 / 1000자</span>
-              </div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn-xs" data-expand-target="currentNoteInput">↕️ 넓게 보기</button>
-                <button id="copyCurrentNoteBtn" class="btn-xs">복사</button>
-                <button id="clearCurrentNoteBtn" class="btn-xs">초기화</button>
-              </div>
-            </div>
-            <textarea id="currentNoteInput" rows="10" placeholder="기존 유저노트가 있다면 여기에 붙여넣으세요. (첫 작성이라면 비워두셔도 됩니다)"></textarea>
-          </div>
-
-          <div class="field-group">
-            <div class="field-header">
-              <div class="field-label"><span>새로 추출한 OOC 리포트</span></div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn-xs" data-expand-target="newReportInput">↕️ 넓게 보기</button>
-                <button id="clearNewReportBtn" class="btn-xs">비우기</button>
-              </div>
-            </div>
-            <textarea id="newReportInput" rows="7" placeholder="STEP 1 지시문으로 앵챗에서 받아온 최신 OOC 리포트를 여기에 붙여넣으세요."></textarea>
-            <div class="ep-extract-option">
-              <label>
-                <input id="extractEpisodesChk" type="checkbox" checked />
-                <span>🎞️ 병합 시 에피소드 자동 추출 포함 (1회 통합 출력 · 무료 API/웹 지원)</span>
-              </label>
-              <button id="openEpisodeModalQuickBtn" type="button" class="btn-xs">보관함 보기</button>
-            </div>
-          </div>
-
-          <div class="action-row">
-            <button id="runMergeBtn" class="btn-primary grow">
-              <span id="mergeSpinner" class="spinner hidden"></span>
-              <span>✨ Gemini API로 자동 병합</span>
-            </button>
-            <button id="copyManualMergeBtn" class="btn-soft" title="API 없이 웹 제미나이/GPT에 직접 붙여넣을 프롬프트 복사">📋 수동 병합 프롬프트 복사</button>
           </div>
         </section>
 
-        <!-- STEP 3 -->
+        <!-- 2. Turn Tracker & Quick Memo Bar -->
+        <section class="card turn-bar">
+          <div class="turn-item">
+            <label for="turnNoteInput" class="turn-label">📝 유저노트</label>
+            <input id="turnNoteInput" class="turn-input" type="text" placeholder="예: 120턴" title="마지막으로 유저노트를 갱신한 턴 수" />
+          </div>
+          <div class="turn-item">
+            <label for="turnStatusInput" class="turn-label">📊 상태창</label>
+            <input id="turnStatusInput" class="turn-input" type="text" placeholder="예: 120턴" title="마지막으로 상태창을 갱신·투입한 턴 수" />
+          </div>
+          <div class="turn-item turn-memo-item">
+            <label for="turnQuickMemoInput" class="turn-label">💬 자유메모</label>
+            <input id="turnQuickMemoInput" class="turn-memo-input" type="text" placeholder="예: 8/3 밤 · 다자연애 2일차 · 다음엔 바닷가 전개" />
+          </div>
+        </section>
+
+        <!-- 3. Collapsible Pinned Core Events Panel ([핵심]) -->
+        <section class="card collapsible-card">
+          <button id="pinnedEventsToggleBtn" class="collapsible-toggle" type="button">
+            <div class="collapsible-toggle-left">
+              <span id="pinnedEventsArrow">▸</span>
+              <span style="font-weight:700;font-size:13.5px;">📌 절대 잊으면 안 되는 핵심 이벤트</span>
+              <span id="pinnedEventsBudgetPill" class="badge">미사용</span>
+            </div>
+            <span style="font-size:11.5px;color:var(--text-muted);">접기/펼치기</span>
+          </button>
+          <div id="pinnedEventsBody" class="collapsible-body hidden">
+            <div class="collapsible-body-bar">
+              <span style="font-size:12px;color:var(--text-muted);">
+                핵심 이벤트는 작품의 목표 글자 수에서 자동으로 차감되어 AI에게 남은 분량만 배정하며, 병합·재압축 완료 후 <b>[핵심]</b> 섹션으로 원문 그대로 자동 부착됩니다 (AI가 임의로 삭제·수정할 확률 0%).
+              </span>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button id="applyPinnedToStep3Btn" class="btn-xs btn-soft" type="button">📌 STEP 3에 핵심 반영</button>
+                <button id="cleanPinnedBtn" class="btn-xs" type="button">🧹 핵심 기호 정리</button>
+                <button id="clearPinnedBtn" class="btn-xs" type="button">비우기</button>
+              </div>
+            </div>
+            <div id="pinnedBudgetBreakdown" class="pinned-budget-bar">
+              핵심 블록(제목+줄바꿈 포함): 0자 | AI 병합 가용: 1,000자 | 작품 총 한도: 1,000자
+            </div>
+            <textarea id="pinnedEventsInput" rows="3" placeholder="예: {캐릭터}들과 다자연애 2일차&#10;유저는 302호에 여러 번 방문함"></textarea>
+          </div>
+        </section>
+
+        <!-- 4. STEP 1 -->
+        <section class="card">
+          <div class="step-head" style="margin-bottom:0;">
+            <div class="step-head-left">
+              <span class="step-tag">STEP 1</span>
+              <div>
+                <h2 class="step-title">1단계 OOC 리포트 추출 지시문</h2>
+                <p class="step-desc">앵챗에 복사해 보내고, 나온 리포트를 아래 STEP 2에 붙여넣으세요.</p>
+              </div>
+            </div>
+            <div class="step-head-right">
+              <button id="editPrompt1Btn" class="btn-sm">📝 지시문 수정</button>
+              <button id="togglePrompt1PreviewBtn" class="btn-sm">미리보기</button>
+              <button id="copyPrompt1Btn" class="btn-primary btn-sm">📋 1단계 OOC 지시문 복사</button>
+            </div>
+          </div>
+          <div id="prompt1PreviewBox" class="prompt-preview-box hidden"></div>
+        </section>
+
+        <!-- 5. STEP 2 & STEP 3 -->
+        <div class="steps-grid">
+          <!-- STEP 2 -->
+          <section class="card">
+            <div class="step-head">
+              <div class="step-head-left">
+                <span class="step-tag">STEP 2</span>
+                <h2 class="step-title">유저노트 &amp; 새 리포트 병합</h2>
+              </div>
+              <span id="step2SaveStatus" style="font-size:12px;color:var(--text-muted);">자동 저장됨</span>
+            </div>
+
+            <div class="field-group">
+              <div class="field-header">
+                <div class="field-label">
+                  <span>현재 저장된 유저노트</span>
+                  <span id="currentNoteCountBadge" class="badge">0 / 1000자</span>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn-xs" data-expand-target="currentNoteInput">↕️ 넓게 보기</button>
+                  <button id="copyCurrentNoteBtn" class="btn-xs">복사</button>
+                  <button id="clearCurrentNoteBtn" class="btn-xs">초기화</button>
+                </div>
+              </div>
+              <textarea id="currentNoteInput" rows="10" placeholder="기존 유저노트가 있다면 여기에 붙여넣으세요. (첫 작성이라면 비워두셔도 됩니다)"></textarea>
+            </div>
+
+            <div class="field-group">
+              <div class="field-header">
+                <div class="field-label"><span>새로 추출한 OOC 리포트</span></div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn-xs" data-expand-target="newReportInput">↕️ 넓게 보기</button>
+                  <button id="clearNewReportBtn" class="btn-xs">비우기</button>
+                </div>
+              </div>
+              <textarea id="newReportInput" rows="7" placeholder="STEP 1 지시문으로 앵챗에서 받아온 최신 OOC 리포트를 여기에 붙여넣으세요."></textarea>
+              <div class="ep-extract-option">
+                <label>
+                  <input id="extractEpisodesChk" type="checkbox" checked />
+                  <span>🎞️ 병합 시 에피소드 자동 추출 포함 (1회 통합 출력 · 무료 API/웹 지원)</span>
+                </label>
+                <button id="openEpisodeTabQuickBtn" type="button" class="btn-xs">보관함 보기 →</button>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="runMergeBtn" class="btn-primary grow">
+                <span id="mergeSpinner" class="spinner hidden"></span>
+                <span>✨ Gemini API로 자동 병합</span>
+              </button>
+              <button id="copyManualMergeBtn" class="btn-soft" title="API 없이 웹 제미나이/GPT에 직접 붙여넣을 프롬프트 복사">📋 수동 병합 프롬프트 복사</button>
+            </div>
+          </section>
+
+          <!-- STEP 3 -->
+          <section class="card">
+            <div class="step-head">
+              <div class="step-head-left">
+                <span class="step-tag">STEP 3</span>
+                <h2 class="step-title">결과 검수 · 기호 세탁 · 저장</h2>
+              </div>
+              <div class="step-head-right">
+                <button type="button" class="btn-xs" data-expand-target="resultNoteInput">↕️ 넓게 보기</button>
+                <button id="toggleCompareBtn" class="btn-xs" title="기존 유저노트와 새 결과 나란히 대조">🔀 전·후 비교</button>
+                <button id="undoResultBtn" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
+                <button id="clearResultBtn" class="btn-xs">비우기</button>
+              </div>
+            </div>
+
+            <div class="diag-bar">
+              <span id="resultCountBadge" class="badge">0 / 1000자</span>
+              <span id="symbolStatusBadge" class="badge ok">✅ 금지 기호 없음</span>
+            </div>
+
+            <div id="step3EpisodeDetectBar" class="ep-detect-bar hidden">
+              <span id="step3EpisodeDetectMsg">🎞️ 에피소드 블록이 감지되었습니다! 유저노트와 분리해 보관함에 저장할까요?</span>
+              <button id="splitStep3EpisodesBtn" type="button" class="btn-primary btn-xs">✂️ 에피소드 자동 분리·저장</button>
+            </div>
+
+            <!-- Side-by-Side Comparison Panel -->
+            <div id="comparePanel" class="compare-panel hidden">
+              <div id="compareMissingAlerts" class="compare-alerts"></div>
+              <div class="compare-grid">
+                <div class="compare-col">
+                  <div class="compare-col-head">
+                    <span>기존 저장본 (STEP 2)</span>
+                    <span id="compareBeforeMeta" style="color:var(--text-muted);">0자</span>
+                  </div>
+                  <div id="compareBeforeText" class="compare-col-body"></div>
+                </div>
+                <div class="compare-col">
+                  <div class="compare-col-head">
+                    <span>새 결과본 (STEP 3)</span>
+                    <span id="compareAfterMeta" style="color:var(--primary);">0자</span>
+                  </div>
+                  <div id="compareAfterText" class="compare-col-body"></div>
+                </div>
+              </div>
+            </div>
+
+            <textarea id="resultNoteInput" rows="14" placeholder="AI 병합 결과가 여기에 표시됩니다.&#10;수동으로 다른 AI 웹에서 받은 결과를 붙여넣어 글자 수·금지 기호 검수 및 세탁만 활용하실 수도 있습니다."></textarea>
+
+            <div class="action-row">
+              <button id="oneClickFinishBtn" class="btn-success grow" title="금지 기호 세탁 + STEP 2 저장(히스토리 기록) + 클립보드 복사 한 번에 실행">⚡ 세탁 + 저장 + 복사</button>
+              <button id="cleanSymbolsBtn" class="btn-sm">🧹 기호 세탁</button>
+            </div>
+            <div class="action-row" style="margin-top:8px;">
+              <button id="recompressBtn" class="btn-warn-soft grow">
+                <span id="recompressSpinner" class="spinner hidden"></span>
+                <span id="recompressBtnLabel">📉 950자 이내로 AI 재압축</span>
+              </button>
+              <button id="saveToStep2Btn" class="btn-sm">💾 STEP 2 저장</button>
+              <button id="copyResultBtn" class="btn-sm">📋 복사</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Sub-tab 2: Episode Archive (Wide Card Grid) -->
+      <div id="unPanel-episodes" class="un-subpanel hidden">
         <section class="card">
           <div class="step-head">
             <div class="step-head-left">
-              <span class="step-tag">STEP 3</span>
-              <h2 class="step-title">결과 검수 · 기호 세탁 · 저장</h2>
+              <span class="step-tag">EPISODE</span>
+              <div>
+                <h2 class="step-title">🎞️ 에피소드 보관함 · <span id="episodeWorkTitle"></span></h2>
+                <p class="step-desc">유저노트 1,000자 밖 과거 사건을 카드로 보관하고, 필요할 때 지문 호출이나 OOC 기억 주입으로 1초 만에 꺼내 쓰세요.</p>
+              </div>
             </div>
             <div class="step-head-right">
-              <button type="button" class="btn-xs" data-expand-target="resultNoteInput">↕️ 넓게 보기</button>
-              <button id="toggleCompareBtn" class="btn-xs" title="기존 유저노트와 새 결과 나란히 대조">🔀 전·후 비교</button>
-              <button id="undoResultBtn" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
-              <button id="clearResultBtn" class="btn-xs">비우기</button>
+              <button id="epAddNewBtn" type="button" class="btn-primary btn-sm">+ 직접 추가</button>
+              <button id="epToggleImportBtn" type="button" class="btn-soft btn-sm">📥 텍스트 가져오기</button>
             </div>
           </div>
 
-          <div class="diag-bar">
-            <span id="resultCountBadge" class="badge">0 / 1000자</span>
-            <span id="symbolStatusBadge" class="badge ok">✅ 금지 기호 없음</span>
-          </div>
-
-          <div id="step3EpisodeDetectBar" class="ep-detect-bar hidden">
-            <span id="step3EpisodeDetectMsg">🎞️ 에피소드 블록이 감지되었습니다! 유저노트와 분리해 보관함에 저장할까요?</span>
-            <button id="splitStep3EpisodesBtn" type="button" class="btn-primary btn-xs">✂️ 에피소드 자동 분리·저장</button>
-          </div>
-
-          <!-- Side-by-Side Comparison Panel -->
-          <div id="comparePanel" class="compare-panel hidden">
-            <div id="compareMissingAlerts" class="compare-alerts"></div>
-            <div class="compare-grid">
-              <div class="compare-col">
-                <div class="compare-col-head">
-                  <span>기존 저장본 (STEP 2)</span>
-                  <span id="compareBeforeMeta" style="color:var(--text-muted);">0자</span>
-                </div>
-                <div id="compareBeforeText" class="compare-col-body"></div>
-              </div>
-              <div class="compare-col">
-                <div class="compare-col-head">
-                  <span>새 결과본 (STEP 3)</span>
-                  <span id="compareAfterMeta" style="color:var(--primary);">0자</span>
-                </div>
-                <div id="compareAfterText" class="compare-col-body"></div>
-              </div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border);">
+            <span style="font-size:12.5px;color:var(--text-sub);font-weight:600;">STEP 2 리포트에서 에피소드만 따로 뽑기:</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="epApiExtractBtn" type="button" class="btn-xs btn-primary">
+                <span id="epExtractSpinner" class="spinner hidden"></span>
+                <span>✨ API로 에피소드 추출</span>
+              </button>
+              <button id="epManualExtractCopyBtn" type="button" class="btn-xs btn-soft">📋 무료 웹용 프롬프트 복사</button>
             </div>
           </div>
 
-          <textarea id="resultNoteInput" rows="14" placeholder="AI 병합 결과가 여기에 표시됩니다.&#10;수동으로 다른 AI 웹에서 받은 결과를 붙여넣어 글자 수·금지 기호 검수 및 세탁만 활용하실 수도 있습니다."></textarea>
+          <!-- Collapsible Paste Import Box -->
+          <div id="epImportBox" class="hidden" style="padding:13px;margin-bottom:12px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
+            <div class="field-header" style="margin-bottom:6px;">
+              <span class="field-label">📥 무료 웹 AI 답변([EP] 형식) 붙여넣기</span>
+              <button id="epCloseImportBtn" type="button" class="btn-xs">닫기</button>
+            </div>
+            <textarea id="epImportTextarea" rows="5" placeholder="무료 웹 AI에서 받은 [EP] ... [/EP] 또는 ===EPISODE=== 결과를 그대로 붙여넣으세요."></textarea>
+            <div class="action-row" style="margin-top:8px;">
+              <div style="flex:1;"></div>
+              <button id="epRunImportBtn" type="button" class="btn-primary btn-sm">✂️ 자동 파싱 · 보관함 저장</button>
+            </div>
+          </div>
 
-          <div class="action-row">
-            <button id="oneClickFinishBtn" class="btn-success grow" title="금지 기호 세탁 + STEP 2 저장(히스토리 기록) + 클립보드 복사 한 번에 실행">⚡ 세탁 + 저장 + 복사</button>
-            <button id="cleanSymbolsBtn" class="btn-sm">🧹 기호 세탁</button>
+          <!-- Collapsible Add/Edit Episode Form -->
+          <div id="epFormBox" class="hidden" style="padding:13px;margin-bottom:12px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
+            <div class="field-header" style="margin-bottom:8px;">
+              <span id="epFormTitle" class="field-label">➕ 새 에피소드 카드</span>
+              <button id="epCancelFormBtn" type="button" class="btn-xs">닫기</button>
+            </div>
+            <div class="ep-form-grid">
+              <input id="epTitleInput" type="text" placeholder="제목 (예: 바다의 약속)" />
+              <input id="epKeywordsInput" type="text" placeholder="키워드 (쉼표 구분 · 예: B, 바다, 약속)" />
+            </div>
+            <div style="margin-bottom:8px;">
+              <input id="epWhoKnowsInput" type="text" placeholder="아는 사람 (예: 유저, B / A는 모름)" />
+            </div>
+            <textarea id="epSummaryInput" rows="3" placeholder="내용 (예: 8/14 밤 바다에서 B가 ○○하자고 제안, 유저가 수락함)" style="margin-bottom:8px;"></textarea>
+            <input id="epRecallInput" type="text" placeholder="불러오기 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)" />
+            <div class="action-row" style="margin-top:8px;">
+              <div style="flex:1;"></div>
+              <button id="epSaveFormBtn" type="button" class="btn-primary btn-sm">💾 카드 저장</button>
+            </div>
           </div>
-          <div class="action-row" style="margin-top:8px;">
-            <button id="recompressBtn" class="btn-warn-soft grow">
-              <span id="recompressSpinner" class="spinner hidden"></span>
-              <span id="recompressBtnLabel">📉 950자 이내로 AI 재압축</span>
-            </button>
-            <button id="saveToStep2Btn" class="btn-sm">💾 STEP 2 저장</button>
-            <button id="copyResultBtn" class="btn-sm">📋 복사</button>
+
+          <!-- Search & Count -->
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+            <input id="epSearchInput" type="text" placeholder="🔍 인물, 키워드, 제목, 내용 검색..." style="flex:1;min-width:180px;padding:7px 11px;font-size:13px;" />
+            <span id="epListCountBadge" class="badge">0개</span>
           </div>
+
+          <div id="epListContainer" class="ep-grid"></div>
+        </section>
+      </div>
+
+      <!-- Sub-tab 3: Work Memo (Dedicated Sub-tab) -->
+      <div id="unPanel-memo" class="un-subpanel hidden">
+        <section class="card">
+          <div class="step-head">
+            <div class="step-head-left">
+              <span class="step-tag">MEMO</span>
+              <div>
+                <h2 class="step-title">📝 작품별 보조 메모장</h2>
+                <p class="step-desc">유저노트 본문에 넣기 힘든 페르소나 설정·상태창 양식·플랫폼 메모를 보관합니다. (AI 병합 미포함 · 자동 저장 &amp; 동기화)</p>
+              </div>
+            </div>
+            <div class="step-head-right">
+              <span id="memoCharBadge" class="badge">0자</span>
+              <button type="button" class="btn-xs" data-expand-target="workMemoInput">↕️ 넓게 보기</button>
+              <button id="copyMemoBtn" class="btn-sm btn-soft" type="button">📋 메모 복사</button>
+              <button id="clearMemoBtn" class="btn-xs" type="button">비우기</button>
+            </div>
+          </div>
+          <textarea id="workMemoInput" rows="16" placeholder="예: 유저 페르소나 설정, 자주 쓰는 상태창 양식, 플랫폼별 주의사항 등"></textarea>
         </section>
       </div>
     </main>
@@ -1888,74 +2105,6 @@
   </div>
 </div>
 
-<!-- Episode Archive Modal -->
-<div id="episodeModal" class="modal-overlay hidden">
-  <div class="modal">
-    <div class="modal-header">
-      <h3 class="modal-title">🎞️ 에피소드 보관함 · <span id="episodeWorkTitle"></span></h3>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <button id="epAddNewBtn" type="button" class="btn-xs btn-primary">+ 직접 추가</button>
-        <button id="epToggleImportBtn" type="button" class="btn-xs btn-soft">📥 텍스트 가져오기</button>
-        <button id="closeEpisodeModalBtn" type="button" class="icon-btn" style="font-size:16px;">✕</button>
-      </div>
-    </div>
-    <div class="modal-body">
-      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px;padding:9px 11px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border);">
-        <span style="font-size:12px;color:var(--text-sub);font-weight:600;">STEP 2 리포트에서 에피소드만 따로 뽑기:</span>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button id="epApiExtractBtn" type="button" class="btn-xs btn-primary">
-            <span id="epExtractSpinner" class="spinner hidden"></span>
-            <span>✨ API로 에피소드 추출</span>
-          </button>
-          <button id="epManualExtractCopyBtn" type="button" class="btn-xs btn-soft">📋 무료 웹용 프롬프트 복사</button>
-        </div>
-      </div>
-
-      <!-- Collapsible Paste Import Box (for free web standalone extraction) -->
-      <div id="epImportBox" class="hidden" style="padding:12px;margin-bottom:12px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
-        <div class="field-header" style="margin-bottom:6px;">
-          <span class="field-label">📥 무료 웹 AI 답변([EP] 형식) 붙여넣기</span>
-          <button id="epCloseImportBtn" type="button" class="btn-xs">닫기</button>
-        </div>
-        <textarea id="epImportTextarea" rows="5" placeholder="무료 웹 AI에서 받은 [EP] ... [/EP] 또는 ===EPISODE=== 결과를 그대로 붙여넣으세요."></textarea>
-        <div class="action-row" style="margin-top:8px;">
-          <div style="flex:1;"></div>
-          <button id="epRunImportBtn" type="button" class="btn-primary btn-sm">✂️ 자동 파싱 · 보관함 저장</button>
-        </div>
-      </div>
-
-      <!-- Collapsible Add/Edit Episode Form -->
-      <div id="epFormBox" class="hidden" style="padding:12px;margin-bottom:12px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
-        <div class="field-header" style="margin-bottom:8px;">
-          <span id="epFormTitle" class="field-label">➕ 새 에피소드 카드</span>
-          <button id="epCancelFormBtn" type="button" class="btn-xs">닫기</button>
-        </div>
-        <div class="ep-form-grid">
-          <input id="epTitleInput" type="text" placeholder="제목 (예: 바다의 약속)" />
-          <input id="epKeywordsInput" type="text" placeholder="키워드 (쉼표 구분 · 예: B, 바다, 약속)" />
-        </div>
-        <div style="margin-bottom:8px;">
-          <input id="epWhoKnowsInput" type="text" placeholder="아는 사람 (예: 유저, B / A는 모름)" />
-        </div>
-        <textarea id="epSummaryInput" rows="3" placeholder="내용 (예: 8/14 밤 바다에서 B가 ○○하자고 제안, 유저가 수락함)" style="margin-bottom:8px;"></textarea>
-        <input id="epRecallInput" type="text" placeholder="불러오기 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)" />
-        <div class="action-row" style="margin-top:8px;">
-          <div style="flex:1;"></div>
-          <button id="epSaveFormBtn" type="button" class="btn-primary btn-sm">💾 카드 저장</button>
-        </div>
-      </div>
-
-      <!-- Search & Count -->
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
-        <input id="epSearchInput" type="text" placeholder="🔍 인물, 키워드, 제목, 내용 검색..." style="flex:1;min-width:180px;padding:7px 11px;font-size:13px;" />
-        <span id="epModalCountBadge" class="badge">0개</span>
-      </div>
-
-      <div id="epListContainer"></div>
-    </div>
-  </div>
-</div>
-
 <!-- Group Create/Edit Modal -->
 <div id="groupModal" class="modal-overlay hidden">
   <div class="modal modal-sm">
@@ -2137,6 +2286,7 @@
   let confirmResolver = null;
   let sidebarSortMode = false;
   let dragSortState = null;
+  let activeUnSubTab = 'merge';
   let editingEpisodeId = null;
   let epSearchQuery = '';
 
@@ -2186,6 +2336,20 @@
         try { tab.onActivate(); } catch (err) { console.error(err); }
       }
     });
+    updateStickyOffsets();
+  }
+
+  function switchUserNoteSubTab(subId) {
+    activeUnSubTab = subId;
+    document.querySelectorAll('[data-un-subtab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.unSubtab === subId);
+    });
+    document.querySelectorAll('.un-subpanel').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.id !== `unPanel-${subId}`);
+    });
+    if (subId === 'episodes') {
+      renderEpisodeList();
+    }
     updateStickyOffsets();
   }
 
@@ -2411,17 +2575,17 @@
     return text;
   }
 
-  /* ---------- Pinned Events & Exact Character Budget Logic ---------- */
+  /* ---------- Pinned Core Events ([핵심]) & Exact Character Budget Logic ---------- */
   function formatPinnedBlock(rawText) {
     const cleaned = cleanForbiddenSymbols(rawText || '');
     if (!cleaned) return '';
-    return `[고정]\n${cleaned}`;
+    return `[핵심]\n${cleaned}`;
   }
 
   function stripPinnedSection(text) {
     if (!text) return '';
     const normalized = String(text).replace(/\r\n/g, '\n');
-    const stripped = normalized.replace(/(?:^|\n)\[고정\][\s\S]*$/, '');
+    const stripped = normalized.replace(/(?:^|\n)\[(?:고정|핵심)\][\s\S]*$/, '');
     return stripped.replace(/\n{3,}/g, '\n\n').trim();
   }
 
@@ -2543,6 +2707,9 @@
           memoOpen: false,
           pinnedEvents: '',
           pinnedEventsOpen: false,
+          turnNote: '',
+          turnStatus: '',
+          quickMemo: '',
           history: [],
           episodes: [],
           pluginData: {}
@@ -2571,6 +2738,9 @@
       (w.newReport || '').trim() ||
       (w.memo || '').trim() ||
       (w.pinnedEvents || '').trim() ||
+      (w.turnNote || '').trim() ||
+      (w.turnStatus || '').trim() ||
+      (w.quickMemo || '').trim() ||
       (w.history && w.history.length > 0) ||
       (w.episodes && w.episodes.length > 0) ||
       (w.pluginData && Object.keys(w.pluginData).length > 0) ||
@@ -2624,6 +2794,9 @@
         memoOpen: Boolean(w.memoOpen),
         pinnedEvents: String(w.pinnedEvents ?? ''),
         pinnedEventsOpen: Boolean(w.pinnedEventsOpen),
+        turnNote: String(w.turnNote ?? ''),
+        turnStatus: String(w.turnStatus ?? ''),
+        quickMemo: String(w.quickMemo ?? ''),
         history: hist,
         episodes: Array.isArray(w.episodes) ? w.episodes.map((ep) => ({
           id: String(ep.id || uid('ep')),
@@ -3344,21 +3517,21 @@
       pill.className = 'badge';
       pill.textContent = '미사용';
       breakdown.className = 'pinned-budget-bar';
-      breakdown.textContent = `고정 블록(제목+줄바꿈 포함): 0자 | AI 병합 가용: ${b.target.toLocaleString()}자 | 작품 총 한도: ${b.target.toLocaleString()}자`;
+      breakdown.textContent = `핵심 블록(제목+줄바꿈 포함): 0자 | AI 병합 가용: ${b.target.toLocaleString()}자 | 작품 총 한도: ${b.target.toLocaleString()}자`;
     } else {
-      pill.textContent = `고정 ${b.pinnedOverhead.toLocaleString()}자 · AI 가용 ${b.aiTarget.toLocaleString()}자 / 총 ${b.target.toLocaleString()}자`;
+      pill.textContent = `핵심 ${b.pinnedOverhead.toLocaleString()}자 · AI 가용 ${b.aiTarget.toLocaleString()}자 / 총 ${b.target.toLocaleString()}자`;
       if (b.tooLarge) {
         pill.className = 'badge danger';
         breakdown.className = 'pinned-budget-bar danger';
-        breakdown.textContent = `⚠️ 고정 블록: ${b.pinnedOverhead.toLocaleString()}자 | AI 병합 가용: ${b.aiTarget.toLocaleString()}자 (최소 250자 필요!) | 작품 총 한도: ${b.target.toLocaleString()}자`;
+        breakdown.textContent = `⚠️ 핵심 블록: ${b.pinnedOverhead.toLocaleString()}자 | AI 병합 가용: ${b.aiTarget.toLocaleString()}자 (최소 250자 필요!) | 작품 총 한도: ${b.target.toLocaleString()}자`;
       } else if (b.pinnedRatio > 40) {
         pill.className = 'badge warn';
         breakdown.className = 'pinned-budget-bar warn';
-        breakdown.textContent = `⚠️ 고정 블록(총 ${b.pinnedRatio}%): ${b.pinnedOverhead.toLocaleString()}자 | AI 병합 가용: ${b.aiTarget.toLocaleString()}자 | 작품 총 한도: ${b.target.toLocaleString()}자`;
+        breakdown.textContent = `⚠️ 핵심 블록(총 ${b.pinnedRatio}%): ${b.pinnedOverhead.toLocaleString()}자 | AI 병합 가용: ${b.aiTarget.toLocaleString()}자 | 작품 총 한도: ${b.target.toLocaleString()}자`;
       } else {
         pill.className = 'badge ok';
         breakdown.className = 'pinned-budget-bar';
-        breakdown.textContent = `고정 블록(제목+줄바꿈 포함): ${b.pinnedOverhead.toLocaleString()}자 | AI 병합 가용: ${b.aiTarget.toLocaleString()}자 | 작품 총 한도: ${b.target.toLocaleString()}자`;
+        breakdown.textContent = `핵심 블록(제목+줄바꿈 포함): ${b.pinnedOverhead.toLocaleString()}자 | AI 병합 가용: ${b.aiTarget.toLocaleString()}자 | 작품 총 한도: ${b.target.toLocaleString()}자`;
       }
     }
   }
@@ -3384,13 +3557,19 @@
     document.getElementById('newReportInput').value = work.newReport;
     document.getElementById('workMemoInput').value = work.memo;
     document.getElementById('pinnedEventsInput').value = work.pinnedEvents;
+    document.getElementById('turnNoteInput').value = work.turnNote || '';
+    document.getElementById('turnStatusInput').value = work.turnStatus || '';
+    document.getElementById('turnQuickMemoInput').value = work.quickMemo || '';
     document.getElementById('resultNoteInput').value = getStep3Draft(work.id);
 
     const epChk = document.getElementById('extractEpisodesChk');
     if (epChk) epChk.checked = appState.settings.extractEpisodes !== false;
+    editingEpisodeId = null;
+    document.getElementById('epFormBox')?.classList.add('hidden');
+    document.getElementById('epImportBox')?.classList.add('hidden');
     renderMemoState();
     renderPinnedEventsState();
-    renderEpisodeBarState();
+    renderEpisodeList();
     renderPresetChips();
     updateStep2Diagnostics();
     updateStep3Diagnostics();
@@ -3399,22 +3578,15 @@
 
   function renderMemoState() {
     const work = getActiveWork();
-    const body = document.getElementById('memoBody');
-    const arrow = document.getElementById('memoArrow');
-    const preview = document.getElementById('memoPreviewInfo');
-    if (work.memoOpen) {
-      body.classList.remove('hidden');
-      arrow.textContent = '▾';
-    } else {
-      body.classList.add('hidden');
-      arrow.textContent = '▸';
+    const len = (work.memo || '').trim().length;
+    const tabBadge = document.getElementById('memoTabBadge');
+    const charBadge = document.getElementById('memoCharBadge');
+    if (tabBadge) {
+      tabBadge.textContent = `${len.toLocaleString()}자`;
+      tabBadge.classList.toggle('hidden', len === 0);
     }
-    const trimmed = (work.memo || '').trim();
-    if (trimmed) {
-      const firstLine = trimmed.split('\n')[0].slice(0, 48);
-      preview.textContent = `${firstLine}${trimmed.length > 48 ? '…' : ''} (${trimmed.length}자)`;
-    } else {
-      preview.textContent = '페르소나 프로필, 상태창 템플릿, 플랫폼 메모 보관 (AI 병합 미포함)';
+    if (charBadge) {
+      charBadge.textContent = `${len.toLocaleString()}자`;
     }
   }
 
@@ -3472,7 +3644,7 @@
 
     const recompressLabel = document.getElementById('recompressBtnLabel');
     if (b.pinnedOverhead > 0) {
-      recompressLabel.textContent = `📉 총 ${(b.aiRange.safeMax + b.pinnedOverhead).toLocaleString()}자 이내 재압축 (AI ${b.aiRange.safeMax.toLocaleString()}자 + 고정)`;
+      recompressLabel.textContent = `📉 총 ${(b.aiRange.safeMax + b.pinnedOverhead).toLocaleString()}자 이내 재압축 (AI ${b.aiRange.safeMax.toLocaleString()}자 + 핵심)`;
     } else {
       recompressLabel.textContent = `📉 ${b.totalRange.safeMax.toLocaleString()}자 이내로 AI 재압축`;
     }
@@ -3696,40 +3868,30 @@ ${(reportText || '').trim()}`;
     return { added, updated };
   }
 
-  function renderEpisodeBarState() {
+  function renderEpisodeList() {
     const work = getActiveWork();
     const list = Array.isArray(work.episodes) ? work.episodes : [];
-    const pill = document.getElementById('episodeCountPill');
-    const preview = document.getElementById('episodePreviewText');
-    if (pill) {
-      pill.textContent = `${list.length}개`;
-      pill.className = list.length > 0 ? 'badge ok' : 'badge';
-    }
-    if (preview) {
-      if (list.length === 0) {
-        preview.textContent = '유저노트 밖 과거 사건 보관 · 필요할 때 지문/OOC로 1초 호출';
-      } else {
-        const titles = list.slice(0, 3).map((e) => e.title).join(' · ');
-        preview.textContent = `최근: ${titles}${list.length > 3 ? ` 외 ${list.length - 3}건` : ''}`;
-      }
-    }
-  }
+    const tabBadge = document.getElementById('epTabCountBadge');
+    if (tabBadge) tabBadge.textContent = String(list.length);
 
-  function renderEpisodeModalList() {
-    const work = getActiveWork();
-    const list = Array.isArray(work.episodes) ? work.episodes : [];
-    document.getElementById('episodeWorkTitle').textContent = work.title;
+    const titleEl = document.getElementById('episodeWorkTitle');
+    if (titleEl) titleEl.textContent = work.title;
+
     const q = epSearchQuery.trim().toLowerCase();
     const filtered = list.filter((ep) =>
       !q || `${ep.title} ${ep.keywords} ${ep.whoKnows} ${ep.summary} ${ep.recallLine}`.toLowerCase().includes(q)
     );
-    document.getElementById('epModalCountBadge').textContent = q ? `${filtered.length} / ${list.length}개` : `${list.length}개`;
+    const countBadge = document.getElementById('epListCountBadge');
+    if (countBadge) {
+      countBadge.textContent = q ? `${filtered.length} / ${list.length}개` : `${list.length}개`;
+    }
     const container = document.getElementById('epListContainer');
+    if (!container) return;
 
     if (filtered.length === 0) {
       container.innerHTML = list.length === 0
-        ? '<div style="text-align:center;color:var(--text-muted);padding:28px 12px;font-size:13px;border:1px dashed var(--border-strong);border-radius:10px;">아직 보관된 에피소드가 없습니다.<br>STEP 2에서 <b>에피소드 자동 추출 포함</b>을 켜고 병합하거나, 위 버튼으로 직접 추가·가져오기 해보세요.</div>'
-        : '<div style="text-align:center;color:var(--text-muted);padding:24px 12px;font-size:13px;">검색 결과가 없습니다.</div>';
+        ? '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px 12px;font-size:13px;border:1px dashed var(--border-strong);border-radius:10px;">아직 보관된 에피소드가 없습니다.<br>병합 작업실 STEP 2에서 <b>에피소드 자동 추출 포함</b>을 켜고 병합하거나, 위 버튼으로 직접 추가·가져오기 해보세요.</div>'
+        : '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:24px 12px;font-size:13px;">검색 결과가 없습니다.</div>';
       return;
     }
 
@@ -3748,22 +3910,12 @@ ${(reportText || '').trim()}`;
         ${ep.keywords ? `<div class="ep-card-keywords"># ${escapeHtml(ep.keywords)}</div>` : ''}
         <div class="ep-card-summary">${escapeHtml(ep.summary)}</div>
         ${ep.recallLine ? `<div class="ep-card-recall">💬 ${escapeHtml(ep.recallLine)}</div>` : ''}
-        <div class="action-row" style="margin-top:6px;">
+        <div class="action-row">
           <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 지문 호출 복사</button>
           <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-ooc" data-ep-id="${ep.id}">💉 OOC 기억 주입 복사</button>
         </div>
       </div>
     `).join('');
-  }
-
-  function openEpisodeModal() {
-    editingEpisodeId = null;
-    epSearchQuery = '';
-    document.getElementById('epSearchInput').value = '';
-    document.getElementById('epFormBox').classList.add('hidden');
-    document.getElementById('epImportBox').classList.add('hidden');
-    renderEpisodeModalList();
-    openModal('episodeModal');
   }
 
   function openEpisodeForm(ep = null) {
@@ -3793,7 +3945,7 @@ ${(reportText || '').trim()}`;
     const res = mergeParsedEpisodes(work, parsed.episodes);
     if (res.added > 0 || res.updated > 0) {
       saveState(false, 'immediate');
-      renderEpisodeBarState();
+      renderEpisodeList();
     }
     if (!silentIfNone) {
       const msg = (res.added + res.updated) > 0
@@ -3820,7 +3972,7 @@ ${(reportText || '').trim()}`;
 
     const cleanExisting = stripPinnedSection(currentNote || '');
     const pinnedContext = b.pinnedBlock
-      ? `\n\n=== [고정 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 병합 완료 후 프로그램이 최종 유저노트 하단에 [고정] 섹션으로 원문 그대로 자동 부착합니다. 맥락 파악용으로만 참고하고, 출력 본문에 [고정] 섹션을 직접 쓰거나 아래 사건을 [서사] 등에 중복 반복하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
+      ? `\n\n=== [핵심 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 병합 완료 후 프로그램이 최종 유저노트 하단에 [핵심] 섹션으로 원문 그대로 자동 부착합니다. 맥락 파악용으로만 참고하고, 출력 본문에 [핵심] 섹션을 직접 쓰거나 아래 사건을 [서사] 등에 중복 반복하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
       : '';
 
     const epAppendix = appState.settings.extractEpisodes !== false ? buildEpisodePromptAppendix(work) : '';
@@ -3843,7 +3995,7 @@ ${(newReport || '').trim()}${pinnedContext}${epAppendix}`;
       : `현재 본문이 공백 포함 ${bodyOnly.length}자입니다. 양식을 대괄호 1종 통일 개조식으로 정리하고 군더더기를 다듬어 ${safeMin}~${safeMax}자 이내(절대 최대 ${b.aiTarget}자 이하)로 정돈하세요.`;
 
     const pinnedContext = b.pinnedBlock
-      ? `\n\n=== [고정 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 재압축 완료 후 프로그램이 하단에 [고정] 섹션으로 원문 그대로 자동 부착합니다. 출력 본문에 [고정] 섹션을 직접 쓰거나 아래 사건을 중복 작성하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
+      ? `\n\n=== [핵심 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 재압축 완료 후 프로그램이 하단에 [핵심] 섹션으로 원문 그대로 자동 부착합니다. 출력 본문에 [핵심] 섹션을 직접 쓰거나 아래 사건을 중복 작성하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
       : '';
 
     return `당신은 장편 롤플레이의 관계성과 장기 기억을 유지하는 유저노트 압축 전문가입니다.
@@ -3981,7 +4133,7 @@ ${bodyOnly}${pinnedContext}`;
       resolveConfirm(null);
       return;
     }
-    ['settingsModal', 'historyModal', 'episodeModal', 'groupModal', 'workModal'].forEach(closeModal);
+    ['settingsModal', 'historyModal', 'groupModal', 'workModal'].forEach(closeModal);
     document.querySelectorAll('.plugin-modal-overlay').forEach((el) => el.classList.add('hidden'));
   }
 
@@ -4312,6 +4464,9 @@ ${bodyOnly}${pinnedContext}`;
             memoOpen: false,
             pinnedEvents: '',
             pinnedEventsOpen: false,
+            turnNote: '',
+            turnStatus: '',
+            quickMemo: '',
             history: [],
             episodes: [],
             pluginData: {}
@@ -4362,13 +4517,27 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('addPresetBtn').addEventListener('click', handleAddInlinePreset);
     newPresetInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAddInlinePreset(); });
 
-    // Memo panel
-    document.getElementById('memoToggleBtn').addEventListener('click', () => {
-      const work = getActiveWork();
-      work.memoOpen = !work.memoOpen;
-      saveState(false, 'none');
-      renderMemoState();
+    // UserNote Sub-tabs switching
+    document.getElementById('tabPanel-usernote').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-un-subtab]');
+      if (btn) switchUserNoteSubTab(btn.dataset.unSubtab);
     });
+
+    // Turn Tracker & Quick Memo Bar
+    document.getElementById('turnNoteInput').addEventListener('input', (e) => {
+      getActiveWork().turnNote = e.target.value;
+      saveState(false, 'debounce');
+    });
+    document.getElementById('turnStatusInput').addEventListener('input', (e) => {
+      getActiveWork().turnStatus = e.target.value;
+      saveState(false, 'debounce');
+    });
+    document.getElementById('turnQuickMemoInput').addEventListener('input', (e) => {
+      getActiveWork().quickMemo = e.target.value;
+      saveState(false, 'debounce');
+    });
+
+    // Memo Sub-tab
     document.getElementById('workMemoInput').addEventListener('input', (e) => {
       const work = getActiveWork();
       work.memo = e.target.value;
@@ -4380,6 +4549,17 @@ ${bodyOnly}${pinnedContext}`;
       if (!text.trim()) return showToast('복사할 메모 내용이 비어 있습니다.', 'error');
       const ok = await copyToClipboard(text);
       showToast(ok ? '보조 메모를 복사했습니다.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+    document.getElementById('clearMemoBtn').addEventListener('click', async () => {
+      const work = getActiveWork();
+      if (!(work.memo || '').trim()) return;
+      const ok = await showConfirm('현재 작품의 보조 메모장을 모두 비울까요?', { title: '메모 비우기', okText: '비우기', danger: true });
+      if (!ok) return;
+      work.memo = '';
+      document.getElementById('workMemoInput').value = '';
+      saveState(false, 'immediate');
+      renderMemoState();
+      showToast('보조 메모장을 비웠습니다.');
     });
 
     // Pinned Events panel
@@ -4429,7 +4609,7 @@ ${bodyOnly}${pinnedContext}`;
       if (box.value.trim()) saveUndoSnapshot(box.value);
       const updated = attachPinnedSection(box.value, work);
       setResultNoteValue(updated);
-      showToast('STEP 3 하단에 [고정] 섹션을 반영했습니다!', 'success');
+      showToast('STEP 3 하단에 [핵심] 섹션을 반영했습니다!', 'success');
     });
 
     // STEP 1
@@ -4503,7 +4683,7 @@ ${bodyOnly}${pinnedContext}`;
       const ok = await copyToClipboard(promptText);
       if (!ok) return showToast('복사에 실패했습니다.', 'error');
       if (b.pinnedBlock) {
-        showToast(`고정(${b.pinnedOverhead}자) 제외 AI 본문 ${b.aiTarget}자 기준 프롬프트 복사! 결과 붙여넣기 후 [📌 STEP 3에 고정 반영]을 누르세요.`, 'success');
+        showToast(`핵심(${b.pinnedOverhead}자) 제외 AI 본문 ${b.aiTarget}자 기준 프롬프트 복사! 결과 붙여넣기 후 [📌 STEP 3에 핵심 반영]을 누르세요.`, 'success');
       } else {
         showToast(`${work.targetChars.toLocaleString()}자 기준 수동 병합 프롬프트를 복사했습니다!`, 'success');
       }
@@ -4543,11 +4723,11 @@ ${bodyOnly}${pinnedContext}`;
           const epRes = mergeParsedEpisodes(target, parsed.episodes);
           if (epRes.added > 0 || epRes.updated > 0) {
             saveState(false, 'immediate');
-            if (appState.activeWorkId === work.id) renderEpisodeBarState();
+            if (appState.activeWorkId === work.id) renderEpisodeList();
             epMsg = ` · 에피소드 ${epRes.added + epRes.updated}건 자동 보관`;
           }
         }
-        const suffix = b.pinnedBlock ? ' · [고정] 자동 부착' : '';
+        const suffix = b.pinnedBlock ? ' · [핵심] 자동 부착' : '';
         showToast(`병합 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix}${epMsg})`, 'success');
       } catch (err) {
         showToast(`병합 실패: ${err.message}`, 'error');
@@ -4660,7 +4840,7 @@ ${bodyOnly}${pinnedContext}`;
         const finalOutput = attachPinnedSection(output, work);
         if (appState.activeWorkId === work.id) setResultNoteValue(finalOutput);
         else saveStep3Draft(work.id, finalOutput);
-        const suffix = b.pinnedBlock ? ' · [고정] 유지' : '';
+        const suffix = b.pinnedBlock ? ' · [핵심] 유지' : '';
         showToast(`재압축 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix})`, 'success');
       } catch (err) {
         showToast(`재압축 실패: ${err.message}`, 'error');
@@ -5113,6 +5293,9 @@ ${bodyOnly}${pinnedContext}`;
           memoOpen: false,
           pinnedEvents: '',
           pinnedEventsOpen: false,
+          turnNote: '',
+          turnStatus: '',
+          quickMemo: '',
           history: [],
           episodes: [],
           pluginData: {}
@@ -5135,7 +5318,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('workTargetCharsInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveWorkModal(); });
 
     // Close modals on backdrop or Escape
-    ['settingsModal', 'historyModal', 'episodeModal', 'groupModal', 'workModal'].forEach((id) => {
+    ['settingsModal', 'historyModal', 'groupModal', 'workModal'].forEach((id) => {
       document.getElementById(id).addEventListener('click', (e) => {
         if (e.target.id === id) closeModal(id);
       });
@@ -5358,9 +5541,7 @@ ${bodyOnly}${pinnedContext}`;
       appState.settings.extractEpisodes = e.target.checked;
       saveState(false, 'immediate');
     });
-    document.getElementById('openEpisodeModalBtn').addEventListener('click', openEpisodeModal);
-    document.getElementById('openEpisodeModalQuickBtn').addEventListener('click', openEpisodeModal);
-    document.getElementById('closeEpisodeModalBtn').addEventListener('click', () => closeModal('episodeModal'));
+    document.getElementById('openEpisodeTabQuickBtn').addEventListener('click', () => switchUserNoteSubTab('episodes'));
     document.getElementById('splitStep3EpisodesBtn').addEventListener('click', () => separateStep3Episodes(false));
 
     document.getElementById('epAddNewBtn').addEventListener('click', () => {
@@ -5402,8 +5583,7 @@ ${bodyOnly}${pinnedContext}`;
       editingEpisodeId = null;
       document.getElementById('epFormBox').classList.add('hidden');
       saveState(false, 'immediate');
-      renderEpisodeBarState();
-      renderEpisodeModalList();
+      renderEpisodeList();
     });
 
     document.getElementById('epToggleImportBtn').addEventListener('click', () => {
@@ -5426,8 +5606,7 @@ ${bodyOnly}${pinnedContext}`;
       const work = getActiveWork();
       const res = mergeParsedEpisodes(work, parsed.episodes);
       saveState(false, 'immediate');
-      renderEpisodeBarState();
-      renderEpisodeModalList();
+      renderEpisodeList();
       document.getElementById('epImportTextarea').value = '';
       document.getElementById('epImportBox').classList.add('hidden');
       showToast(`에피소드 ${res.added}건 추가${res.updated ? ` · ${res.updated}건 갱신` : ''} 완료!`, 'success');
@@ -5462,8 +5641,7 @@ ${bodyOnly}${pinnedContext}`;
           const res = mergeParsedEpisodes(target, parsed.episodes);
           saveState(false, 'immediate');
           if (appState.activeWorkId === work.id) {
-            renderEpisodeBarState();
-            renderEpisodeModalList();
+            renderEpisodeList();
           }
           showToast(`✨ 에피소드 ${res.added}건 추가${res.updated ? ` · ${res.updated}건 갱신` : ''} 완료!`, 'success');
         }
@@ -5477,7 +5655,7 @@ ${bodyOnly}${pinnedContext}`;
 
     document.getElementById('epSearchInput').addEventListener('input', (e) => {
       epSearchQuery = e.target.value;
-      renderEpisodeModalList();
+      renderEpisodeList();
     });
 
     document.getElementById('epListContainer').addEventListener('click', async (e) => {
@@ -5493,7 +5671,8 @@ ${bodyOnly}${pinnedContext}`;
         showToast(ok ? '💬 지문 호출 문장을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'copy-ooc') {
         const who = ep.whoKnows ? `(${ep.whoKnows})` : '';
-        const ooc = `[OOC: 과거 기억 참고${who} - ${ep.title}: ${ep.summary}. 이 기억을 현재 장면에 자연스럽게 반영하되 모르는 인물은 모른 채로 두고, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.]`;
+        const cleanSummary = String(ep.summary || '').trim().replace(/[.。]+$/g, '');
+        const ooc = `[OOC: 과거 기억 참고${who} - ${ep.title}: ${cleanSummary}. 이 기억을 현재 장면에 자연스럽게 반영하되 모르는 인물은 모른 채로 두고, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.]`;
         const ok = await copyToClipboard(ooc);
         showToast(ok ? '💉 OOC 기억 주입문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'edit') {
@@ -5504,8 +5683,8 @@ ${bodyOnly}${pinnedContext}`;
         if (!ok) return;
         work.episodes = work.episodes.filter((x) => x.id !== ep.id);
         saveState(false, 'immediate');
-        renderEpisodeBarState();
-        renderEpisodeModalList();
+        renderEpisodeList();
+        renderEpisodeList();
         showToast('에피소드 카드를 삭제했습니다.');
       }
     });
