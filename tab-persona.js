@@ -1395,7 +1395,8 @@ ${masterText.trim()}`;
             <div class="step-head-right">
               <button id="psToggleSpSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="psToggleSpSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
-              <button id="psToggleSpFormBtn" type="button" class="btn-primary btn-sm">+ 새 공용 페르소나</button>
+              <button id="psToggleSpFormBtn" type="button" class="btn-primary btn-sm">+ 새 공용 페르소나 추가</button>
+              <button id="psExportArchiveBtn2" type="button" class="btn-sm">📤 보관함 백업</button>
             </div>
           </div>
 
@@ -1494,9 +1495,9 @@ ${masterText.trim()}`;
             <div class="action-row">
               <button id="psRunConvertBtn" type="button" class="btn-primary grow">
                 <span id="psConvertSpinner" class="spinner hidden"></span>
-                <span>✨ Gemini API로 변환</span>
+                <span>✨ API 페르소나 변환</span>
               </button>
-              <button id="psCopyManualPromptBtn" type="button" class="btn-soft">📋 수동 프롬프트 복사</button>
+              <button id="psCopyManualPromptBtn" type="button" class="btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 페르소나 변환 프롬프트 복사">📋 수동 변환 프롬프트 복사</button>
             </div>
           </section>
 
@@ -1577,7 +1578,7 @@ ${masterText.trim()}`;
             <span class="badge">${slot.text.length.toLocaleString()}자</span>
           </div>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="btn-xs btn-soft" data-ps-slot-action="copy" data-slot-id="${slot.id}">복사</button>
+            <button type="button" class="btn-xs btn-soft" data-ps-slot-action="copy" data-slot-id="${slot.id}">📋 복사</button>
             <button type="button" class="btn-xs" data-ps-slot-action="load" data-slot-id="${slot.id}">편집창으로</button>
             <button type="button" class="btn-xs btn-danger-soft" data-ps-slot-action="delete" data-slot-id="${slot.id}">삭제</button>
           </div>
@@ -1753,7 +1754,7 @@ ${masterText.trim()}`;
           <div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap;">
             <button type="button" class="icon-btn" data-ps-sp-action="up" data-sp-id="${item.id}" title="위로" ${idx === 0 ? 'disabled' : ''}>▲</button>
             <button type="button" class="icon-btn" data-ps-sp-action="down" data-sp-id="${item.id}" title="아래로" ${idx === list.length - 1 ? 'disabled' : ''}>▼</button>
-            <button type="button" class="btn-xs btn-soft" data-ps-sp-action="copy" data-sp-id="${item.id}">복사</button>
+            <button type="button" class="btn-xs btn-soft" data-ps-sp-action="copy" data-sp-id="${item.id}">📋 복사</button>
             <button type="button" class="btn-xs" data-ps-sp-action="load" data-sp-id="${item.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-ps-sp-action="delete" data-sp-id="${item.id}">삭제</button>
           </div>
@@ -1996,7 +1997,7 @@ ${masterText.trim()}`;
 
     const grid = rootEl.querySelector('#psSpGrid');
     if (filtered.length === 0) {
-      grid.innerHTML = '<div class="ps-empty" style="grid-column:1/-1;">등록된 공용 페르소나가 없습니다.<br>[+ 새 공용 페르소나] 버튼으로 기본 페르소나를 등록해 보세요.</div>';
+      grid.innerHTML = '<div class="ps-empty" style="grid-column:1/-1;">등록된 공용 페르소나가 없습니다.<br>[+ 새 공용 페르소나 추가] 버튼으로 기본 페르소나를 등록해 보세요.</div>';
       return;
     }
 
@@ -2072,6 +2073,7 @@ ${masterText.trim()}`;
 
     /* --- Archive JSON Export --- */
     rootEl.querySelector('#psExportArchiveBtn1').addEventListener('click', () => window.StudioArchiveIO.exportArchiveJson());
+    rootEl.querySelector('#psExportArchiveBtn2').addEventListener('click', () => window.StudioArchiveIO.exportArchiveJson());
 
     /* --- 1. Status Bar & OOC Builder Events --- */
     const syncStatusFromDom = (syncMode = 'immediate') => {

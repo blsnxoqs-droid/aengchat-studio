@@ -690,7 +690,7 @@ ${sourceText.trim()}`;
             </div>
 
             <div class="field-group">
-              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">분위기 필터 칩 (무료 랜덤 · AI 생성 모두 반영)</label>
+              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">분위기 필터 칩 (오프라인 랜덤 · API 생성 모두 반영)</label>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <div id="lbMoodChipRow" class="lb-chip-row"></div>
                 <div class="lb-cat-add">
@@ -714,14 +714,14 @@ ${sourceText.trim()}`;
             </div>
 
             <div class="action-row">
-              <button id="lbOfflineRollBtn" type="button" class="btn-soft grow">🎲 즉시 랜덤 뽑기 (무료/즉시)</button>
+              <button id="lbOfflineRollBtn" type="button" class="btn-soft grow">🎲 오프라인 랜덤 뽑기</button>
               <button id="lbAiRollBtn" type="button" class="btn-primary grow">
                 <span id="lbGachaSpinner" class="spinner hidden"></span>
-                <span>✨ AI 맞춤 이벤트 3종</span>
+                <span>✨ API 맞춤 이벤트 3종</span>
               </button>
             </div>
             <div class="action-row" style="margin-top:8px;">
-              <button id="lbCopyGachaPromptBtn" type="button" class="btn-sm">📋 수동 생성 프롬프트 복사</button>
+              <button id="lbCopyGachaPromptBtn" type="button" class="btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 돌발 이벤트 생성 프롬프트 복사">📋 수동 생성 프롬프트 복사</button>
             </div>
           </section>
 
@@ -734,14 +734,14 @@ ${sourceText.trim()}`;
               <div class="lb-chip-row">
                 <button type="button" class="btn-xs" data-expand-target="lbGachaOutput">↕️ 넓게 보기</button>
                 <button id="lbCopyOocOnlyBtn" type="button" class="btn-xs btn-success" title="채팅창에 바로 붙여넣을 [OOC: ...] 부분만 복사">📋 OOC만 복사</button>
-                <button id="lbCopyGachaOutBtn" type="button" class="btn-xs">전체 복사</button>
+                <button id="lbCopyGachaOutBtn" type="button" class="btn-xs">📋 전체 복사</button>
                 <button id="lbSaveEventBtn" type="button" class="btn-xs btn-soft">⭐ 보관함 저장</button>
               </div>
             </div>
 
             <div id="lbOocQuickBar" class="lb-ooc-bar hidden"></div>
 
-            <textarea id="lbGachaOutput" rows="10" placeholder="왼쪽에서 분위기 칩을 고르고 [🎲 즉시 랜덤 뽑기] 또는 [✨ AI 맞춤 이벤트 3종]을 눌러보세요.&#10;상단 [📋 OOC만 복사]를 누르면 확인 답변 금지 규칙까지 포함된 [OOC: ...]만 깔끔하게 복사됩니다."></textarea>
+            <textarea id="lbGachaOutput" rows="10" placeholder="왼쪽에서 분위기 칩을 고르고 [🎲 오프라인 랜덤 뽑기] 또는 [✨ API 맞춤 이벤트 3종]을 눌러보세요.&#10;상단 [📋 OOC만 복사]를 누르면 확인 답변 금지 규칙까지 포함된 [OOC: ...]만 깔끔하게 복사됩니다."></textarea>
 
             <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
 
@@ -768,11 +768,11 @@ ${sourceText.trim()}`;
             <div class="step-head-right">
               <button id="lbGenTimelineBtn" type="button" class="btn-primary btn-sm">
                 <span id="lbTlSpinner" class="spinner hidden"></span>
-                <span>📅 사건 연표 정리</span>
+                <span>✨ API 사건 연표 정리</span>
               </button>
               <button id="lbGenRelationBtn" type="button" class="btn-soft btn-sm">
                 <span id="lbRelSpinner" class="spinner hidden"></span>
-                <span>💞 관계·감정선 분석</span>
+                <span>✨ API 관계·감정선 분석</span>
               </button>
             </div>
           </div>
@@ -785,22 +785,22 @@ ${sourceText.trim()}`;
                 <span class="field-label">📅 사건 타임라인</span>
                 <div class="lb-chip-row">
                   <button type="button" class="btn-xs" data-expand-target="lbTimelineOut">↕️ 넓게 보기</button>
-                  <button id="lbCopyTlManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 본가 AI에 붙여넣을 연표 정리 프롬프트 복사">📋 연표 수동 프롬프트</button>
+                  <button id="lbCopyTlManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 연표 정리 프롬프트 복사">📋 연표 수동 프롬프트 복사</button>
                   <button id="lbCopyTimelineBtn" type="button" class="btn-xs">📋 결과 복사</button>
                 </div>
               </div>
-              <textarea id="lbTimelineOut" class="lb-tall-textarea" rows="18" placeholder="[📅 사건 연표 정리] 버튼을 누르거나 [📋 연표 수동 프롬프트]로 본가 AI에서 정리해 보세요."></textarea>
+              <textarea id="lbTimelineOut" class="lb-tall-textarea" rows="18" placeholder="[✨ API 사건 연표 정리] 버튼을 누르거나 [📋 연표 수동 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
             </div>
             <div>
               <div class="field-header">
                 <span class="field-label">💞 인물 관계 &amp; 감정선 변화</span>
                 <div class="lb-chip-row">
                   <button type="button" class="btn-xs" data-expand-target="lbRelationOut">↕️ 넓게 보기</button>
-                  <button id="lbCopyRelManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 본가 AI에 붙여넣을 감정선 분석 프롬프트 복사">📋 감정선 수동 프롬프트</button>
+                  <button id="lbCopyRelManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 감정선 분석 프롬프트 복사">📋 감정선 수동 프롬프트 복사</button>
                   <button id="lbCopyRelationBtn" type="button" class="btn-xs">📋 결과 복사</button>
                 </div>
               </div>
-              <textarea id="lbRelationOut" class="lb-tall-textarea" rows="18" placeholder="[💞 관계·감정선 분석] 버튼을 누르거나 [📋 감정선 수동 프롬프트]로 본가 AI에서 정리해 보세요."></textarea>
+              <textarea id="lbRelationOut" class="lb-tall-textarea" rows="18" placeholder="[✨ API 관계·감정선 분석] 버튼을 누르거나 [📋 감정선 수동 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
             </div>
           </div>
         </section>
@@ -968,9 +968,9 @@ ${sourceText.trim()}`;
             <div class="action-row">
               <button id="lbRunImgExtractBtn" type="button" class="btn-primary grow">
                 <span id="lbImgSpinner" class="spinner hidden"></span>
-                <span>✨ Gemini API로 영문 프롬프트 추출</span>
+                <span>✨ API 영문 프롬프트 추출</span>
               </button>
-              <button id="lbCopyImgManualBtn" type="button" class="btn-soft">📋 수동 프롬프트 복사</button>
+              <button id="lbCopyImgManualBtn" type="button" class="btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 영문 프롬프트 추출 지시문 복사">📋 수동 추출 프롬프트 복사</button>
             </div>
           </section>
 
@@ -978,12 +978,12 @@ ${sourceText.trim()}`;
             <div class="step-head">
               <div class="step-head-left">
                 <span class="step-tag">PROMPT</span>
-                <h2 class="step-title">추출된 영문 프롬프트 &amp; 아카이브</h2>
+                <h2 class="step-title">추출된 영문 프롬프트 &amp; 보관함</h2>
               </div>
               <div class="lb-chip-row">
                 <button id="lbCopyImgOutBtn" type="button" class="btn-xs btn-success" title="순수 묘사 + 화풍 + 비율 + 꼬리표를 합쳐 바로 붙여넣기용으로 복사">📋 완성본 복사</button>
                 <button id="lbCopyImgPureBtn" type="button" class="btn-xs" title="꼬리표 없이 순수 장면 묘사만 복사">순수 묘사만</button>
-                <button id="lbSaveImgPromptBtn" type="button" class="btn-xs btn-soft">💾 아카이브 저장</button>
+                <button id="lbSaveImgPromptBtn" type="button" class="btn-xs btn-soft">💾 보관함 저장</button>
               </div>
             </div>
 
@@ -1028,8 +1028,9 @@ ${sourceText.trim()}`;
               <button id="lbCopyAllLoreBtn" type="button" class="btn-sm">📋 전체 복사</button>
               <button id="lbSummarizeLoreBtn" type="button" class="btn-soft btn-sm">
                 <span id="lbLoreSpinner" class="spinner hidden"></span>
-                <span>✨ AI 압축 정리</span>
+                <span>✨ API 압축 정리</span>
               </button>
+              <button id="lbCopyLoreManualBtn" type="button" class="btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 로어북 압축 프롬프트 복사">📋 수동 압축 프롬프트 복사</button>
             </div>
           </div>
 
@@ -1056,7 +1057,7 @@ ${sourceText.trim()}`;
 
           <div id="lbLoreAiBox" class="hidden" style="padding:12px;margin-bottom:14px;border:1px solid var(--success-border);border-radius:10px;background:var(--success-soft);">
             <div class="field-header">
-              <span class="field-label">✨ AI 압축 로어북 결과</span>
+              <span class="field-label">✨ 압축 로어북 결과</span>
               <div style="display:flex;gap:6px;">
                 <button id="lbCopyLoreAiBtn" type="button" class="btn-xs btn-success">📋 복사</button>
                 <button id="lbCloseLoreAiBtn" type="button" class="btn-xs">닫기</button>
@@ -1519,8 +1520,8 @@ ${sourceText.trim()}`;
             <strong style="font-size:13px;">${B.escapeHtml(ev.title)}</strong>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button type="button" class="btn-xs btn-soft" data-lb-ev-act="copy-ooc" data-ev-id="${ev.id}">OOC 복사</button>
-            <button type="button" class="btn-xs" data-lb-ev-act="copy" data-ev-id="${ev.id}">전체 복사</button>
+            <button type="button" class="btn-xs btn-soft" data-lb-ev-act="copy-ooc" data-ev-id="${ev.id}">📋 OOC 복사</button>
+            <button type="button" class="btn-xs" data-lb-ev-act="copy" data-ev-id="${ev.id}">📋 전체 복사</button>
             <button type="button" class="btn-xs" data-lb-ev-act="load" data-ev-id="${ev.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-lb-ev-act="delete" data-ev-id="${ev.id}">삭제</button>
           </div>
@@ -1535,7 +1536,7 @@ ${sourceText.trim()}`;
     const listEl = rootEl.querySelector('#lbSavedPromptsList');
     rootEl.querySelector('#lbSavedPromptsCount').textContent = `${lab.savedPrompts.length}개`;
     if (lab.savedPrompts.length === 0) {
-      listEl.innerHTML = '<div class="lb-empty">저장된 이미지 프롬프트가 없습니다. 추출 결과를 [💾 아카이브 저장]으로 모아두세요.</div>';
+      listEl.innerHTML = '<div class="lb-empty">저장된 이미지 프롬프트가 없습니다. 추출 결과를 [💾 보관함 저장]으로 모아두세요.</div>';
       return;
     }
     listEl.innerHTML = lab.savedPrompts.map((p) => `
@@ -1546,7 +1547,7 @@ ${sourceText.trim()}`;
             <strong style="font-size:13px;">${B.escapeHtml(p.title)}</strong>
           </div>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="btn-xs btn-soft" data-lb-pr-act="copy" data-pr-id="${p.id}">완성본 복사</button>
+            <button type="button" class="btn-xs btn-soft" data-lb-pr-act="copy" data-pr-id="${p.id}">📋 완성본 복사</button>
             <button type="button" class="btn-xs" data-lb-pr-act="load" data-pr-id="${p.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-lb-pr-act="delete" data-pr-id="${p.id}">삭제</button>
           </div>
@@ -2585,6 +2586,18 @@ ${sourceText.trim()}`;
       B.showToast(ok ? `로어북 카드 ${cards.length}개 전체 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
+    const buildLoreCompressPrompt = (cards) => {
+      const raw = cards.map((c) => `[${c.category}] ${c.title}${c.keywords ? ` (${c.keywords})` : ''}: ${c.content}`).join('\n');
+      return `당신은 롤플레이 로어북 정리 전문가입니다. 아래 조연·장소·떡밥 카드를 중복 없이 한눈에 들어오는 초압축 설정집으로 정리하세요. 마크다운 기호(*, **, #, -)와 줄 끝 마침표 없이 대괄호 분류와 짧은 한 줄 개조식으로만 출력하세요.\n\n${raw}`;
+    };
+
+    rootEl.querySelector('#lbCopyLoreManualBtn').addEventListener('click', async () => {
+      const cards = ensureWorkLorebook();
+      if (cards.length === 0) return B.showToast('압축할 로어북 카드가 없습니다.', 'error');
+      const ok = await B.copyToClipboard(buildLoreCompressPrompt(cards));
+      B.showToast(ok ? '로어북 수동 압축 프롬프트를 복사했습니다! 외부 웹 AI에 붙여넣어 정리해 보세요.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
     rootEl.querySelector('#lbSummarizeLoreBtn').addEventListener('click', async () => {
       const cards = ensureWorkLorebook();
       if (cards.length === 0) return B.showToast('압축할 로어북 카드가 없습니다.', 'error');
@@ -2593,12 +2606,11 @@ ${sourceText.trim()}`;
       btn.disabled = true;
       spinner.classList.remove('hidden');
       try {
-        const raw = cards.map((c) => `[${c.category}] ${c.title}${c.keywords ? ` (${c.keywords})` : ''}: ${c.content}`).join('\n');
-        const prompt = `당신은 롤플레이 로어북 정리 전문가입니다. 아래 조연·장소·떡밥 카드를 중복 없이 한눈에 들어오는 초압축 설정집으로 정리하세요. 마크다운 기호(*, **, #, -)와 줄 끝 마침표 없이 대괄호 분류와 짧은 한 줄 개조식으로만 출력하세요.\n\n${raw}`;
+        const prompt = buildLoreCompressPrompt(cards);
         const out = await B.callGeminiAPI(prompt, null, { rawOutput: true });
         rootEl.querySelector('#lbLoreAiOutput').value = B.cleanForbiddenSymbols(out);
         rootEl.querySelector('#lbLoreAiBox').classList.remove('hidden');
-        B.showToast('로어북 AI 압축 정리 완료!', 'success');
+        B.showToast('로어북 API 압축 정리 완료!', 'success');
       } catch (err) {
         B.showToast(`압축 실패: ${err.message}`, 'error');
       } finally {
