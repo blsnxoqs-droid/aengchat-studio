@@ -1869,7 +1869,7 @@
               <span class="step-tag">EPISODE</span>
               <div>
                 <h2 class="step-title">🎞️ 에피소드 보관함 · <span id="episodeWorkTitle"></span></h2>
-                <p class="step-desc">유저노트 1,000자 밖 과거 사건을 카드로 보관하고, 필요할 때 지문 호출이나 OOC 기억 주입으로 1초 만에 꺼내 쓰세요.</p>
+                <p class="step-desc">유저노트 1,000자 밖 과거 사건을 카드로 보관하고, 필요할 때 짧은 지문이나 상세 회상 지문으로 1초 만에 꺼내 쓰세요.</p>
               </div>
             </div>
             <div class="step-head-right">
@@ -1917,8 +1917,8 @@
             <div style="margin-bottom:8px;">
               <input id="epWhoKnowsInput" type="text" placeholder="아는 사람 (예: 유저, B / A는 모름)" />
             </div>
-            <textarea id="epSummaryInput" rows="3" placeholder="내용 (예: 8/14 밤 바다에서 B가 ○○하자고 제안, 유저가 수락함)" style="margin-bottom:8px;"></textarea>
-            <input id="epRecallInput" type="text" placeholder="불러오기 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)" />
+            <textarea id="epSummaryInput" rows="4" placeholder="상세 회상 지문 (채팅 지문에 바로 붙여 넣을 2~4문장 소설체 회상 · 모르는 인물이 있으면 비밀임을 마지막에 자연스럽게 녹여 작성)" style="margin-bottom:8px;"></textarea>
+            <input id="epRecallInput" type="text" placeholder="짧은 회상 지문 (예: 바다에서 B와 했던 약속이 문득 떠올랐다.)" />
             <div class="action-row" style="margin-top:8px;">
               <div style="flex:1;"></div>
               <button id="epSaveFormBtn" type="button" class="btn-primary btn-sm">💾 카드 저장</button>
@@ -1956,7 +1956,7 @@
               <input id="epBulkKwInput" type="text" placeholder="키워드 입력 (예: 바다)" />
               <button id="epBulkAddKwBtn" type="button" class="btn-xs btn-soft">+ 키워드 추가</button>
               <button id="epBulkRemoveKwBtn" type="button" class="btn-xs">- 키워드 제거</button>
-              <button id="epBulkCopyOocBtn" type="button" class="btn-xs btn-success">💉 선택 OOC 복사</button>
+              <button id="epBulkCopyOocBtn" type="button" class="btn-xs btn-success">📖 선택 상세 지문 복사</button>
               <button id="epBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
             </div>
           </div>
@@ -3931,8 +3931,8 @@
 제목: 사건을 대표하는 짧은 제목 (15자 이내)
 키워드: 검색용 인물명·장소·소재 쉼표 구분 (예: B, 바다, 약속)
 아는사람: 이 사건을 아는 인물과 모르는 인물 (예: 유저, B / A는 모름)
-내용: 날짜·장소·핵심 행동과 결과를 1~2줄로 명확히 요약
-불러오기: 챗 중 대사나 지문에 바로 섞어 쓸 자연스러운 1줄 리마인드 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)
+내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 시점·장소·인물의 핵심 행동과 반응·결과를 생생하게 담되, 내 캐릭터 주어('나는' 등)는 생략해 어떤 시점의 지문에도 자연스럽게 녹아들게 작성. 모르는 인물이 있다면 마지막 문장에 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (마크다운·별표·OOC 지시문 금지)
+불러오기: 챗 중 대사나 지문에 가볍게 섞어 쓸 주어 생략형 1줄 짧은 회상 지문 (예: 바다에서 B와 했던 약속이 문득 떠올랐다.)
 [/EP]`;
   }
 
@@ -3950,8 +3950,8 @@
 제목: 사건을 대표하는 짧은 제목 (15자 이내)
 키워드: 검색용 인물명·장소·소재 쉼표 구분 (예: B, 바다, 약속)
 아는사람: 이 사건을 아는 인물과 모르는 인물 (예: 유저, B / A는 모름)
-내용: 날짜·장소·핵심 행동과 결과를 1~2줄로 명확히 요약
-불러오기: 챗 중 대사나 지문에 바로 섞어 쓸 자연스러운 1줄 리마인드 지문 (예: *바다에서 B와 했던 약속이 문득 떠올랐다.*)
+내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 시점·장소·인물의 핵심 행동과 반응·결과를 생생하게 담되, 내 캐릭터 주어('나는' 등)는 생략해 어떤 시점의 지문에도 자연스럽게 녹아들게 작성. 모르는 인물이 있다면 마지막 문장에 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (마크다운·별표·OOC 지시문 금지)
+불러오기: 챗 중 대사나 지문에 가볍게 섞어 쓸 주어 생략형 1줄 짧은 회상 지문 (예: 바다에서 B와 했던 약속이 문득 떠올랐다.)
 [/EP]
 
 === [OOC 리포트] ===
@@ -3982,7 +3982,7 @@ ${(reportText || '').trim()}`;
     }
     if (!fields.title && !fields.summary) return null;
     if (!fields.title) fields.title = fields.summary.slice(0, 18);
-    if (!fields.recallLine) fields.recallLine = `*${fields.title}에 대한 기억이 문득 떠올랐다.*`;
+    if (!fields.recallLine) fields.recallLine = `${fields.title}에 대한 기억이 문득 떠올랐다.`;
     return fields;
   }
 
@@ -4055,7 +4055,7 @@ ${(reportText || '').trim()}`;
           keywords: item.keywords || '',
           whoKnows: item.whoKnows || '',
           summary: item.summary || '',
-          recallLine: item.recallLine || `*${item.title}이 문득 떠올랐다.*`,
+          recallLine: item.recallLine || `${item.title}에 대한 기억이 문득 떠올랐다.`,
           createdAt: Date.now()
         });
         added += 1;
@@ -4201,8 +4201,8 @@ ${(reportText || '').trim()}`;
           ${ep.recallLine ? `<div class="ep-card-recall">💬 ${escapeHtml(ep.recallLine)}</div>` : ''}
           ${(epSelectMode || epSortMode) ? '' : `
             <div class="action-row">
-              <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 지문 호출 복사</button>
-              <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-ooc" data-ep-id="${ep.id}">💉 OOC 기억 주입 복사</button>
+              <button type="button" class="btn-xs btn-soft grow" data-ep-act="copy-recall" data-ep-id="${ep.id}">💬 짧은 지문 복사</button>
+              <button type="button" class="btn-xs btn-success grow" data-ep-act="copy-detail" data-ep-id="${ep.id}">📖 상세 지문 복사</button>
             </div>
           `}
         </div>
@@ -6030,7 +6030,7 @@ ${bodyOnly}${pinnedContext}`;
       const keywords = document.getElementById('epKeywordsInput').value.trim();
       const whoKnows = document.getElementById('epWhoKnowsInput').value.trim();
       const summary = document.getElementById('epSummaryInput').value.trim();
-      const recallLine = document.getElementById('epRecallInput').value.trim() || (title ? `*${title}에 대한 기억이 문득 떠올랐다.*` : '');
+      const recallLine = document.getElementById('epRecallInput').value.trim() || (title ? `${title}에 대한 기억이 문득 떠올랐다.` : '');
       if (!title || !summary) return showToast('제목과 내용은 꼭 입력해 주세요.', 'error');
 
       const work = getActiveWork();
@@ -6235,14 +6235,13 @@ ${bodyOnly}${pinnedContext}`;
       if (selectedEpisodeIds.size === 0) return showToast('먼저 복사할 에피소드를 체크해 주세요.', 'error');
       const work = getActiveWork();
       const picked = (work.episodes || []).filter((ep) => selectedEpisodeIds.has(ep.id));
-      const lines = picked.map((ep) => {
-        const who = ep.whoKnows ? `(${ep.whoKnows})` : '';
-        const cleanSummary = String(ep.summary || '').trim().replace(/[.。]+$/g, '');
-        return `- ${ep.title}${who}: ${cleanSummary}`;
-      }).join('\n');
-      const ooc = `[OOC: 과거 기억 일괄 참고:\n${lines}\n위 기억들을 현재 장면에 자연스럽게 반영하되 모르는 인물은 모른 채로 두고, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.]`;
-      const ok = await copyToClipboard(ooc);
-      showToast(ok ? `💉 선택한 ${picked.length}개 에피소드의 통합 OOC 기억 주입문을 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      const paragraphs = picked
+        .map((ep) => String(ep.summary || '').trim())
+        .filter(Boolean)
+        .join('\n\n');
+      if (!paragraphs) return showToast('선택한 에피소드에 복사할 상세 회상 지문이 없습니다.', 'error');
+      const ok = await copyToClipboard(paragraphs);
+      showToast(ok ? `📖 선택한 ${picked.length}개 에피소드의 상세 회상 지문을 문단별로 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
     document.getElementById('epBulkDeleteBtn').addEventListener('click', async () => {
@@ -6285,15 +6284,14 @@ ${bodyOnly}${pinnedContext}`;
           renderEpisodeList();
         }
       } else if (act === 'copy-recall') {
-        const line = (ep.recallLine || `*${ep.title}이 문득 떠올랐다.*`).trim();
+        const line = (ep.recallLine || `${ep.title}에 대한 기억이 문득 떠올랐다.`).trim();
         const ok = await copyToClipboard(line);
-        showToast(ok ? '💬 지문 호출 문장을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-      } else if (act === 'copy-ooc') {
-        const who = ep.whoKnows ? `(${ep.whoKnows})` : '';
-        const cleanSummary = String(ep.summary || '').trim().replace(/[.。]+$/g, '');
-        const ooc = `[OOC: 과거 기억 참고${who} - ${ep.title}: ${cleanSummary}. 이 기억을 현재 장면에 자연스럽게 반영하되 모르는 인물은 모른 채로 두고, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.]`;
-        const ok = await copyToClipboard(ooc);
-        showToast(ok ? '💉 OOC 기억 주입문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+        showToast(ok ? '💬 짧은 회상 지문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      } else if (act === 'copy-detail' || act === 'copy-ooc') {
+        const detail = String(ep.summary || '').trim();
+        if (!detail) return showToast('복사할 상세 회상 지문이 비어 있습니다.', 'error');
+        const ok = await copyToClipboard(detail);
+        showToast(ok ? '📖 상세 회상 지문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'edit') {
         document.getElementById('epImportBox').classList.add('hidden');
         openEpisodeForm(ep);
