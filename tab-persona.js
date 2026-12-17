@@ -124,9 +124,14 @@
           siteList: pd.siteList,
           statusPresets: Array.isArray(pd.statusPresets) ? pd.statusPresets : [],
           cleanerRules: Array.isArray(pd.cleanerRules) ? pd.cleanerRules : [],
+          cleanerSymbols: Array.isArray(pd.cleanerSymbols) ? pd.cleanerSymbols : undefined,
           imgStyle: typeof pd.imgStyle === 'string' ? pd.imgStyle : undefined,
           imgSuffix: typeof pd.imgSuffix === 'string' ? pd.imgSuffix : undefined,
-          imgAutoTail: typeof pd.imgAutoTail === 'boolean' ? pd.imgAutoTail : undefined
+          imgAutoTail: typeof pd.imgAutoTail === 'boolean' ? pd.imgAutoTail : undefined,
+          pixaiStyle: typeof pd.pixaiStyle === 'string' ? pd.pixaiStyle : undefined,
+          pixaiNegative: typeof pd.pixaiNegative === 'string' ? pd.pixaiNegative : undefined,
+          naiStyle: typeof pd.naiStyle === 'string' ? pd.naiStyle : undefined,
+          naiUc: typeof pd.naiUc === 'string' ? pd.naiUc : undefined
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -246,9 +251,19 @@
               pd.cleanerRules = r.arr;
               summary.push(`클리너 규칙 ${r.added + r.updated}건`);
             }
+            if (Array.isArray(parsed.cleanerSymbols)) {
+              pd.cleanerSymbols = parsed.cleanerSymbols
+                .filter((s) => s && typeof s.symbol === 'string' && s.symbol.trim())
+                .map((s) => ({ symbol: s.symbol.trim(), enabled: Boolean(s.enabled) }));
+              summary.push(`클리너 기호 ${pd.cleanerSymbols.length}개`);
+            }
             if (typeof parsed.imgStyle === 'string') pd.imgStyle = parsed.imgStyle;
             if (typeof parsed.imgSuffix === 'string') pd.imgSuffix = parsed.imgSuffix;
             if (typeof parsed.imgAutoTail === 'boolean') pd.imgAutoTail = parsed.imgAutoTail;
+            if (typeof parsed.pixaiStyle === 'string') pd.pixaiStyle = parsed.pixaiStyle;
+            if (typeof parsed.pixaiNegative === 'string') pd.pixaiNegative = parsed.pixaiNegative;
+            if (typeof parsed.naiStyle === 'string') pd.naiStyle = parsed.naiStyle;
+            if (typeof parsed.naiUc === 'string') pd.naiUc = parsed.naiUc;
             B.saveState(false, 'immediate');
             window.dispatchEvent(new CustomEvent('studio-archive-updated'));
             if (typeof onDone === 'function') onDone();
@@ -1547,7 +1562,7 @@ ${masterText.trim()}`;
               </div>
             </div>
 
-            <textarea id="psOutputInput" rows="10" placeholder="변환된 페르소나가 여기에 표시됩니다. 직접 다듬은 뒤 아래 슬롯에 플랫폼별로 보관해 둘 수 있습니다."></textarea>
+            <textarea id="psOutputInput" rows="10" placeholder="API 변환 결과 또는 외부 웹 AI에서 받은 페르소나를 여기에 붙여넣으세요.&#10;글자 수·토큰 자동 계산, [🧹 기호 세탁], [💾 슬롯 저장]을 바로 활용할 수 있습니다."></textarea>
 
             <div class="action-row">
               <button id="psCopyOutputBtn" type="button" class="btn-success grow">📋 변환본 복사</button>

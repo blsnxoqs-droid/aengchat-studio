@@ -4,6 +4,21 @@
   const B = window.StudioBridge;
   if (!B) return;
 
+  const DEFAULT_CLEANER_SYMBOLS = [
+    { symbol: '*', enabled: true },
+    { symbol: '_', enabled: true },
+    { symbol: '-', enabled: false },
+    { symbol: '##', enabled: false },
+    { symbol: '#', enabled: false },
+    { symbol: '~', enabled: false },
+    { symbol: '>', enabled: false },
+    { symbol: '「」', enabled: false },
+    { symbol: '『』', enabled: false },
+    { symbol: '【】', enabled: false }
+  ];
+
+  const PAIRED_TOKENS = new Set(['「」', '『』', '【】', '()', '[]', '{}', '<>', '""', "''", '《》', '〈〉', '“”', '‘’']);
+
   let modalEl = null;
   let undoStack = [];
 
@@ -28,6 +43,69 @@
         gap: 6px;
         flex-wrap: wrap;
         align-items: center;
+      }
+      .cl-sym-box {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface-sub);
+      }
+      .cl-sym-chip-row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 7px;
+      }
+      .cl-sym-chip {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        overflow: hidden;
+        transition: border-color 0.12s, background 0.12s;
+      }
+      .cl-sym-chip.active {
+        background: var(--primary);
+        border-color: var(--primary);
+      }
+      .cl-sym-chip-btn {
+        border: none;
+        background: transparent;
+        padding: 3px 6px 3px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        color: var(--text-sub);
+        border-radius: 0;
+      }
+      .cl-sym-chip-btn:hover { background: var(--surface-hover); }
+      .cl-sym-chip.active .cl-sym-chip-btn { color: var(--primary-contrast, #fff); }
+      .cl-sym-chip.active .cl-sym-chip-btn:hover { background: transparent; opacity: 0.92; }
+      .cl-sym-chip-del {
+        border: none;
+        background: transparent;
+        padding: 3px 7px 3px 3px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+        border-radius: 0;
+      }
+      .cl-sym-chip-del:hover { color: var(--danger); background: transparent; }
+      .cl-sym-chip.active .cl-sym-chip-del { color: var(--primary-contrast, #fff); opacity: 0.85; }
+      .cl-sym-chip.active .cl-sym-chip-del:hover { opacity: 1; color: #fecaca; }
+      .cl-sym-add {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .cl-sym-add input {
+        width: 108px;
+        padding: 4px 9px;
+        font-size: 12px;
+        border-radius: 999px;
       }
       .cl-replace-bar {
         display: grid;
@@ -84,6 +162,48 @@
     return st.pluginData.cleanerRules;
   }
 
+  function ensureCustomSymbols() {
+    const st = B.getState();
+    if (!st.pluginData || typeof st.pluginData !== 'object') st.pluginData = {};
+    if (!Array.isArray(st.pluginData.cleanerSymbols)) {
+      st.pluginData.cleanerSymbols = DEFAULT_CLEANER_SYMBOLS.map((x) => ({ ...x }));
+    }
+    return st.pluginData.cleanerSymbols;
+  }
+
+  function escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function stripSelectedSymbols(text, activeSymbols) {
+    let out = String(text || '').replace(/\r\n/g, '\n');
+    const ordered = [...activeSymbols].sort((a, b) => b.length - a.length);
+    for (const sym of ordered) {
+      if (!sym) continue;
+      if (sym.length === 2 && PAIRED_TOKENS.has(sym)) {
+        const openCh = sym[0];
+        const closeCh = sym[1];
+        out = out.split(openCh).join('');
+        if (closeCh !== openCh) out = out.split(closeCh).join('');
+        continue;
+      }
+      if (/^#+$/.test(sym)) {
+        const reLine = new RegExp(`^[ \\t]*${escapeRegExp(sym)}[ \\t]*`, 'gm');
+        out = out.replace(reLine, '');
+        out = out.split(sym).join('');
+        continue;
+      }
+      if (sym === '-' || sym === '>') {
+        const reLine = new RegExp(`^[ \\t]*${escapeRegExp(sym)}[ \\t]+`, 'gm');
+        out = out.replace(reLine, '');
+        out = out.split(sym).join('');
+        continue;
+      }
+      out = out.split(sym).join('');
+    }
+    return out;
+  }
+
   function estimateTokens(text) {
     if (!text) return 0;
     const ko = (text.match(/[가-힣]/g) || []).length;
@@ -128,6 +248,28 @@
       symEl.className = 'badge warn';
       symEl.textContent = `⚠️ ${forbidden.join(', ')}`;
     }
+  }
+
+  function renderSymbolChips() {
+    if (!modalEl) return;
+    const syms = ensureCustomSymbols();
+    const row = modalEl.querySelector('#clSymChipRow');
+    if (!row) return;
+    const activeCount = syms.filter((s) => s.enabled).length;
+    const runBtn = modalEl.querySelector('#clStripCustomSymBtn');
+    if (runBtn) {
+      runBtn.textContent = activeCount > 0 ? `✨ 선택 기호 제거 (${activeCount})` : '✨ 선택 기호 제거';
+    }
+    if (syms.length === 0) {
+      row.innerHTML = '<span style="font-size:12px;color:var(--text-muted);">등록된 기호 칩이 없습니다. 오른쪽 입력칸에서 기호를 추가하거나 기본 기호를 복원하세요.</span>';
+      return;
+    }
+    row.innerHTML = syms.map((item, idx) => `
+      <div class="cl-sym-chip ${item.enabled ? 'active' : ''}">
+        <button type="button" class="cl-sym-chip-btn" data-cl-sym-toggle="${idx}" title="클릭해 제거 대상 선택/해제">${B.escapeHtml(item.symbol)}</button>
+        <button type="button" class="cl-sym-chip-del" data-cl-sym-del="${idx}" title="'${B.escapeHtml(item.symbol)}' 기호 칩 삭제">×</button>
+      </div>
+    `).join('');
   }
 
   function renderRules() {
@@ -211,9 +353,27 @@
           <div class="cl-btn-row" style="margin-top:10px;">
             <button id="clCleanForbiddenBtn" type="button" class="btn-sm btn-primary">🧹 금지 기호 일괄 세탁</button>
             <button id="clStripOocBtn" type="button" class="btn-sm">💬 OOC 지시문 제거</button>
-            <button id="clStripNarrationBtn" type="button" class="btn-sm">✨ 지문 별표(*, _) 제거</button>
             <button id="clTrimSpacesBtn" type="button" class="btn-sm">📏 빈 줄·여백 정리</button>
             <button id="clTrimPeriodBtn" type="button" class="btn-sm">🔹 줄 끝 마침표 제거</button>
+          </div>
+
+          <!-- Custom Symbol Picker & Remover -->
+          <div class="cl-sym-box">
+            <div class="field-header" style="margin-bottom:0;">
+              <span class="field-label" style="font-size:12.5px;">✨ 커스텀 기호 선택 제거 <span style="font-weight:500;color:var(--text-muted);font-size:11.5px;">(클릭해 켜고 끄기 · 클라우드 동기화)</span></span>
+              <div class="cl-btn-row">
+                <button id="clResetSymBtn" type="button" class="btn-xs" title="기본 기호 칩(*, _, -, ##, #, ~, >, 「」, 『』, 【】) 복원">↩️ 기본 기호</button>
+                <button id="clClearSymSelBtn" type="button" class="btn-xs">선택 해제</button>
+                <button id="clStripCustomSymBtn" type="button" class="btn-xs btn-soft">✨ 선택 기호 제거</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px;">
+              <div id="clSymChipRow" class="cl-sym-chip-row" style="margin-top:0;flex:1;"></div>
+              <div class="cl-sym-add">
+                <input id="clNewSymInput" type="text" placeholder="기호 추가" maxlength="10" />
+                <button id="clAddSymBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
+              </div>
+            </div>
           </div>
 
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 12px;" />
@@ -308,7 +468,7 @@
       B.showToast(ok ? '정리된 텍스트를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
-    // Cleaning buttons
+    // One-click cleaning buttons
     modalEl.querySelector('#clCleanForbiddenBtn').addEventListener('click', () => {
       applyTransform((t) => B.cleanForbiddenSymbols(t), '금지 기호와 마침표를 일괄 세탁했습니다!');
     });
@@ -319,14 +479,6 @@
         .replace(/\(\s*OOC\s*:[\s\S]*?\)/gi, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim(), 'OOC 지시문 블록을 제거했습니다!');
-    });
-
-    modalEl.querySelector('#clStripNarrationBtn').addEventListener('click', () => {
-      applyTransform((t) => t
-        .replace(/\*\*([\s\S]*?)\*\*/g, '$1')
-        .replace(/\*([^\n*]+)\*/g, '$1')
-        .replace(/__([\s\S]*?)__/g, '$1')
-        .replace(/_([^\n_]+)_/g, '$1'), '지문 기호(*, _)를 벗겨냈습니다!');
     });
 
     modalEl.querySelector('#clTrimSpacesBtn').addEventListener('click', () => {
@@ -344,6 +496,85 @@
         .split('\n')
         .map((line) => line.replace(/[ \t]+$/g, '').replace(/([^.\d])\.$/, '$1'))
         .join('\n'), '각 줄 끝 마침표를 제거했습니다!');
+    });
+
+    // Custom symbol chips events
+    modalEl.querySelector('#clSymChipRow').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-cl-sym-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const idx = parseInt(delBtn.dataset.clSymDel, 10);
+        const syms = ensureCustomSymbols();
+        if (idx >= 0 && idx < syms.length) {
+          const removed = syms.splice(idx, 1)[0];
+          B.saveState(false, 'immediate');
+          renderSymbolChips();
+          B.showToast(`'${removed.symbol}' 기호 칩을 삭제했습니다.`);
+        }
+        return;
+      }
+      const togBtn = e.target.closest('[data-cl-sym-toggle]');
+      if (togBtn) {
+        const idx = parseInt(togBtn.dataset.clSymToggle, 10);
+        const syms = ensureCustomSymbols();
+        if (idx >= 0 && idx < syms.length) {
+          syms[idx].enabled = !syms[idx].enabled;
+          B.saveState(false, 'immediate');
+          renderSymbolChips();
+        }
+      }
+    });
+
+    const addCustomSym = () => {
+      const inp = modalEl.querySelector('#clNewSymInput');
+      const val = inp.value.trim();
+      if (!val) return B.showToast('추가할 기호를 입력해 주세요. (예: ★, (), •)', 'error');
+      const syms = ensureCustomSymbols();
+      const existing = syms.find((s) => s.symbol === val);
+      if (existing) {
+        existing.enabled = true;
+        inp.value = '';
+        B.saveState(false, 'immediate');
+        renderSymbolChips();
+        return B.showToast(`'${val}' 기호가 이미 있어 선택 상태로 켰습니다.`);
+      }
+      syms.push({ symbol: val, enabled: true });
+      inp.value = '';
+      B.saveState(false, 'immediate');
+      renderSymbolChips();
+      B.showToast(`'${val}' 기호 칩을 추가했습니다!`, 'success');
+    };
+
+    modalEl.querySelector('#clAddSymBtn').addEventListener('click', addCustomSym);
+    modalEl.querySelector('#clNewSymInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) addCustomSym();
+    });
+
+    modalEl.querySelector('#clClearSymSelBtn').addEventListener('click', () => {
+      ensureCustomSymbols().forEach((s) => { s.enabled = false; });
+      B.saveState(false, 'immediate');
+      renderSymbolChips();
+    });
+
+    modalEl.querySelector('#clResetSymBtn').addEventListener('click', () => {
+      const syms = ensureCustomSymbols();
+      DEFAULT_CLEANER_SYMBOLS.forEach((def) => {
+        if (!syms.some((s) => s.symbol === def.symbol)) {
+          syms.push({ ...def });
+        }
+      });
+      B.saveState(false, 'immediate');
+      renderSymbolChips();
+      B.showToast('기본 기호 칩을 복원했습니다.');
+    });
+
+    modalEl.querySelector('#clStripCustomSymBtn').addEventListener('click', () => {
+      const active = ensureCustomSymbols().filter((s) => s.enabled).map((s) => s.symbol);
+      if (active.length === 0) return B.showToast('먼저 제거할 기호 칩을 하나 이상 클릭해 선택해 주세요.', 'error');
+      applyTransform(
+        (t) => stripSelectedSymbols(t, active),
+        `선택한 기호(${active.join(' ')})를 깔끔하게 제거했습니다!`
+      );
     });
 
     // Single Find & Replace
@@ -420,11 +651,15 @@
   }
 
   window.addEventListener('studio-archive-updated', () => {
-    if (modalEl) renderRules();
+    if (modalEl) {
+      renderSymbolChips();
+      renderRules();
+    }
   });
 
   function openCleanerModal() {
     createModal();
+    renderSymbolChips();
     renderRules();
     updateStats();
     modalEl.classList.remove('hidden');

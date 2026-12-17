@@ -461,6 +461,42 @@
     return moods[0] || '전체 랜덤';
   }
 
+  const DEFAULT_PIXAI_NEG = 'lowres, bad anatomy, bad hands, text, error, missing fingers, extra digit, fewer digits, cropped, worst quality, low quality, jpeg artifacts, signature, watermark, blurry';
+  const DEFAULT_NAI_STYLE = 'best quality, amazing quality, very aesthetic, absurdres';
+  const DEFAULT_NAI_UC = 'nsfw, lowres, {bad}, error, fewer, extra, missing, worst quality, jpeg artifacts, bad quality, watermark, unfinished, displeasing, chromatic aberration, signature, extra digits, artistic error, username, scan, [abstract]';
+
+  function normalizeImgEngine(val) {
+    if (val === 'tags') return 'pixai';
+    if (['niji', 'pixai', 'pixai-nat', 'nai', 'natural'].includes(val)) return val;
+    return 'niji';
+  }
+
+  function getImgEngineLabel(engine) {
+    const map = {
+      niji: 'Niji/MJ',
+      pixai: 'PixAI 태그',
+      'pixai-nat': 'PixAI 자연어',
+      nai: 'NovelAI',
+      natural: '범용 자연어'
+    };
+    return map[normalizeImgEngine(engine)] || 'Niji/MJ';
+  }
+
+  function isNegCapableEngine(engine) {
+    const e = normalizeImgEngine(engine);
+    return e === 'pixai' || e === 'pixai-nat' || e === 'nai';
+  }
+
+  function cleanMarkdownNoiseOnly(raw) {
+    if (!raw) return '';
+    let out = String(raw).replace(/\r\n/g, '\n');
+    out = out.replace(/\x60{3}[a-zA-Z0-9_-]*\n?/g, '');
+    out = out.replace(/\x60/g, '');
+    out = out.replace(/\*\*/g, '').replace(/__/g, '');
+    out = out.replace(/^\s*#{1,6}\s+/gm, '');
+    return out.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
   function ensureWorkLabData(work = B.getActiveWork()) {
     if (!work.pluginData || typeof work.pluginData !== 'object') work.pluginData = {};
     if (!work.pluginData.lab || typeof work.pluginData.lab !== 'object') {
@@ -475,7 +511,9 @@
         imgRatio: '--ar 2:3',
         imgLighting: '자동 추출',
         imgShot: '자동 추출',
+        imgNaiV4Split: false,
         imgPromptOut: '',
+        imgNegOut: '',
         imgKoSummary: '',
         savedPrompts: [],
         timelineOut: '',
@@ -483,12 +521,17 @@
         tlUseEpisodes: true,
         tlUseNote: true,
         tlUseHistory: true,
-        tlAppendMode: false
+        tlAppendMode: false,
+        loreCompressed: ''
       };
     }
     const lab = work.pluginData.lab;
     lab.mood = normalizeMood(lab.mood);
+    lab.imgEngine = normalizeImgEngine(lab.imgEngine);
     if (typeof lab.charAppearance !== 'string') lab.charAppearance = '';
+    if (typeof lab.imgNegOut !== 'string') lab.imgNegOut = '';
+    if (typeof lab.imgNaiV4Split !== 'boolean') lab.imgNaiV4Split = false;
+    if (typeof lab.loreCompressed !== 'string') lab.loreCompressed = '';
     if (!Array.isArray(lab.savedEvents)) lab.savedEvents = [];
     if (!Array.isArray(lab.savedPrompts)) lab.savedPrompts = [];
     if (typeof lab.tlUseEpisodes !== 'boolean') lab.tlUseEpisodes = true;
@@ -504,21 +547,64 @@
     if (typeof st.pluginData.imgStyle !== 'string') st.pluginData.imgStyle = '';
     if (typeof st.pluginData.imgSuffix !== 'string') st.pluginData.imgSuffix = '--niji 8';
     if (typeof st.pluginData.imgAutoTail !== 'boolean') st.pluginData.imgAutoTail = true;
+    if (typeof st.pluginData.pixaiStyle !== 'string') st.pluginData.pixaiStyle = '';
+    if (typeof st.pluginData.pixaiNegative !== 'string') st.pluginData.pixaiNegative = DEFAULT_PIXAI_NEG;
+    if (typeof st.pluginData.naiStyle !== 'string') st.pluginData.naiStyle = DEFAULT_NAI_STYLE;
+    if (typeof st.pluginData.naiUc !== 'string') st.pluginData.naiUc = DEFAULT_NAI_UC;
     return st.pluginData;
   }
 
-  /* 순수 장면 묘사 + 공용 화풍 키워드 + 비율 + 꼬리 파라미터 중복 없이 자동 결합 */
-  function assembleFinalImagePrompt(purePrompt, { engine, style, ratio, suffix, autoTail }) {
+  function mergeCommaTagsUnique(primaryStr, extraStr, prependExtra = false) {
+    const a = String(primaryStr || '').trim().replace(/^,+|,+$/g, '').trim();
+    const b = String(extraStr || '').trim().replace(/^,+|,+$/g, '').trim();
+    if (!a) return b;
+    if (!b) return a;
+    if (a.toLowerCase().includes(b.toLowerCase())) return a;
+    const seen = new Set();
+    const list = [];
+    const order = prependExtra ? [b, a] : [a, b];
+    order.forEach((chunk) => {
+      chunk.split(',').forEach((part) => {
+        const t = part.trim();
+        if (!t) return;
+        const key = t.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        list.push(t);
+      });
+    });
+    return list.join(', ');
+  }
+
+  function extractNaiV4Blocks(text) {
+    const src = String(text || '').trim();
+    if (!src) return [];
+    const blocks = [];
+    const headerRegex = /^(?:\[?(BASE|CHAR\s*\d+|CHARACTER\s*\d+)\]?)\s*:\s*/gim;
+    const matches = [...src.matchAll(headerRegex)];
+    if (matches.length === 0) return [];
+    for (let i = 0; i < matches.length; i++) {
+      const m = matches[i];
+      const rawName = m[1].toUpperCase().replace(/\s+/g, ' ').replace('CHARACTER', 'CHAR');
+      const start = m.index + m[0].length;
+      const end = i + 1 < matches.length ? matches[i + 1].index : src.length;
+      const body = src.slice(start, end).replace(/\s*\n+\s*/g, ' ').trim();
+      if (body) blocks.push({ label: rawName, text: body });
+    }
+    return blocks;
+  }
+
+  /* 엔진별 공용 화풍/품질 + 비율 + 꼬리표 중복 없이 자동 결합 */
+  function assembleFinalImagePrompt(purePrompt, opts) {
+    const engine = normalizeImgEngine(opts.engine);
     let base = String(purePrompt || '').trim();
     if (!base) return '';
-    if (!autoTail) return base;
-
-    const cleanStyle = String(style || '').trim().replace(/^,+|,+$/g, '').trim();
-    const cleanRatio = ratio && ratio !== 'none' ? String(ratio).trim() : '';
-    const cleanSuffix = String(suffix || '').trim();
+    if (!opts.autoTail) return base;
 
     if (engine === 'niji') {
-      // AI가 혹시 끝에 이미 붙여놓은 파라미터가 있다면 중복 방지용으로 제거 후 재결합
+      const cleanStyle = String(opts.style || '').trim().replace(/^,+|,+$/g, '').trim();
+      const cleanRatio = opts.ratio && opts.ratio !== 'none' ? String(opts.ratio).trim() : '';
+      const cleanSuffix = String(opts.suffix || '').trim();
       base = base.replace(/\s+--(?:ar|niji|v|p|sref|s|stylize|q|chaos|iw|no)\b[\s\S]*$/i, '').trim();
       base = base.replace(/,+$/g, '').trim();
       if (cleanStyle && !base.toLowerCase().includes(cleanStyle.toLowerCase())) {
@@ -528,25 +614,44 @@
       return tailParams ? `${base} ${tailParams}` : base;
     }
 
-    if (engine === 'tags') {
-      if (!cleanStyle) return base;
-      if (/POSITIVE\s*:/i.test(base)) {
-        return base.replace(/(POSITIVE\s*:[^\n]*)/i, (match) => {
-          if (match.toLowerCase().includes(cleanStyle.toLowerCase())) return match;
-          return `${match.replace(/,+\s*$/, '')}, ${cleanStyle}`;
-        });
+    if (engine === 'pixai' || engine === 'pixai-nat') {
+      const pStyle = String(opts.pixaiStyle || '').trim();
+      if (!pStyle) return base;
+      if (engine === 'pixai-nat') {
+        return base.toLowerCase().includes(pStyle.toLowerCase()) ? base : `${base.replace(/,+$/g, '').trim()}, ${pStyle}`;
       }
-      if (!base.toLowerCase().includes(cleanStyle.toLowerCase())) {
-        return `${base.replace(/,+\s*$/, '')}, ${cleanStyle}`;
+      return mergeCommaTagsUnique(base, pStyle, true);
+    }
+
+    if (engine === 'nai') {
+      const nStyle = String(opts.naiStyle || '').trim();
+      if (!nStyle) return base;
+      const v4 = extractNaiV4Blocks(base);
+      if (v4.length > 0) {
+        return v4.map((blk) => {
+          const content = blk.label === 'BASE' ? mergeCommaTagsUnique(blk.text, nStyle, false) : blk.text;
+          return `[${blk.label}]: ${content}`;
+        }).join('\n');
       }
-      return base;
+      return mergeCommaTagsUnique(base, nStyle, false);
     }
 
     // natural
+    const cleanStyle = String(opts.style || '').trim().replace(/^,+|,+$/g, '').trim();
     if (cleanStyle && !base.toLowerCase().includes(cleanStyle.toLowerCase())) {
-      return `${base.replace(/,+\s*$/, '')}, ${cleanStyle}`;
+      return `${base.replace(/,+$/g, '').trim()}, ${cleanStyle}`;
     }
     return base;
+  }
+
+  function assembleNegativePrompt(sceneNeg, opts) {
+    const engine = normalizeImgEngine(opts.engine);
+    const localNeg = String(sceneNeg || '').trim();
+    if (!opts.autoTail) return localNeg;
+    const globalNeg = engine === 'nai' ? String(opts.naiUc || '').trim() : String(opts.pixaiNegative || '').trim();
+    if (!localNeg) return globalNeg;
+    if (!globalNeg) return localNeg;
+    return mergeCommaTagsUnique(globalNeg, localNeg, false);
   }
 
   /* ---------- Prompt Builders ---------- */
@@ -578,7 +683,8 @@ OOC: [OOC: ... ${OOC_FOOTER}]
 OOC: [OOC: ... ${OOC_FOOTER}]${noteBlock}`;
   }
 
-  function buildImagePromptRequest({ sceneText, charAppearance, engine, lighting, shot, useNote, currentNote }) {
+  function buildImagePromptRequest({ sceneText, charAppearance, engine, lighting, shot, naiV4Split, useNote, currentNote }) {
+    const eng = normalizeImgEngine(engine);
     const appBlock = charAppearance.trim()
       ? `\n\n=== [작품 캐릭터 고정 외형 (최우선 반영 · 이름 대신 이 외형 특징으로 정확히 치환)] ===\n${charAppearance.trim()}`
       : '';
@@ -587,15 +693,64 @@ OOC: [OOC: ... ${OOC_FOOTER}]${noteBlock}`;
       : '';
 
     let formatRule = '';
-    if (engine === 'niji') {
+    let outputSchema = `===PROMPT===
+(여기에 순수 영문 프롬프트만 작성 — 공용 화풍·꼬리 파라미터 제외)
+===SUMMARY===
+(각 인물을 어떤 외형·의상·표정으로 치환했는지 + 배경·조명 포인트를 한국어 3~4줄로 간략 요약)`;
+
+    if (eng === 'niji') {
       formatRule = `엔진: Niji Journey / Midjourney용 영문 순수 장면 프롬프트.
 1) 인원수·피사체 외형·의상·표정·포즈 → 주변 인물 외형·배치 → 배경·소품 → 조명·색감 → 구도·분위기 순으로, 자연스러운 영어 구문과 쉼표로 이어진 **단일 문단(한 덩어리)**으로 작성하세요.
 2) "(Subject: ...)", "Setting:", "Lighting:", "Style:", "Camera:" 같은 섹션 라벨, 괄호(), 줄바꿈 목록, 마크다운 기호를 절대 넣지 마세요.
 3) 중요: "--ar", "--niji", "--p", "--sref" 같은 꼬리 파라미터는 프로그램이 복사 시 자동으로 붙이므로 프롬프트 끝에 절대 적지 마세요.`;
-    } else if (engine === 'tags') {
-      formatRule = `엔진: Danbooru/Booru 태그형 (PixAI, NovelAI, Stable Diffusion 계열).
-1) POSITIVE: 영문 소문자 쉼표 태그로 구성 (인원수 예: 1boy, 1girl / 외형 / 의상 / 표정 / 포즈 / 배경 / 조명 순). 괄호()나 섹션 라벨을 쓰지 마세요.
-2) NEGATIVE: 기본 품질 보정용 영문 네거티브 태그 1줄을 함께 제시하세요.`;
+    } else if (eng === 'pixai') {
+      formatRule = `엔진: PixAI 일반 애니/SD 모델용 Danbooru 쉼표 태그형.
+1) ===PROMPT=== 영역: 영문 소문자 쉼표 태그 1줄로 작성 (인원수 예: 1boy, 1girl → 인물 외형·의상·표정·포즈 → 배경·소품 → 조명·구도 순). "masterpiece, best quality" 같은 공용 품질 태그는 프로그램이 자동 결합하므로 생략하고 장면 묘사 태그만 적으세요. 강조가 꼭 필요할 때만 PixAI 문법 (keyword:1.2)를 제한적으로 사용하세요.
+2) ===NEGATIVE=== 영역: 이 장면에서 특히 피해야 할 요소만 영문 소문자 쉼표 태그로 1줄 작성 (기본 저화질·손가락 오류 태그는 프로그램이 자동 결합하므로 장면 특화 제외 요소만 적거나 없으면 빈칸/없음).`;
+      outputSchema = `===PROMPT===
+(PixAI 긍정 영문 쉼표 태그 1줄 — 공용 품질 태그 제외)
+===NEGATIVE===
+(이 장면에 추가로 제외할 영문 태그 1줄 — 없으면 '없음')
+===SUMMARY===
+(각 인물을 어떤 외형·의상·표정으로 치환했는지 + 배경·조명 포인트를 한국어 3~4줄로 간략 요약)`;
+    } else if (eng === 'pixai-nat') {
+      formatRule = `엔진: PixAI 최신 자연어 모델(Tsubaki 등)용 영문 자연어 프롬프트.
+1) ===PROMPT=== 영역: 인물 외형·의상·표정·포즈·상호작용·배경·조명·카메라 구도를 자연스럽고 생생한 영문 서술 문단(2~4문장)으로 작성하세요. 섹션 라벨("(Subject:...)")이나 마크다운 기호를 쓰지 마세요.
+2) ===NEGATIVE=== 영역: 이 장면에서 피해야 할 시각적 요소가 있다면 영문 쉼표 태그로 1줄 작성 (없으면 '없음').`;
+      outputSchema = `===PROMPT===
+(PixAI 자연어 모델용 영문 장면 서술 단일 문단)
+===NEGATIVE===
+(이 장면에 추가로 제외할 영문 태그 1줄 — 없으면 '없음')
+===SUMMARY===
+(각 인물을 어떤 외형·의상·표정으로 치환했는지 + 배경·조명 포인트를 한국어 3~4줄로 간략 요약)`;
+    } else if (eng === 'nai') {
+      if (naiV4Split) {
+        formatRule = `엔진: NovelAI (NAI V4) 캐릭터별 분리 프롬프트 (투샷·다인 색 번짐 방지).
+1) ===PROMPT=== 영역을 반드시 아래 [BASE] / [CHAR 1] / [CHAR 2](인원 수만큼) 줄로 나누어 영문 쉼표 태그+짧은 자연어 구문으로 작성하세요.
+   [BASE]: 전체 인원수(예: 1boy, 1girl), 구도·샷, 배경·장소, 소품, 조명·색감·분위기 (개별 인물 외형 제외)
+   [CHAR 1]: 첫 번째 인물의 성별(boy/girl), 머리·눈·인상, 의상, 표정, 포즈·시선 (타 인물과 색·의상 섞이지 않게 독립 서술)
+   [CHAR 2]: 두 번째 인물의 성별, 머리·눈·인상, 의상, 표정, 포즈·시선 (인물이 1명이면 [CHAR 1]만 작성)
+   중요: "best quality, amazing quality" 같은 공용 품질 태그와 기본 UC는 프로그램이 자동 결합하므로 생략하세요. 강조 시 NAI 문법 {keyword} 또는 1.2::keyword::만 사용하세요.
+2) ===NEGATIVE=== 영역: 이 장면에서 추가로 제외할 UC 태그가 있으면 1줄 작성 (없으면 '없음').`;
+        outputSchema = `===PROMPT===
+[BASE]: (전체 인원수, 구도, 배경, 조명, 분위기)
+[CHAR 1]: (인물 1 성별, 외형, 의상, 표정, 포즈)
+[CHAR 2]: (인물 2 성별, 외형, 의상, 표정, 포즈 — 1인이면 생략)
+===NEGATIVE===
+(이 장면에 추가로 제외할 NAI UC 태그 1줄 — 없으면 '없음')
+===SUMMARY===
+(CHAR 1/2가 각각 누구이며 어떤 외형·의상·표정으로 치환했는지 + 배경·조명 포인트를 한국어 3~4줄로 간략 요약)`;
+      } else {
+        formatRule = `엔진: NovelAI (NAI) 영문 태그+짧은 구문 프롬프트.
+1) ===PROMPT=== 영역: 영문 소문자 쉼표 태그와 짧은 영어 구문으로 작성 (인원수 예: 1boy, 1girl → 외형·의상·표정·포즈 → 배경·조명·구도 순). "best quality, amazing quality" 같은 공용 품질 태그는 프로그램이 자동 결합하므로 생략하고, 강조가 꼭 필요할 때만 NAI 문법 {keyword}를 제한적으로 사용하세요.
+2) ===NEGATIVE=== 영역: 이 장면에서 추가로 제외할 UC 태그가 있으면 1줄 작성 (없으면 '없음').`;
+        outputSchema = `===PROMPT===
+(NovelAI 긍정 영문 프롬프트 1줄 — 공용 품질 태그 제외)
+===NEGATIVE===
+(이 장면에 추가로 제외할 NAI UC 태그 1줄 — 없으면 '없음')
+===SUMMARY===
+(각 인물을 어떤 외형·의상·표정으로 치환했는지 + 배경·조명 포인트를 한국어 3~4줄로 간략 요약)`;
+      }
     } else {
       formatRule = `엔진: 범용 자연어 이미지 생성 모델 (Flux, Imagen, Whisk 등).
 "(Subject: ...)", "Setting:" 같은 라벨이나 괄호 없이, 시각적 디테일이 풍부한 2~4문장의 자연스러운 영문 장면 묘사 단일 문단으로 작성하세요.`;
@@ -606,7 +761,7 @@ OOC: [OOC: ... ${OOC_FOOTER}]${noteBlock}`;
 
 [필수 공통 규칙]
 1. 캐릭터 고유 이름 절대 금지: 이미지 AI는 캐릭터 이름(예: Seo Yi-hyun, Yu Geon 등)을 인식하지 못합니다. 영문 프롬프트에는 인물의 고유 이름을 절대 쓰지 말고, 반드시 [작품 캐릭터 고정 외형]을 최우선으로 참고해 성별·나이대·머리색과 헤어스타일·눈색·인상·체격·의상·표정·포즈 같은 **순수 시각 묘사**로 치환하세요.
-2. 괄호·라벨 금지: "(Subject: ...)", "Setting:", "Lighting:", "Style:", 마크다운(*, #, -) 등 구조 꼬리표 없이 순수 이미지 묘사만 출력하세요.
+2. 불필요한 꼬리표 금지: "(Subject: ...)", "Setting:", "Lighting:", "Style:", 마크다운(*, #, -) 등 구조 꼬리표 없이 지정된 출력 형식만 깔끔하게 작성하세요.
 3. 시각화 원칙: 추상적인 심리·서사 단어 대신 카메라에 찍히는 표정, 시선, 손짓, 빛, 공간감으로 번역하고, 특정 실존 작가명이나 저작권 작품명은 절대 넣지 마세요.
 
 [엔진별 출력 조건]
@@ -614,11 +769,8 @@ ${formatRule}
 조명/분위기 지정: ${lighting}
 구도/샷 지정: ${shot}
 
-[출력 형식 - 반드시 아래 두 구분선 그대로 출력]
-===PROMPT===
-(여기에 순수 영문 프롬프트만 작성 — 꼬리 파라미터 제외)
-===SUMMARY===
-(각 인물을 어떤 외형·의상·표정으로 치환했는지 + 배경·조명 포인트를 한국어 3~4줄로 간략 요약)
+[출력 형식 - 반드시 아래 구분선 그대로 출력]
+${outputSchema}
 
 === [명장면 텍스트] ===
 ${sceneText.trim()}${appBlock}${noteBlock}`;
@@ -729,7 +881,7 @@ ${existing}
         : '';
 
       return `당신은 장편 AI 롤플레이의 캐릭터 심리·관계 역학 분석가입니다.
-아래 제공된 자료(과거 히스토리 스냅샷, 에피소드 보관함의 사건과 아는 사람, 현재 유저노트)를 교차 대조해 단순 현재 상태 나열이 아니라 **관계와 감정선이 어떤 사건을 계기로 어떻게 변해왔는지**를 입체적으로 정리하세요. 없는 설정을 창작하지 말고 마크다운(*, **, #, -)과 줄 끝 마침표 없이 대괄호 제목과 깔끔한 개조식으로만 출력하세요.
+아래 제공된 자료(과거 히스토리 스냅샷, 에피소드 보관함의 사건과 아는 사람, 현재 유저노트)를 교차 대조해 단순 현재 상태 나열이 아니라 **관계와 감정선이 어떤 사건을 계기로 어떻게 변해왔는지**를 입체적으로 정리하세요. 없는 설정을 창작하지 말고 코드블록·굵게 강조(**, __)·제목 기호(#) 없이 대괄호 제목과 읽기 편한 줄바꿈으로 정리하세요. 문장 끝 마침표(.), 하이픈(-), 물결(~), 따옴표(") 등 자연스러운 문장 부호는 그대로 사용해도 됩니다.
 
 [출력 구성]
 [인물별 감정선 변화 궤적]
@@ -756,7 +908,7 @@ ${existing}
       : '';
 
     return `당신은 장편 AI 롤플레이의 사건 연대기를 정리하는 서사 아키비스트입니다.
-아래 제공된 자료에서 **[에피소드 보관함]의 구체적 사건·장면·아는 사람을 중심 뼈대**로 삼고, [STEP 2 유저노트]의 흐름·최근 사건·현재 상황·장치(와 과거 히스토리)로 빈 구간을 보완해 **시간순 전체 연표**로 재구성하세요. 자료 속 날짜·인과를 기준으로 시간순을 맞추고, 없는 날짜나 사건을 날조하지 마세요. 마크다운(*, **, #, -)과 줄 끝 마침표 없이 대괄호 제목과 깔끔한 개조식으로만 출력하세요.
+아래 제공된 자료에서 **[에피소드 보관함]의 구체적 사건·장면·아는 사람을 중심 뼈대**로 삼고, [STEP 2 유저노트]의 흐름·최근 사건·현재 상황·장치(와 과거 히스토리)로 빈 구간을 보완해 **시간순 전체 연표**로 재구성하세요. 자료 속 날짜·인과를 기준으로 시간순을 맞추고, 없는 날짜나 사건을 날조하지 마세요. 코드블록·굵게 강조(**, __)·제목 기호(#) 없이 대괄호 제목과 읽기 편한 줄바꿈으로 정리하세요. 문장 끝 마침표(.), 하이픈(-), 물결(~), 따옴표(") 등 자연스러운 문장 부호는 그대로 사용해도 됩니다.
 
 [출력 구성]
 [서사 타임라인]
@@ -772,18 +924,39 @@ ${src.blocksText}`;
   }
 
   function parseImageAiOutput(raw, engine = 'niji') {
-    const text = String(raw || '').trim();
-    const pMatch = text.match(/===PROMPT===([\s\S]*?)(?:===SUMMARY===|$)/i);
-    const sMatch = text.match(/===SUMMARY===([\s\S]*)$/i);
-    let prompt = pMatch ? pMatch[1].trim() : text;
-    prompt = prompt.replace(/^\x60{3}[a-zA-Z0-9_-]*\n?|\n?\x60{3}$/g, '').trim();
-    if (engine === 'niji' || engine === 'natural') {
+    const eng = normalizeImgEngine(engine);
+    const text = String(raw || '').replace(/\r\n/g, '\n').trim();
+    const stripFence = (s) => String(s || '').trim().replace(/^\x60{3}[a-zA-Z0-9_-]*\n?|\n?\x60{3}$/g, '').trim();
+
+    const pMatch = text.match(/={2,}\s*PROMPT\s*={2,}([\s\S]*?)(?:={2,}\s*(?:NEGATIVE|UC|SUMMARY)\s*={2,}|$)/i);
+    const nMatch = text.match(/={2,}\s*(?:NEGATIVE|UC)\s*={2,}([\s\S]*?)(?:={2,}\s*SUMMARY\s*={2,}|$)/i);
+    const sMatch = text.match(/={2,}\s*SUMMARY\s*={2,}([\s\S]*)$/i);
+
+    let prompt = stripFence(pMatch ? pMatch[1] : text);
+    let negative = stripFence(nMatch ? nMatch[1] : '');
+    let summary = stripFence(sMatch ? sMatch[1] : '');
+
+    // Fallback: POSITIVE: ... / NEGATIVE: ... format inside prompt block
+    if (!negative && /(?:^|\n)\s*(?:NEGATIVE|UC)\s*[:：]/i.test(prompt)) {
+      const pnMatch = prompt.match(/(?:^|\n)\s*POSITIVE\s*[:：]\s*([\s\S]*?)(?=(?:^|\n)\s*(?:NEGATIVE|UC)\s*[:：]|$)/i);
+      const negInline = prompt.match(/(?:^|\n)\s*(?:NEGATIVE|UC)\s*[:：]\s*([\s\S]*)$/i);
+      if (negInline) {
+        negative = stripFence(negInline[1]);
+        prompt = stripFence(pnMatch ? pnMatch[1] : prompt.slice(0, negInline.index));
+      }
+    }
+
+    if (/^(?:없음|none|n\/a|-)\.?$/i.test(negative)) {
+      negative = '';
+    }
+
+    const hasV4 = extractNaiV4Blocks(prompt).length > 0;
+    if (!hasV4 && (eng === 'niji' || eng === 'natural' || eng === 'pixai-nat')) {
       prompt = prompt.replace(/\s*\n+\s*/g, ' ').trim();
     }
-    return {
-      prompt,
-      summary: sMatch ? sMatch[1].trim() : ''
-    };
+
+    const hasStructuredMarkers = Boolean(pMatch || nMatch || sMatch || negative);
+    return { prompt, negative, summary, hasStructuredMarkers };
   }
 
   /* ---------- Q&A & Lorebook Data Helpers ---------- */
@@ -919,7 +1092,7 @@ ${src.blocksText}`;
 
             <div id="lbOocQuickBar" class="lb-ooc-bar hidden"></div>
 
-            <textarea id="lbGachaOutput" rows="10" placeholder="왼쪽에서 분위기 칩을 고르고 [🎲 오프라인 랜덤 뽑기] 또는 [✨ API 맞춤 이벤트 3종]을 눌러보세요.&#10;상단 [📋 OOC만 복사]를 누르면 확인 답변 금지 규칙까지 포함된 [OOC: ...]만 깔끔하게 복사됩니다."></textarea>
+            <textarea id="lbGachaOutput" rows="10" placeholder="왼쪽에서 분위기 칩을 고르고 뽑거나, 외부 웹 AI에서 받은 이벤트 3종 답변을 그대로 붙여넣어 보세요.&#10;[OOC: ...] 블록이 여러 개면 상단에 [이벤트 1·2·3 OOC 복사] 버튼이 자동으로 생성됩니다."></textarea>
 
             <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
 
@@ -1100,7 +1273,7 @@ ${src.blocksText}`;
         </section>
       </div>
 
-      <!-- Sub-tab 4: Scene -> Image Prompt Extractor -->
+      <!-- Sub-tab 4: Scene -> Image Prompt Extractor (Niji / PixAI / NovelAI 3종 맞춤 + 수동 답변 자동 분리) -->
       <div id="lbPanel-img" class="lb-subpanel hidden">
         <div class="lb-grid-2">
           <section class="card">
@@ -1109,7 +1282,7 @@ ${src.blocksText}`;
                 <span class="step-tag">SCENE</span>
                 <div>
                   <h2 class="step-title">명장면 → 이미지 프롬프트 추출기</h2>
-                  <p class="step-desc">고정 외형과 공용 화풍·꼬리표를 자동 결합해 수정 없이 원클릭으로 복붙합니다.</p>
+                  <p class="step-desc">Niji · PixAI · NovelAI 엔진별 전용 옵션을 자동 전환하고 공용 화풍·꼬리표·네거티브를 원클릭 결합합니다.</p>
                 </div>
               </div>
             </div>
@@ -1132,15 +1305,17 @@ ${src.blocksText}`;
 
             <div class="field-group lb-mini-grid-2">
               <div>
-                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">프롬프트 형식</label>
+                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">프롬프트 엔진</label>
                 <select id="lbImgEngine">
-                  <option value="niji">Niji / Midjourney (자연어+구문)</option>
-                  <option value="tags">태그형 (PixAI / NAI / SD)</option>
-                  <option value="natural">자연어 상세 묘사 (범용)</option>
+                  <option value="niji">Niji / Midjourney (자연어 · --ar/--niji)</option>
+                  <option value="pixai">PixAI 태그형 (일반 애니/SD · 긍정/부정)</option>
+                  <option value="pixai-nat">PixAI 자연어형 (Tsubaki 등 · 긍정/부정)</option>
+                  <option value="nai">NovelAI (NAI · UC + V4 캐릭터 분리)</option>
+                  <option value="natural">범용 자연어 (Flux / Imagen 등)</option>
                 </select>
               </div>
-              <div>
-                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">비율 파라미터 (Niji/MJ용)</label>
+              <div id="lbImgRatioWrap">
+                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">비율 파라미터 (Niji/MJ 전용)</label>
                 <select id="lbImgRatio">
                   <option value="--ar 2:3">세로 포트레이트 (--ar 2:3)</option>
                   <option value="--ar 3:4">세로 스탠다드 (--ar 3:4)</option>
@@ -1149,6 +1324,11 @@ ${src.blocksText}`;
                   <option value="--ar 16:9">시네마틱 와이드 (--ar 16:9)</option>
                   <option value="none">비율 파라미터 없음</option>
                 </select>
+              </div>
+              <div id="lbImgRatioNoteWrap" class="hidden" style="display:flex;align-items:flex-end;">
+                <div class="form-help" style="margin:0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-sub);width:100%;">
+                  📐 비율·해상도는 해당 사이트 UI에서 직접 선택합니다.
+                </div>
               </div>
             </div>
 
@@ -1176,20 +1356,51 @@ ${src.blocksText}`;
               </div>
             </div>
 
-            <div class="field-group">
+            <!-- Engine-specific Prefs: Niji / Natural -->
+            <div id="lbImgStyleGroup" class="field-group">
               <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">공용 화풍·스타일 키워드 (전 작품 자동 저장 · 복사 시 자동 결합)</label>
               <input id="lbImgStyleInput" type="text" placeholder="예: semi-realistic 2.5D anime illustration, soft cel shading, detailed eyes (비워도 됨)" />
             </div>
 
-            <div class="field-group">
-              <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">공용 꼬리 파라미터 (Niji/MJ용 · 전 작품 자동 저장 · 복사 시 자동 결합)</label>
+            <div id="lbImgSuffixGroup" class="field-group">
+              <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">공용 꼬리 파라미터 (Niji/MJ 전용 · 전 작품 자동 저장 · 복사 시 자동 결합)</label>
               <input id="lbImgSuffixInput" type="text" placeholder="예: --niji 8 --p 내코드 --s 250 (비워도 됨)" />
+            </div>
+
+            <!-- Engine-specific Prefs: PixAI -->
+            <div id="lbImgPixaiGroup" class="hidden">
+              <div class="field-group">
+                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">PixAI 공용 품질·화풍 태그 (전 작품 저장 · Tsubaki 등 자연어 모델은 비워도 됨)</label>
+                <input id="lbPixaiStyleInput" type="text" placeholder="예: masterpiece, best quality, ultra-detailed (자연어 모델은 비워두기 권장)" />
+              </div>
+              <div class="field-group">
+                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">PixAI 공용 네거티브 (Negative · 전 작품 저장 · [📋 부정 복사] 시 자동 결합)</label>
+                <textarea id="lbPixaiNegInput" rows="2" placeholder="lowres, bad anatomy, bad hands, ..."></textarea>
+              </div>
+            </div>
+
+            <!-- Engine-specific Prefs: NovelAI (NAI) -->
+            <div id="lbImgNaiGroup" class="hidden">
+              <div class="field-group">
+                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">NAI 공용 품질·분위기 태그 (전 작품 저장 · Base 프롬프트 뒤에 자동 결합)</label>
+                <input id="lbNaiStyleInput" type="text" placeholder="예: best quality, amazing quality, very aesthetic, absurdres" />
+              </div>
+              <div class="field-group">
+                <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">NAI 공용 제외 태그 (UC · 전 작품 저장 · [📋 UC 복사] 시 자동 결합)</label>
+                <textarea id="lbNaiUcInput" rows="2" placeholder="nsfw, lowres, {bad}, ..."></textarea>
+              </div>
+              <div class="field-group">
+                <label class="lb-check-line">
+                  <input id="lbNaiV4SplitChk" type="checkbox" />
+                  <span>🧩 V4 캐릭터별 분리 출력 (Base / Char 1 / Char 2 — 투샷 색·의상 번짐 방지)</span>
+                </label>
+              </div>
             </div>
 
             <div class="field-group" style="display:flex;flex-direction:column;gap:6px;">
               <label class="lb-check-line">
                 <input id="lbImgAutoTailChk" type="checkbox" checked />
-                <span>복사·보관 시 [화풍 키워드 + 비율 + 꼬리 파라미터] 자동 결합 (중복 자동 제거)</span>
+                <span>복사·보관 시 공용 화풍/품질·꼬리표·네거티브 자동 결합 (중복 자동 제거)</span>
               </label>
               <label class="lb-check-line">
                 <input id="lbImgUseNoteChk" type="checkbox" checked />
@@ -1213,17 +1424,44 @@ ${src.blocksText}`;
                 <h2 class="step-title">추출된 영문 프롬프트 &amp; 보관함</h2>
               </div>
               <div class="lb-chip-row">
-                <button id="lbCopyImgOutBtn" type="button" class="btn-xs btn-success" title="순수 묘사 + 화풍 + 비율 + 꼬리표를 합쳐 바로 붙여넣기용으로 복사">📋 완성본 복사</button>
-                <button id="lbCopyImgPureBtn" type="button" class="btn-xs" title="꼬리표 없이 순수 장면 묘사만 복사">순수 묘사만</button>
+                <button id="lbToggleImgImportBtn" type="button" class="btn-xs btn-soft" title="외부 웹 AI에서 받은 ===PROMPT=== / ===SUMMARY=== 답변 통째로 붙여넣기">📥 수동 답변 붙여넣기</button>
+                <button id="lbCopyImgOutBtn" type="button" class="btn-xs btn-success" title="공용 화풍·품질·꼬리표를 결합해 바로 복붙용으로 복사">📋 완성본 복사</button>
+                <button id="lbCopyImgNegBtn" type="button" class="btn-xs btn-soft hidden" title="공용 네거티브/UC + 장면 네거티브를 합쳐 복사">📋 부정 복사</button>
+                <button id="lbCopyImgPureBtn" type="button" class="btn-xs" title="공용 꼬리표·품질 태그 없이 순수 장면 묘사만 복사">순수 묘사만</button>
                 <button id="lbSaveImgPromptBtn" type="button" class="btn-xs btn-soft">💾 보관함 저장</button>
               </div>
             </div>
 
+            <!-- Collapsible Manual AI Answer Paste & Auto-Split Box -->
+            <div id="lbImgImportBox" class="hidden" style="padding:12px;margin-bottom:10px;border:1px solid var(--primary-border);border-radius:10px;background:var(--surface-sub);">
+              <div class="field-header" style="margin-bottom:6px;">
+                <span class="field-label">📥 외부 웹 AI 답변 (===PROMPT=== / ===SUMMARY===) 통째로 붙여넣기</span>
+                <button id="lbCloseImgImportBtn" type="button" class="btn-xs">닫기</button>
+              </div>
+              <textarea id="lbImgImportTextarea" rows="5" placeholder="외부 웹 AI에서 받은 ===PROMPT=== ... ===NEGATIVE=== ... ===SUMMARY=== 답변 전체를 그대로 붙여넣고 아래 버튼을 누르세요."></textarea>
+              <div class="action-row" style="margin-top:8px;">
+                <div style="flex:1;"></div>
+                <button id="lbRunImgImportBtn" type="button" class="btn-primary btn-sm">✂️ 자동 분리 · 칸에 채우기</button>
+              </div>
+            </div>
+
             <div id="lbImgTailPreview" class="lb-tail-preview"></div>
+            <div id="lbImgV4QuickBar" class="lb-ooc-bar hidden"></div>
 
             <div class="field-group">
-              <div class="field-header"><span class="field-label">English Scene Prompt (순수 장면 묘사)</span><button type="button" class="btn-xs" data-expand-target="lbImgPromptOut">↕️ 넓게 보기</button></div>
-              <textarea id="lbImgPromptOut" rows="6" placeholder="추출된 순수 영문 장면 프롬프트가 여기에 표시됩니다.&#10;상단 [📋 완성본 복사]를 누르면 왼쪽에 저장해 둔 화풍·비율·꼬리표가 뒤에 자동으로 붙어서 복사됩니다."></textarea>
+              <div class="field-header">
+                <span id="lbImgPromptOutLabel" class="field-label">English Scene Prompt (순수 장면 묘사)</span>
+                <button type="button" class="btn-xs" data-expand-target="lbImgPromptOut">↕️ 넓게 보기</button>
+              </div>
+              <textarea id="lbImgPromptOut" rows="6" placeholder="API 추출 결과 또는 외부 웹 AI 답변을 여기에 바로 붙여넣으세요.&#10;(===PROMPT=== / ===SUMMARY=== 전체 답변을 그대로 붙여넣어도 자동으로 분리됩니다!)"></textarea>
+            </div>
+
+            <div id="lbImgNegGroup" class="field-group hidden">
+              <div class="field-header">
+                <span id="lbImgNegOutLabel" class="field-label">Negative Prompt (장면 추가 제외 요소)</span>
+                <button id="lbClearImgNegBtn" type="button" class="btn-xs">비우기</button>
+              </div>
+              <textarea id="lbImgNegOut" rows="2" placeholder="장면 특화 제외 태그가 여기에 표시됩니다. 비워두어도 [📋 부정 복사] 시 왼쪽 공용 네거티브/UC가 복사됩니다."></textarea>
             </div>
 
             <div class="field-group">
@@ -1263,6 +1501,7 @@ ${src.blocksText}`;
                 <span>✨ API 압축 정리</span>
               </button>
               <button id="lbCopyLoreManualBtn" type="button" class="btn-soft btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 로어북 압축 프롬프트 복사">📋 수동 압축 프롬프트 복사</button>
+              <button id="lbToggleLoreAiBtn" type="button" class="btn-sm" title="API 또는 수동 압축 로어북 결과창 열기/닫기">📄 압축 결과창</button>
             </div>
           </div>
 
@@ -1289,14 +1528,16 @@ ${src.blocksText}`;
 
           <div id="lbLoreAiBox" class="hidden" style="padding:12px;margin-bottom:14px;border:1px solid var(--success-border);border-radius:10px;background:var(--success-soft);">
             <div class="field-header">
-              <span class="field-label">✨ 압축 로어북 결과</span>
-              <div style="display:flex;gap:6px;">
+              <span class="field-label">✨ 압축 로어북 결과 <span style="font-weight:500;font-size:11.5px;color:var(--text-muted);">(작품별 자동 저장)</span></span>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
                 <button type="button" class="btn-xs" data-expand-target="lbLoreAiOutput">↕️ 넓게 보기</button>
+                <button id="lbCleanLoreAiBtn" type="button" class="btn-xs">🧹 기호 세탁</button>
                 <button id="lbCopyLoreAiBtn" type="button" class="btn-xs btn-success">📋 복사</button>
+                <button id="lbClearLoreAiBtn" type="button" class="btn-xs">비우기</button>
                 <button id="lbCloseLoreAiBtn" type="button" class="btn-xs">닫기</button>
               </div>
             </div>
-            <textarea id="lbLoreAiOutput" rows="6"></textarea>
+            <textarea id="lbLoreAiOutput" rows="6" placeholder="API 압축 정리 결과 또는 외부 웹 AI에서 받은 압축 로어북을 여기에 붙여넣으세요.&#10;작품별로 자동 저장되며 [🧹 기호 세탁] 후 바로 복사할 수 있습니다."></textarea>
           </div>
 
           <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
@@ -1374,32 +1615,110 @@ ${src.blocksText}`;
     row.innerHTML = html;
   }
 
+  function renderImgEngineUI() {
+    if (!rootEl) return;
+    const eng = normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value);
+    const isNiji = eng === 'niji';
+    const isPixai = eng === 'pixai' || eng === 'pixai-nat';
+    const isNai = eng === 'nai';
+    const hasNeg = isNegCapableEngine(eng);
+
+    rootEl.querySelector('#lbImgRatioWrap').classList.toggle('hidden', !isNiji);
+    rootEl.querySelector('#lbImgRatioNoteWrap').classList.toggle('hidden', isNiji);
+    rootEl.querySelector('#lbImgStyleGroup').classList.toggle('hidden', !(isNiji || eng === 'natural'));
+    rootEl.querySelector('#lbImgSuffixGroup').classList.toggle('hidden', !isNiji);
+    rootEl.querySelector('#lbImgPixaiGroup').classList.toggle('hidden', !isPixai);
+    rootEl.querySelector('#lbImgNaiGroup').classList.toggle('hidden', !isNai);
+
+    const copyOutBtn = rootEl.querySelector('#lbCopyImgOutBtn');
+    const copyNegBtn = rootEl.querySelector('#lbCopyImgNegBtn');
+    const negGroup = rootEl.querySelector('#lbImgNegGroup');
+    const outLabel = rootEl.querySelector('#lbImgPromptOutLabel');
+    const negLabel = rootEl.querySelector('#lbImgNegOutLabel');
+
+    copyOutBtn.textContent = hasNeg ? '📋 긍정 복사' : '📋 완성본 복사';
+    copyNegBtn.classList.toggle('hidden', !hasNeg);
+    copyNegBtn.textContent = isNai ? '📋 UC 복사' : '📋 부정 복사';
+    const hasNegText = Boolean((rootEl.querySelector('#lbImgNegOut').value || '').trim());
+    negGroup.classList.toggle('hidden', !hasNeg && !hasNegText);
+
+    if (isNai) {
+      outLabel.textContent = 'NovelAI Positive Prompt (Base / 캐릭터)';
+      negLabel.textContent = 'Undesired Content (장면 추가 제외 요소)';
+    } else if (isPixai) {
+      outLabel.textContent = 'PixAI Positive Prompt (긍정 프롬프트)';
+      negLabel.textContent = 'PixAI Negative Prompt (장면 추가 제외 요소)';
+    } else {
+      outLabel.textContent = 'English Scene Prompt (순수 장면 묘사)';
+    }
+
+    renderImgTailPreview();
+    renderImgV4QuickBar();
+  }
+
+  function renderImgV4QuickBar() {
+    if (!rootEl) return;
+    const bar = rootEl.querySelector('#lbImgV4QuickBar');
+    const txt = rootEl.querySelector('#lbImgPromptOut').value || '';
+    const blocks = extractNaiV4Blocks(txt);
+    if (blocks.length === 0) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <span style="font-size:12px;font-weight:700;color:var(--success);">🧩 NAI V4 칸별 원클릭 복사:</span>
+      ${blocks.map((blk, idx) => `<button type="button" class="btn-xs btn-success" data-lb-v4-copy="${idx}">📋 ${B.escapeHtml(blk.label)} 복사</button>`).join('')}
+    `;
+  }
+
   function renderImgTailPreview() {
     if (!rootEl) return;
     const box = rootEl.querySelector('#lbImgTailPreview');
-    const engine = rootEl.querySelector('#lbImgEngine').value;
+    const eng = normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value);
     const ratio = rootEl.querySelector('#lbImgRatio').value;
     const style = rootEl.querySelector('#lbImgStyleInput').value.trim();
     const suffix = rootEl.querySelector('#lbImgSuffixInput').value.trim();
+    const pixaiStyle = rootEl.querySelector('#lbPixaiStyleInput').value.trim();
+    const pixaiNeg = rootEl.querySelector('#lbPixaiNegInput').value.trim();
+    const naiStyle = rootEl.querySelector('#lbNaiStyleInput').value.trim();
+    const naiUc = rootEl.querySelector('#lbNaiUcInput').value.trim();
     const autoTail = rootEl.querySelector('#lbImgAutoTailChk').checked;
 
     if (!autoTail) {
-      box.innerHTML = '📎 자동 꼬리표 결합 꺼짐 — [📋 완성본 복사] 시 아래 칸 내용만 그대로 복사됩니다.';
+      box.innerHTML = '📎 자동 공용 결합 꺼짐 — 복사 시 아래 칸 내용만 그대로 복사됩니다.';
       return;
     }
 
-    const parts = [];
-    if (style) parts.push(style);
-    if (engine === 'niji') {
+    if (eng === 'niji') {
+      const parts = [];
+      if (style) parts.push(style);
       if (ratio && ratio !== 'none') parts.push(ratio);
       if (suffix) parts.push(suffix);
+      box.innerHTML = parts.length === 0
+        ? '📎 Niji 자동 결합할 화풍·꼬리표가 비어 있습니다. 왼쪽에서 입력해 두면 복사 시 자동 부착됩니다.'
+        : `✨ [완성본 복사] 시 자동 부착 (Niji): <code>${B.escapeHtml(parts.join('  '))}</code>`;
+      return;
     }
 
-    if (parts.length === 0) {
-      box.innerHTML = '📎 자동 결합할 화풍·꼬리표가 비어 있습니다. 왼쪽에서 입력해 두면 복사할 때 뒤에 자동으로 붙습니다.';
-    } else {
-      box.innerHTML = `✨ [완성본 복사] 시 자동 부착: <code>${B.escapeHtml(parts.join('  '))}</code>`;
+    if (eng === 'pixai' || eng === 'pixai-nat') {
+      const posInfo = pixaiStyle ? `긍정 결합: <code>${B.escapeHtml(pixaiStyle)}</code>` : '긍정 공용 태그 없음';
+      const negInfo = pixaiNeg ? `부정 결합: <code>${B.escapeHtml(pixaiNeg.slice(0, 48))}${pixaiNeg.length > 48 ? '…' : ''}</code>` : '공용 네거티브 없음';
+      box.innerHTML = `✨ PixAI 자동 결합 — ${posInfo} · ${negInfo}`;
+      return;
     }
+
+    if (eng === 'nai') {
+      const posInfo = naiStyle ? `Base 결합: <code>${B.escapeHtml(naiStyle)}</code>` : '공용 품질 태그 없음';
+      const ucInfo = naiUc ? `UC 결합: <code>${B.escapeHtml(naiUc.slice(0, 44))}${naiUc.length > 44 ? '…' : ''}</code>` : '공용 UC 없음';
+      box.innerHTML = `✨ NovelAI 자동 결합 — ${posInfo} · ${ucInfo}`;
+      return;
+    }
+
+    box.innerHTML = style
+      ? `✨ [완성본 복사] 시 자동 부착: <code>${B.escapeHtml(style)}</code>`
+      : '📎 자동 결합할 공용 화풍 키워드가 비어 있습니다.';
   }
 
   function renderOocQuickBar() {
@@ -1759,19 +2078,31 @@ ${src.blocksText}`;
     // Image Prompt
     rootEl.querySelector('#lbCharAppearanceInput').value = lab.charAppearance || '';
     rootEl.querySelector('#lbSceneInput').value = lab.sceneInput || '';
-    rootEl.querySelector('#lbImgEngine').value = lab.imgEngine || 'niji';
+    rootEl.querySelector('#lbImgEngine').value = normalizeImgEngine(lab.imgEngine);
     rootEl.querySelector('#lbImgRatio').value = lab.imgRatio || '--ar 2:3';
     rootEl.querySelector('#lbImgLighting').value = lab.imgLighting || '자동 추출';
     rootEl.querySelector('#lbImgShot').value = lab.imgShot || '자동 추출';
+    rootEl.querySelector('#lbNaiV4SplitChk').checked = Boolean(lab.imgNaiV4Split);
     rootEl.querySelector('#lbImgStyleInput').value = prefs.imgStyle || '';
     rootEl.querySelector('#lbImgSuffixInput').value = prefs.imgSuffix || '';
+    rootEl.querySelector('#lbPixaiStyleInput').value = prefs.pixaiStyle || '';
+    rootEl.querySelector('#lbPixaiNegInput').value = prefs.pixaiNegative || '';
+    rootEl.querySelector('#lbNaiStyleInput').value = prefs.naiStyle || '';
+    rootEl.querySelector('#lbNaiUcInput').value = prefs.naiUc || '';
     rootEl.querySelector('#lbImgAutoTailChk').checked = prefs.imgAutoTail !== false;
     rootEl.querySelector('#lbImgPromptOut').value = lab.imgPromptOut || '';
+    rootEl.querySelector('#lbImgNegOut').value = lab.imgNegOut || '';
     rootEl.querySelector('#lbImgKoSummary').value = lab.imgKoSummary || '';
-    renderImgTailPreview();
+    renderImgEngineUI();
     renderSavedPrompts();
 
     // Lorebook
+    rootEl.querySelector('#lbLoreAiOutput').value = lab.loreCompressed || '';
+    const toggleLoreAiBtn = rootEl.querySelector('#lbToggleLoreAiBtn');
+    if (toggleLoreAiBtn) {
+      const hasComp = Boolean((lab.loreCompressed || '').trim());
+      toggleLoreAiBtn.textContent = hasComp ? '📄 압축 결과창 ●' : '📄 압축 결과창';
+    }
     renderLoreSection();
     switchSubTab(activeSubTab);
   }
@@ -1811,22 +2142,27 @@ ${src.blocksText}`;
       listEl.innerHTML = '<div class="lb-empty">저장된 이미지 프롬프트가 없습니다. 추출 결과를 [💾 보관함 저장]으로 모아두세요.</div>';
       return;
     }
-    listEl.innerHTML = lab.savedPrompts.map((p) => `
+    listEl.innerHTML = lab.savedPrompts.map((p) => {
+      const eng = normalizeImgEngine(p.engine || 'niji');
+      const hasNeg = isNegCapableEngine(eng);
+      return `
       <div class="lb-item-card">
         <div class="lb-item-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="badge">${B.escapeHtml(p.engine || 'niji')}</span>
+            <span class="badge">${B.escapeHtml(getImgEngineLabel(eng))}</span>
             <strong style="font-size:13px;">${B.escapeHtml(p.title)}</strong>
           </div>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="btn-xs btn-success" data-lb-pr-act="copy" data-pr-id="${p.id}">📋 완성본 복사</button>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="btn-xs btn-success" data-lb-pr-act="copy" data-pr-id="${p.id}">${hasNeg ? '📋 긍정 복사' : '📋 완성본 복사'}</button>
+            ${hasNeg ? `<button type="button" class="btn-xs btn-soft" data-lb-pr-act="copy-neg" data-pr-id="${p.id}">${eng === 'nai' ? '📋 UC 복사' : '📋 부정 복사'}</button>` : ''}
             <button type="button" class="btn-xs" data-lb-pr-act="load" data-pr-id="${p.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-lb-pr-act="delete" data-pr-id="${p.id}">삭제</button>
           </div>
         </div>
         <div class="lb-item-body">${B.escapeHtml(p.prompt)}</div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function switchSubTab(subId) {
@@ -2134,7 +2470,7 @@ ${src.blocksText}`;
       try {
         const promptText = buildTimelinePrompt(work, lab, mode, existingText);
         const raw = await B.callGeminiAPI(promptText, null, { rawOutput: true });
-        const cleaned = B.cleanForbiddenSymbols(raw);
+        const cleaned = cleanMarkdownNoiseOnly(raw);
         const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
         const tLab = ensureWorkLabData(targetWork);
         if (B.getActiveWork().id === work.id && existingText.trim()) {
@@ -2500,8 +2836,8 @@ ${src.blocksText}`;
       B.saveState(false, 'immediate');
     });
     rootEl.querySelector('#lbImgEngine').addEventListener('change', (e) => {
-      ensureWorkLabData().imgEngine = e.target.value;
-      renderImgTailPreview();
+      ensureWorkLabData().imgEngine = normalizeImgEngine(e.target.value);
+      renderImgEngineUI();
       B.saveState(false, 'immediate');
     });
     rootEl.querySelector('#lbImgRatio').addEventListener('change', (e) => {
@@ -2517,6 +2853,10 @@ ${src.blocksText}`;
       ensureWorkLabData().imgShot = e.target.value;
       B.saveState(false, 'immediate');
     });
+    rootEl.querySelector('#lbNaiV4SplitChk').addEventListener('change', (e) => {
+      ensureWorkLabData().imgNaiV4Split = e.target.checked;
+      B.saveState(false, 'immediate');
+    });
     rootEl.querySelector('#lbImgStyleInput').addEventListener('input', (e) => {
       ensureGlobalImgPrefs().imgStyle = e.target.value;
       renderImgTailPreview();
@@ -2527,35 +2867,128 @@ ${src.blocksText}`;
       renderImgTailPreview();
       B.saveState(false, 'debounce');
     });
+    rootEl.querySelector('#lbPixaiStyleInput').addEventListener('input', (e) => {
+      ensureGlobalImgPrefs().pixaiStyle = e.target.value;
+      renderImgTailPreview();
+      B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbPixaiNegInput').addEventListener('input', (e) => {
+      ensureGlobalImgPrefs().pixaiNegative = e.target.value;
+      renderImgTailPreview();
+      B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbNaiStyleInput').addEventListener('input', (e) => {
+      ensureGlobalImgPrefs().naiStyle = e.target.value;
+      renderImgTailPreview();
+      B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbNaiUcInput').addEventListener('input', (e) => {
+      ensureGlobalImgPrefs().naiUc = e.target.value;
+      renderImgTailPreview();
+      B.saveState(false, 'debounce');
+    });
     rootEl.querySelector('#lbImgAutoTailChk').addEventListener('change', (e) => {
       ensureGlobalImgPrefs().imgAutoTail = e.target.checked;
       renderImgTailPreview();
       B.saveState(false, 'immediate');
     });
+
+    const applyParsedImgOutput = (rawText, { silentIfUnstructured = false } = {}) => {
+      const eng = normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value);
+      const parsed = parseImageAiOutput(rawText, eng);
+      if (silentIfUnstructured && !parsed.hasStructuredMarkers) return false;
+      const lab = ensureWorkLabData();
+      lab.imgPromptOut = parsed.prompt;
+      if (parsed.negative || parsed.hasStructuredMarkers) lab.imgNegOut = parsed.negative;
+      if (parsed.summary) lab.imgKoSummary = parsed.summary;
+      rootEl.querySelector('#lbImgPromptOut').value = lab.imgPromptOut;
+      rootEl.querySelector('#lbImgNegOut').value = lab.imgNegOut;
+      rootEl.querySelector('#lbImgKoSummary').value = lab.imgKoSummary;
+      renderImgEngineUI();
+      B.saveState(false, 'immediate');
+      return true;
+    };
+
     rootEl.querySelector('#lbImgPromptOut').addEventListener('input', (e) => {
-      ensureWorkLabData().imgPromptOut = e.target.value;
+      const val = e.target.value;
+      if (/={2,}\s*(?:PROMPT|NEGATIVE|UC|SUMMARY)\s*={2,}/i.test(val)) {
+        if (applyParsedImgOutput(val, { silentIfUnstructured: true })) {
+          B.showToast('✨ 외부 웹 AI 답변을 영문·네거티브·요약 칸으로 자동 분리했습니다!', 'success');
+          return;
+        }
+      }
+      ensureWorkLabData().imgPromptOut = val;
+      renderImgV4QuickBar();
       B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbImgNegOut').addEventListener('input', (e) => {
+      ensureWorkLabData().imgNegOut = e.target.value;
+      B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbClearImgNegBtn').addEventListener('click', () => {
+      rootEl.querySelector('#lbImgNegOut').value = '';
+      ensureWorkLabData().imgNegOut = '';
+      B.saveState(false, 'immediate');
     });
     rootEl.querySelector('#lbImgKoSummary').addEventListener('input', (e) => {
       ensureWorkLabData().imgKoSummary = e.target.value;
       B.saveState(false, 'debounce');
     });
 
+    // Manual Import Box toggle & parse
+    rootEl.querySelector('#lbToggleImgImportBtn').addEventListener('click', () => {
+      const box = rootEl.querySelector('#lbImgImportBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) rootEl.querySelector('#lbImgImportTextarea').focus();
+    });
+    rootEl.querySelector('#lbCloseImgImportBtn').addEventListener('click', () => {
+      rootEl.querySelector('#lbImgImportBox').classList.add('hidden');
+    });
+    rootEl.querySelector('#lbRunImgImportBtn').addEventListener('click', () => {
+      const raw = rootEl.querySelector('#lbImgImportTextarea').value.trim();
+      if (!raw) return B.showToast('붙여넣은 외부 웹 AI 답변이 비어 있습니다.', 'error');
+      applyParsedImgOutput(raw, { silentIfUnstructured: false });
+      rootEl.querySelector('#lbImgImportTextarea').value = '';
+      rootEl.querySelector('#lbImgImportBox').classList.add('hidden');
+      B.showToast('✂️ 영문 프롬프트·네거티브·요약을 자동으로 분리해 채웠습니다!', 'success');
+    });
+
+    // NAI V4 Quick Copy Bar
+    rootEl.querySelector('#lbImgV4QuickBar').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-lb-v4-copy]');
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.lbV4Copy, 10);
+      const blocks = extractNaiV4Blocks(rootEl.querySelector('#lbImgPromptOut').value);
+      const blk = blocks[idx];
+      if (!blk) return;
+      const opts = getTailOpts('nai');
+      const finalTxt = (blk.label === 'BASE' && opts.autoTail && opts.naiStyle)
+        ? mergeCommaTagsUnique(blk.text, opts.naiStyle, false)
+        : blk.text;
+      const ok = await B.copyToClipboard(finalTxt);
+      B.showToast(ok ? `📋 NAI V4 [${blk.label}] 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
     const getImgReqParams = () => ({
       sceneText: rootEl.querySelector('#lbSceneInput').value,
       charAppearance: rootEl.querySelector('#lbCharAppearanceInput').value,
-      engine: rootEl.querySelector('#lbImgEngine').value,
+      engine: normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value),
       lighting: rootEl.querySelector('#lbImgLighting').value,
       shot: rootEl.querySelector('#lbImgShot').value,
+      naiV4Split: rootEl.querySelector('#lbNaiV4SplitChk').checked,
       useNote: rootEl.querySelector('#lbImgUseNoteChk').checked,
       currentNote: B.getActiveWork().currentNote || ''
     });
 
     const getTailOpts = (overrideEngine = null) => ({
-      engine: overrideEngine || rootEl.querySelector('#lbImgEngine').value,
+      engine: normalizeImgEngine(overrideEngine || rootEl.querySelector('#lbImgEngine').value),
       style: rootEl.querySelector('#lbImgStyleInput').value,
       ratio: rootEl.querySelector('#lbImgRatio').value,
       suffix: rootEl.querySelector('#lbImgSuffixInput').value,
+      pixaiStyle: rootEl.querySelector('#lbPixaiStyleInput').value,
+      pixaiNegative: rootEl.querySelector('#lbPixaiNegInput').value,
+      naiStyle: rootEl.querySelector('#lbNaiStyleInput').value,
+      naiUc: rootEl.querySelector('#lbNaiUcInput').value,
       autoTail: rootEl.querySelector('#lbImgAutoTailChk').checked
     });
 
@@ -2563,7 +2996,13 @@ ${src.blocksText}`;
       const params = getImgReqParams();
       if (!params.sceneText.trim()) return B.showToast('먼저 명장면 텍스트를 붙여넣어 주세요.', 'error');
       const ok = await B.copyToClipboard(buildImagePromptRequest(params));
-      B.showToast(ok ? '이미지 프롬프트 추출 지시문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      if (ok) {
+        const box = rootEl.querySelector('#lbImgImportBox');
+        box.classList.remove('hidden');
+        B.showToast('📋 수동 추출 프롬프트 복사 완료! 외부 웹 AI 답변은 오른쪽 [📥 수동 답변 붙여넣기]에 넣어주세요.', 'success');
+      } else {
+        B.showToast('복사에 실패했습니다.', 'error');
+      }
     });
 
     rootEl.querySelector('#lbRunImgExtractBtn').addEventListener('click', async () => {
@@ -2581,13 +3020,16 @@ ${src.blocksText}`;
         const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
         const tLab = ensureWorkLabData(targetWork);
         tLab.imgPromptOut = parsed.prompt;
+        tLab.imgNegOut = parsed.negative || '';
         tLab.imgKoSummary = parsed.summary;
         B.saveState(false, 'immediate');
         if (B.getActiveWork().id === work.id) {
           rootEl.querySelector('#lbImgPromptOut').value = parsed.prompt;
+          rootEl.querySelector('#lbImgNegOut').value = parsed.negative || '';
           rootEl.querySelector('#lbImgKoSummary').value = parsed.summary;
+          renderImgEngineUI();
         }
-        B.showToast('🎨 영문 프롬프트 추출 완료! [📋 완성본 복사]로 화풍·꼬리표까지 한 번에 복사하세요.', 'success');
+        B.showToast(`🎨 ${getImgEngineLabel(params.engine)} 프롬프트 추출 완료!`, 'success');
       } catch (err) {
         B.showToast(`추출 실패: ${err.message}`, 'error');
       } finally {
@@ -2603,7 +3045,19 @@ ${src.blocksText}`;
       const finalPrompt = assembleFinalImagePrompt(pure, opts);
       const ok = await B.copyToClipboard(finalPrompt);
       B.showToast(
-        ok ? (opts.autoTail ? '화풍·비율·꼬리표 결합 완성본을 복사했습니다!' : '영문 프롬프트를 복사했습니다!') : '복사에 실패했습니다.',
+        ok ? (opts.autoTail ? `${getImgEngineLabel(opts.engine)} 공용 설정 결합 완성본을 복사했습니다!` : '영문 프롬프트를 복사했습니다!') : '복사에 실패했습니다.',
+        ok ? 'success' : 'error'
+      );
+    });
+
+    rootEl.querySelector('#lbCopyImgNegBtn').addEventListener('click', async () => {
+      const opts = getTailOpts();
+      const sceneNeg = rootEl.querySelector('#lbImgNegOut').value.trim();
+      const finalNeg = assembleNegativePrompt(sceneNeg, opts);
+      if (!finalNeg) return B.showToast('복사할 네거티브/UC 태그가 비어 있습니다.', 'error');
+      const ok = await B.copyToClipboard(finalNeg);
+      B.showToast(
+        ok ? (opts.engine === 'nai' ? '📋 NAI Undesired Content(UC)를 복사했습니다!' : '📋 PixAI Negative 프롬프트를 복사했습니다!') : '복사에 실패했습니다.',
         ok ? 'success' : 'error'
       );
     });
@@ -2612,18 +3066,19 @@ ${src.blocksText}`;
       const pure = rootEl.querySelector('#lbImgPromptOut').value.trim();
       if (!pure) return B.showToast('복사할 영문 프롬프트가 비어 있습니다.', 'error');
       const ok = await B.copyToClipboard(pure);
-      B.showToast(ok ? '꼬리표 없는 순수 장면 묘사만 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      B.showToast(ok ? '공용 꼬리표·품질 태그 없이 순수 장면 묘사만 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
     rootEl.querySelector('#lbSaveImgPromptBtn').addEventListener('click', () => {
       const pure = rootEl.querySelector('#lbImgPromptOut').value.trim();
       if (!pure) return B.showToast('저장할 영문 프롬프트가 비어 있습니다.', 'error');
+      const negative = rootEl.querySelector('#lbImgNegOut').value.trim();
       const summary = rootEl.querySelector('#lbImgKoSummary').value.trim();
-      const engine = rootEl.querySelector('#lbImgEngine').value;
+      const engine = normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value);
       const titleSource = summary || rootEl.querySelector('#lbSceneInput').value.trim() || pure;
       const title = titleSource.split('\n')[0].slice(0, 26);
       const lab = ensureWorkLabData();
-      lab.savedPrompts.unshift({ id: B.uid('ip'), engine, title, prompt: pure, summary });
+      lab.savedPrompts.unshift({ id: B.uid('ip'), engine, title, prompt: pure, negative, summary });
       B.saveState(false, 'immediate');
       renderSavedPrompts();
       B.showToast('명장면 프롬프트 보관함에 저장했습니다!', 'success');
@@ -2636,16 +3091,28 @@ ${src.blocksText}`;
       const item = lab.savedPrompts.find((x) => x.id === btn.dataset.prId);
       if (!item) return;
       const act = btn.dataset.lbPrAct;
+      const eng = normalizeImgEngine(item.engine || 'niji');
       if (act === 'copy') {
-        const finalPrompt = assembleFinalImagePrompt(item.prompt, getTailOpts(item.engine || 'niji'));
+        const finalPrompt = assembleFinalImagePrompt(item.prompt, getTailOpts(eng));
         const ok = await B.copyToClipboard(finalPrompt);
-        B.showToast(ok ? '화풍·꼬리표 결합 완성본 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+        B.showToast(ok ? `${getImgEngineLabel(eng)} 완성본 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      } else if (act === 'copy-neg') {
+        const finalNeg = assembleNegativePrompt(item.negative || '', getTailOpts(eng));
+        if (!finalNeg) return B.showToast('복사할 네거티브/UC가 비어 있습니다.', 'error');
+        const ok = await B.copyToClipboard(finalNeg);
+        B.showToast(ok ? (eng === 'nai' ? '📋 NAI UC 복사 완료!' : '📋 PixAI 부정 복사 완료!') : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'load') {
-        rootEl.querySelector('#lbImgPromptOut').value = item.prompt;
-        rootEl.querySelector('#lbImgKoSummary').value = item.summary || '';
+        lab.imgEngine = eng;
         lab.imgPromptOut = item.prompt;
+        lab.imgNegOut = item.negative || '';
         lab.imgKoSummary = item.summary || '';
+        rootEl.querySelector('#lbImgEngine').value = eng;
+        rootEl.querySelector('#lbImgPromptOut').value = item.prompt;
+        rootEl.querySelector('#lbImgNegOut').value = item.negative || '';
+        rootEl.querySelector('#lbImgKoSummary').value = item.summary || '';
+        renderImgEngineUI();
         B.saveState(false, 'immediate');
+        B.showToast(`"${item.title}" 프롬프트를 불러왔습니다.`);
       } else if (act === 'delete') {
         lab.savedPrompts = lab.savedPrompts.filter((x) => x.id !== item.id);
         B.saveState(false, 'immediate');
@@ -2956,15 +3423,35 @@ ${src.blocksText}`;
       return `당신은 롤플레이 로어북 정리 전문가입니다. 아래 조연·장소·떡밥 카드를 중복 없이 한눈에 들어오는 초압축 설정집으로 정리하세요. 마크다운 기호(*, **, #, -)와 줄 끝 마침표 없이 대괄호 분류와 짧은 한 줄 개조식으로만 출력하세요.\n\n${raw}`;
     };
 
+    const updateLoreToggleIndicator = () => {
+      const btn = rootEl.querySelector('#lbToggleLoreAiBtn');
+      if (!btn) return;
+      const hasComp = Boolean((ensureWorkLabData().loreCompressed || '').trim());
+      btn.textContent = hasComp ? '📄 압축 결과창 ●' : '📄 압축 결과창';
+    };
+
+    rootEl.querySelector('#lbToggleLoreAiBtn').addEventListener('click', () => {
+      const box = rootEl.querySelector('#lbLoreAiBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) rootEl.querySelector('#lbLoreAiOutput').focus();
+    });
+
     rootEl.querySelector('#lbCopyLoreManualBtn').addEventListener('click', async () => {
       const cards = ensureWorkLorebook();
       if (cards.length === 0) return B.showToast('압축할 로어북 카드가 없습니다.', 'error');
       const ok = await B.copyToClipboard(buildLoreCompressPrompt(cards));
-      B.showToast(ok ? '로어북 수동 압축 프롬프트를 복사했습니다! 외부 웹 AI에 붙여넣어 정리해 보세요.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      if (ok) {
+        rootEl.querySelector('#lbLoreAiBox').classList.remove('hidden');
+        rootEl.querySelector('#lbLoreAiOutput').focus();
+        B.showToast('📋 수동 압축 프롬프트 복사 완료! 외부 웹 AI 답변을 아래 [압축 로어북 결과] 칸에 붙여넣으세요.', 'success');
+      } else {
+        B.showToast('복사에 실패했습니다.', 'error');
+      }
     });
 
     rootEl.querySelector('#lbSummarizeLoreBtn').addEventListener('click', async () => {
-      const cards = ensureWorkLorebook();
+      const work = B.getActiveWork();
+      const cards = ensureWorkLorebook(work);
       if (cards.length === 0) return B.showToast('압축할 로어북 카드가 없습니다.', 'error');
       const btn = rootEl.querySelector('#lbSummarizeLoreBtn');
       const spinner = rootEl.querySelector('#lbLoreSpinner');
@@ -2973,8 +3460,15 @@ ${src.blocksText}`;
       try {
         const prompt = buildLoreCompressPrompt(cards);
         const out = await B.callGeminiAPI(prompt, null, { rawOutput: true });
-        rootEl.querySelector('#lbLoreAiOutput').value = B.cleanForbiddenSymbols(out);
-        rootEl.querySelector('#lbLoreAiBox').classList.remove('hidden');
+        const cleaned = B.cleanForbiddenSymbols(out);
+        const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
+        ensureWorkLabData(targetWork).loreCompressed = cleaned;
+        B.saveState(false, 'immediate');
+        if (B.getActiveWork().id === work.id) {
+          rootEl.querySelector('#lbLoreAiOutput').value = cleaned;
+          rootEl.querySelector('#lbLoreAiBox').classList.remove('hidden');
+          updateLoreToggleIndicator();
+        }
         B.showToast('로어북 API 압축 정리 완료!', 'success');
       } catch (err) {
         B.showToast(`압축 실패: ${err.message}`, 'error');
@@ -2984,9 +3478,36 @@ ${src.blocksText}`;
       }
     });
 
+    rootEl.querySelector('#lbLoreAiOutput').addEventListener('input', (e) => {
+      ensureWorkLabData().loreCompressed = e.target.value;
+      updateLoreToggleIndicator();
+      B.saveState(false, 'debounce');
+    });
+
+    rootEl.querySelector('#lbCleanLoreAiBtn').addEventListener('click', () => {
+      const box = rootEl.querySelector('#lbLoreAiOutput');
+      if (!box.value.trim()) return B.showToast('세탁할 압축 로어북 내용이 비어 있습니다.', 'error');
+      const cleaned = B.cleanForbiddenSymbols(box.value);
+      box.value = cleaned;
+      ensureWorkLabData().loreCompressed = cleaned;
+      updateLoreToggleIndicator();
+      B.saveState(false, 'immediate');
+      B.showToast('압축 로어북의 금지 기호와 마침표를 깔끔하게 세탁했습니다!', 'success');
+    });
+
+    rootEl.querySelector('#lbClearLoreAiBtn').addEventListener('click', () => {
+      const box = rootEl.querySelector('#lbLoreAiOutput');
+      if (!box.value.trim()) return;
+      box.value = '';
+      ensureWorkLabData().loreCompressed = '';
+      updateLoreToggleIndicator();
+      B.saveState(false, 'immediate');
+      B.showToast('압축 로어북 결과 칸을 비웠습니다.');
+    });
+
     rootEl.querySelector('#lbCopyLoreAiBtn').addEventListener('click', async () => {
       const text = rootEl.querySelector('#lbLoreAiOutput').value.trim();
-      if (!text) return;
+      if (!text) return B.showToast('복사할 압축 로어북이 비어 있습니다.', 'error');
       const ok = await B.copyToClipboard(text);
       B.showToast(ok ? '압축 로어북 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
@@ -3023,6 +3544,7 @@ ${src.blocksText}`;
         if (sEl) sEl.value = '';
         rootEl.querySelector('#lbLoreFormBox')?.classList.add('hidden');
         rootEl.querySelector('#lbLoreAiBox')?.classList.add('hidden');
+        rootEl.querySelector('#lbImgImportBox')?.classList.add('hidden');
         rootEl.querySelector('#lbUndoTlBtn')?.classList.add('hidden');
         rootEl.querySelector('#lbUndoRelBtn')?.classList.add('hidden');
       }
