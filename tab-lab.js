@@ -542,6 +542,7 @@
         imgPromptOut: '',
         imgNegOut: '',
         imgKoSummary: '',
+        imgDraftsByEngine: {},
         savedPrompts: [],
         timelineOut: '',
         relationOut: '',
@@ -556,7 +557,23 @@
     lab.mood = normalizeMood(lab.mood);
     lab.imgEngine = normalizeImgEngine(lab.imgEngine);
     if (typeof lab.charAppearance !== 'string') lab.charAppearance = '';
+    if (typeof lab.imgPromptOut !== 'string') lab.imgPromptOut = '';
     if (typeof lab.imgNegOut !== 'string') lab.imgNegOut = '';
+    if (typeof lab.imgKoSummary !== 'string') lab.imgKoSummary = '';
+    if (!lab.imgDraftsByEngine || typeof lab.imgDraftsByEngine !== 'object' || Array.isArray(lab.imgDraftsByEngine)) {
+      lab.imgDraftsByEngine = {};
+    }
+    // Migrate legacy single-slot output into current engine slot once (preserves existing user data)
+    if (
+      Object.keys(lab.imgDraftsByEngine).length === 0 &&
+      (lab.imgPromptOut || lab.imgNegOut || lab.imgKoSummary)
+    ) {
+      lab.imgDraftsByEngine[lab.imgEngine] = {
+        prompt: lab.imgPromptOut,
+        negative: isNegCapableEngine(lab.imgEngine) ? lab.imgNegOut : '',
+        summary: lab.imgKoSummary
+      };
+    }
     if (typeof lab.imgNaiV4Split !== 'boolean') lab.imgNaiV4Split = false;
     if (typeof lab.loreCompressed !== 'string') lab.loreCompressed = '';
     if (!Array.isArray(lab.savedEvents)) lab.savedEvents = [];
@@ -566,6 +583,35 @@
     if (typeof lab.tlUseHistory !== 'boolean') lab.tlUseHistory = true;
     if (typeof lab.tlAppendMode !== 'boolean') lab.tlAppendMode = false;
     return lab;
+  }
+
+  function getImgEngineDraft(lab, engine = lab.imgEngine) {
+    const eng = normalizeImgEngine(engine);
+    if (!lab.imgDraftsByEngine || typeof lab.imgDraftsByEngine !== 'object' || Array.isArray(lab.imgDraftsByEngine)) {
+      lab.imgDraftsByEngine = {};
+    }
+    if (!lab.imgDraftsByEngine[eng] || typeof lab.imgDraftsByEngine[eng] !== 'object') {
+      lab.imgDraftsByEngine[eng] = { prompt: '', negative: '', summary: '' };
+    }
+    const d = lab.imgDraftsByEngine[eng];
+    if (typeof d.prompt !== 'string') d.prompt = '';
+    if (typeof d.negative !== 'string') d.negative = '';
+    if (typeof d.summary !== 'string') d.summary = '';
+    return d;
+  }
+
+  function setImgEngineDraft(lab, engine, patch) {
+    const eng = normalizeImgEngine(engine);
+    const d = getImgEngineDraft(lab, eng);
+    if (patch && typeof patch.prompt === 'string') d.prompt = patch.prompt;
+    if (patch && typeof patch.negative === 'string') d.negative = isNegCapableEngine(eng) ? patch.negative : '';
+    if (patch && typeof patch.summary === 'string') d.summary = patch.summary;
+    if (normalizeImgEngine(lab.imgEngine) === eng) {
+      lab.imgPromptOut = d.prompt;
+      lab.imgNegOut = d.negative;
+      lab.imgKoSummary = d.summary;
+    }
+    return d;
   }
 
   function ensureGlobalImgPrefs() {
@@ -1539,6 +1585,7 @@ ${src.blocksText}`;
                 <button id="lbCopyImgNegBtn" type="button" class="btn-xs btn-soft hidden" title="공용 네거티브/UC + 장면 네거티브를 합쳐 복사">📋 부정 복사</button>
                 <button id="lbCopyImgPureBtn" type="button" class="btn-xs" title="공용 꼬리표·품질 태그 없이 순수 장면 묘사만 복사">순수 묘사만</button>
                 <button id="lbSaveImgPromptBtn" type="button" class="btn-xs btn-soft">💾 보관함 저장</button>
+                <button id="lbClearImgAllBtn" type="button" class="btn-xs" title="현재 엔진의 영문·네거티브·요약 칸을 한 번에 비우기">비우기</button>
               </div>
             </div>
 
@@ -1749,17 +1796,21 @@ ${src.blocksText}`;
     copyOutBtn.textContent = hasNeg ? '📋 긍정 복사' : '📋 완성본 복사';
     copyNegBtn.classList.toggle('hidden', !hasNeg);
     copyNegBtn.textContent = isNai ? '📋 UC 복사' : '📋 부정 복사';
-    const hasNegText = Boolean((rootEl.querySelector('#lbImgNegOut').value || '').trim());
-    negGroup.classList.toggle('hidden', !hasNeg && !hasNegText);
+    negGroup.classList.toggle('hidden', !hasNeg);
 
     if (isNai) {
       outLabel.textContent = 'NovelAI Positive Prompt (Base / 캐릭터)';
       negLabel.textContent = 'Undesired Content (장면 추가 제외 요소)';
-    } else if (isPixai) {
-      outLabel.textContent = 'PixAI Positive Prompt (긍정 프롬프트)';
-      negLabel.textContent = 'PixAI Negative Prompt (장면 추가 제외 요소)';
+    } else if (eng === 'pixai') {
+      outLabel.textContent = 'PixAI 태그 Positive Prompt (긍정 프롬프트)';
+      negLabel.textContent = 'PixAI 태그 Negative Prompt (장면 추가 제외 요소)';
+    } else if (eng === 'pixai-nat') {
+      outLabel.textContent = 'PixAI 자연어 Positive Prompt (긍정 프롬프트)';
+      negLabel.textContent = 'PixAI 자연어 Negative Prompt (장면 추가 제외 요소)';
+    } else if (isNiji) {
+      outLabel.textContent = 'Niji / MJ Scene Prompt (순수 장면 묘사)';
     } else {
-      outLabel.textContent = 'English Scene Prompt (순수 장면 묘사)';
+      outLabel.textContent = '범용 자연어 Scene Prompt (순수 장면 묘사)';
     }
 
     renderImgTailPreview();
@@ -2200,9 +2251,13 @@ ${src.blocksText}`;
     rootEl.querySelector('#lbNaiStyleInput').value = prefs.naiStyle || '';
     rootEl.querySelector('#lbNaiUcInput').value = prefs.naiUc || '';
     rootEl.querySelector('#lbImgAutoTailChk').checked = prefs.imgAutoTail !== false;
-    rootEl.querySelector('#lbImgPromptOut').value = lab.imgPromptOut || '';
-    rootEl.querySelector('#lbImgNegOut').value = lab.imgNegOut || '';
-    rootEl.querySelector('#lbImgKoSummary').value = lab.imgKoSummary || '';
+    const activeImgDraft = getImgEngineDraft(lab, lab.imgEngine);
+    lab.imgPromptOut = activeImgDraft.prompt;
+    lab.imgNegOut = activeImgDraft.negative;
+    lab.imgKoSummary = activeImgDraft.summary;
+    rootEl.querySelector('#lbImgPromptOut').value = activeImgDraft.prompt;
+    rootEl.querySelector('#lbImgNegOut').value = activeImgDraft.negative;
+    rootEl.querySelector('#lbImgKoSummary').value = activeImgDraft.summary;
     renderImgEngineUI();
     renderSavedPrompts();
 
@@ -2946,7 +3001,16 @@ ${src.blocksText}`;
       B.saveState(false, 'immediate');
     });
     rootEl.querySelector('#lbImgEngine').addEventListener('change', (e) => {
-      ensureWorkLabData().imgEngine = normalizeImgEngine(e.target.value);
+      const lab = ensureWorkLabData();
+      const nextEng = normalizeImgEngine(e.target.value);
+      lab.imgEngine = nextEng;
+      const draft = getImgEngineDraft(lab, nextEng);
+      lab.imgPromptOut = draft.prompt;
+      lab.imgNegOut = draft.negative;
+      lab.imgKoSummary = draft.summary;
+      rootEl.querySelector('#lbImgPromptOut').value = draft.prompt;
+      rootEl.querySelector('#lbImgNegOut').value = draft.negative;
+      rootEl.querySelector('#lbImgKoSummary').value = draft.summary;
       renderImgEngineUI();
       B.saveState(false, 'immediate');
     });
@@ -3008,12 +3072,13 @@ ${src.blocksText}`;
       const parsed = parseImageAiOutput(rawText, eng);
       if (silentIfUnstructured && !parsed.hasStructuredMarkers) return false;
       const lab = ensureWorkLabData();
-      lab.imgPromptOut = parsed.prompt;
-      if (parsed.negative || parsed.hasStructuredMarkers) lab.imgNegOut = parsed.negative;
-      if (parsed.summary) lab.imgKoSummary = parsed.summary;
-      rootEl.querySelector('#lbImgPromptOut').value = lab.imgPromptOut;
-      rootEl.querySelector('#lbImgNegOut').value = lab.imgNegOut;
-      rootEl.querySelector('#lbImgKoSummary').value = lab.imgKoSummary;
+      const patch = { prompt: parsed.prompt };
+      if (parsed.negative || parsed.hasStructuredMarkers) patch.negative = parsed.negative;
+      if (parsed.summary) patch.summary = parsed.summary;
+      const draft = setImgEngineDraft(lab, eng, patch);
+      rootEl.querySelector('#lbImgPromptOut').value = draft.prompt;
+      rootEl.querySelector('#lbImgNegOut').value = draft.negative;
+      rootEl.querySelector('#lbImgKoSummary').value = draft.summary;
       renderImgEngineUI();
       B.saveState(false, 'immediate');
       return true;
@@ -3027,22 +3092,41 @@ ${src.blocksText}`;
           return;
         }
       }
-      ensureWorkLabData().imgPromptOut = val;
+      const lab = ensureWorkLabData();
+      setImgEngineDraft(lab, lab.imgEngine, { prompt: val });
       renderImgV4QuickBar();
       B.saveState(false, 'debounce');
     });
     rootEl.querySelector('#lbImgNegOut').addEventListener('input', (e) => {
-      ensureWorkLabData().imgNegOut = e.target.value;
+      const lab = ensureWorkLabData();
+      setImgEngineDraft(lab, lab.imgEngine, { negative: e.target.value });
       B.saveState(false, 'debounce');
     });
     rootEl.querySelector('#lbClearImgNegBtn').addEventListener('click', () => {
+      const lab = ensureWorkLabData();
+      setImgEngineDraft(lab, lab.imgEngine, { negative: '' });
       rootEl.querySelector('#lbImgNegOut').value = '';
-      ensureWorkLabData().imgNegOut = '';
       B.saveState(false, 'immediate');
     });
     rootEl.querySelector('#lbImgKoSummary').addEventListener('input', (e) => {
-      ensureWorkLabData().imgKoSummary = e.target.value;
+      const lab = ensureWorkLabData();
+      setImgEngineDraft(lab, lab.imgEngine, { summary: e.target.value });
       B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbClearImgAllBtn').addEventListener('click', () => {
+      const lab = ensureWorkLabData();
+      const eng = normalizeImgEngine(lab.imgEngine);
+      const cur = getImgEngineDraft(lab, eng);
+      if (!cur.prompt.trim() && !cur.negative.trim() && !cur.summary.trim()) {
+        return B.showToast('이미 비어 있는 상태입니다.');
+      }
+      setImgEngineDraft(lab, eng, { prompt: '', negative: '', summary: '' });
+      rootEl.querySelector('#lbImgPromptOut').value = '';
+      rootEl.querySelector('#lbImgNegOut').value = '';
+      rootEl.querySelector('#lbImgKoSummary').value = '';
+      renderImgEngineUI();
+      B.saveState(false, 'immediate');
+      B.showToast(`${getImgEngineLabel(eng)} 결과 칸을 모두 비웠습니다.`);
     });
 
     // Manual Import Box toggle & parse
@@ -3129,14 +3213,16 @@ ${src.blocksText}`;
         const parsed = parseImageAiOutput(raw, params.engine);
         const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
         const tLab = ensureWorkLabData(targetWork);
-        tLab.imgPromptOut = parsed.prompt;
-        tLab.imgNegOut = parsed.negative || '';
-        tLab.imgKoSummary = parsed.summary;
+        const savedDraft = setImgEngineDraft(tLab, params.engine, {
+          prompt: parsed.prompt,
+          negative: parsed.negative || '',
+          summary: parsed.summary
+        });
         B.saveState(false, 'immediate');
-        if (B.getActiveWork().id === work.id) {
-          rootEl.querySelector('#lbImgPromptOut').value = parsed.prompt;
-          rootEl.querySelector('#lbImgNegOut').value = parsed.negative || '';
-          rootEl.querySelector('#lbImgKoSummary').value = parsed.summary;
+        if (B.getActiveWork().id === work.id && normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value) === params.engine) {
+          rootEl.querySelector('#lbImgPromptOut').value = savedDraft.prompt;
+          rootEl.querySelector('#lbImgNegOut').value = savedDraft.negative;
+          rootEl.querySelector('#lbImgKoSummary').value = savedDraft.summary;
           renderImgEngineUI();
         }
         B.showToast(`🎨 ${getImgEngineLabel(params.engine)} 프롬프트 추출 완료!`, 'success');
@@ -3213,16 +3299,18 @@ ${src.blocksText}`;
         B.showToast(ok ? (eng === 'nai' ? '📋 NAI UC 복사 완료!' : '📋 PixAI 부정 복사 완료!') : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'load') {
         lab.imgEngine = eng;
-        lab.imgPromptOut = item.prompt;
-        lab.imgNegOut = item.negative || '';
-        lab.imgKoSummary = item.summary || '';
+        const loadedDraft = setImgEngineDraft(lab, eng, {
+          prompt: item.prompt,
+          negative: item.negative || '',
+          summary: item.summary || ''
+        });
         rootEl.querySelector('#lbImgEngine').value = eng;
-        rootEl.querySelector('#lbImgPromptOut').value = item.prompt;
-        rootEl.querySelector('#lbImgNegOut').value = item.negative || '';
-        rootEl.querySelector('#lbImgKoSummary').value = item.summary || '';
+        rootEl.querySelector('#lbImgPromptOut').value = loadedDraft.prompt;
+        rootEl.querySelector('#lbImgNegOut').value = loadedDraft.negative;
+        rootEl.querySelector('#lbImgKoSummary').value = loadedDraft.summary;
         renderImgEngineUI();
         B.saveState(false, 'immediate');
-        B.showToast(`"${item.title}" 프롬프트를 불러왔습니다.`);
+        B.showToast(`"${item.title}" (${getImgEngineLabel(eng)}) 프롬프트를 불러왔습니다.`);
       } else if (act === 'delete') {
         lab.savedPrompts = lab.savedPrompts.filter((x) => x.id !== item.id);
         B.saveState(false, 'immediate');
