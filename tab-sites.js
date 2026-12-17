@@ -224,6 +224,18 @@
       .st-cat-chip-del:hover { color: var(--danger); background: transparent; }
       .st-cat-chip.active .st-cat-chip-del { color: var(--primary-contrast, #fff); opacity: 0.85; }
       .st-cat-chip.active .st-cat-chip-del:hover { opacity: 1; color: #fecaca; }
+      .st-cat-chip-move {
+        border: none;
+        background: transparent;
+        padding: 3px 4px;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-muted);
+        border-radius: 0;
+      }
+      .st-cat-chip-move:hover:not(:disabled) { color: var(--primary); background: transparent; }
+      .st-cat-chip.active .st-cat-chip-move { color: var(--primary-contrast, #fff); opacity: 0.85; }
+      .st-cat-chip.active .st-cat-chip-move:hover:not(:disabled) { opacity: 1; }
       .st-cat-add {
         display: inline-flex;
         align-items: center;
@@ -380,7 +392,7 @@
 
           <!-- Sort Mode Banner -->
           <div id="stSortBanner" class="grid-sort-banner hidden">
-            <span>⋮⋮ 손잡이 드래그 · ▲▼로 사이트 순서 변경</span>
+            <span>⋮⋮ 드래그·▲▼로 사이트 순서 변경 / 태그·분류 ◀▶로 순서 변경</span>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button id="stSortAlphaBtn" type="button" class="btn-xs">🔤 가나다순</button>
               <button id="stExitSortBtn" type="button" class="btn-xs btn-primary">완료</button>
@@ -439,13 +451,16 @@
     }
 
     let tagHtml = `<button type="button" class="btn-xs ${siteTagFilter === '전체' ? 'btn-primary' : ''}" data-st-tag="전체">전체 (${list.length})</button>`;
-    tagHtml += statusTags.map((tag) => {
+    tagHtml += statusTags.map((tag, idx) => {
       const count = list.filter((x) => Array.isArray(x.tags) && x.tags.includes(tag)).length;
       const active = siteTagFilter === tag;
       return `
         <div class="st-cat-chip ${active ? 'active' : ''}">
           <button type="button" class="st-cat-chip-btn" data-st-tag="${B.escapeHtml(tag)}">${B.escapeHtml(tag)} (${count})</button>
-          <button type="button" class="st-cat-chip-del" data-st-del-tag="${B.escapeHtml(tag)}" title="'${B.escapeHtml(tag)}' 태그 삭제">×</button>
+          ${siteSortMode
+            ? `<button type="button" class="st-cat-chip-move" data-st-move-tag="left" data-tag-idx="${idx}" title="왼쪽으로 이동" ${idx === 0 ? 'disabled' : ''}>◀</button>
+               <button type="button" class="st-cat-chip-move" data-st-move-tag="right" data-tag-idx="${idx}" title="오른쪽으로 이동" ${idx === statusTags.length - 1 ? 'disabled' : ''}>▶</button>`
+            : `<button type="button" class="st-cat-chip-del" data-st-del-tag="${B.escapeHtml(tag)}" title="'${B.escapeHtml(tag)}' 태그 삭제">×</button>`}
         </div>
       `;
     }).join('');
@@ -464,13 +479,16 @@
     }
 
     let catHtml = `<button type="button" class="btn-xs ${siteCatFilter === '전체' ? 'btn-primary' : ''}" data-st-cat="전체">전체 (${list.length})</button>`;
-    catHtml += cats.map((cat) => {
+    catHtml += cats.map((cat, idx) => {
       const count = list.filter((x) => x.category === cat).length;
       const active = siteCatFilter === cat;
       return `
         <div class="st-cat-chip ${active ? 'active' : ''}">
           <button type="button" class="st-cat-chip-btn" data-st-cat="${B.escapeHtml(cat)}">${B.escapeHtml(cat)} (${count})</button>
-          <button type="button" class="st-cat-chip-del" data-st-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 분류 삭제">×</button>
+          ${siteSortMode
+            ? `<button type="button" class="st-cat-chip-move" data-st-move-cat="left" data-cat-idx="${idx}" title="왼쪽으로 이동" ${idx === 0 ? 'disabled' : ''}>◀</button>
+               <button type="button" class="st-cat-chip-move" data-st-move-cat="right" data-cat-idx="${idx}" title="오른쪽으로 이동" ${idx === cats.length - 1 ? 'disabled' : ''}>▶</button>`
+            : `<button type="button" class="st-cat-chip-del" data-st-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 분류 삭제">×</button>`}
         </div>
       `;
     }).join('');
@@ -696,6 +714,20 @@
     });
 
     rootEl.querySelector('#stTagFilterBar').addEventListener('click', async (e) => {
+      const moveBtn = e.target.closest('[data-st-move-tag]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.stMoveTag === 'left' ? -1 : 1;
+        const idx = parseInt(moveBtn.dataset.tagIdx, 10);
+        const tags = ensureSiteStatusTags();
+        const nextIdx = idx + dir;
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < tags.length) {
+          [tags[idx], tags[nextIdx]] = [tags[nextIdx], tags[idx]];
+          B.saveState(false, 'immediate');
+          renderSites();
+        }
+        return;
+      }
       const delBtn = e.target.closest('[data-st-del-tag]');
       if (delBtn) {
         e.stopPropagation();
@@ -746,6 +778,20 @@
     });
 
     rootEl.querySelector('#stCatFilterBar').addEventListener('click', async (e) => {
+      const moveBtn = e.target.closest('[data-st-move-cat]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.stMoveCat === 'left' ? -1 : 1;
+        const idx = parseInt(moveBtn.dataset.catIdx, 10);
+        const cats = ensureSiteCategories();
+        const nextIdx = idx + dir;
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < cats.length) {
+          [cats[idx], cats[nextIdx]] = [cats[nextIdx], cats[idx]];
+          B.saveState(false, 'immediate');
+          renderSites();
+        }
+        return;
+      }
       const delBtn = e.target.closest('[data-st-del-cat]');
       if (delBtn) {
         e.stopPropagation();

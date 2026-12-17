@@ -6,7 +6,70 @@
 
   const DEFAULT_SHARED_PERSONA_GROUPS = ['기본', '기타'];
   const DEFAULT_OOC_DRAWER_CATS = ['분량·전개', '관계·톤', '다인챗', '스킵·유저노트', '장기기억·타임라인', '제작자·팁'];
-  const DEFAULT_LORE_CATEGORIES = ['조연/인물', '장소/배경', '떡밥/비밀', '아이템/설정'];
+  const DEFAULT_LORE_CATEGORIES = ['조연/인물', '장소/배경', '떡밥/비밀', '아이템/설정', '조직/세력', '세계관/규칙'];
+  const GACHA_OOC_FOOTER = '지금까지의 사건·감정선·캐릭터 말투는 유지하되, 별도의 OOC 확인 답변 없이 위 상황을 자연스럽게 전개하며 즉시 롤플레잉을 이어갈 것.';
+  const DEFAULT_GACHA_GENRES = ['로맨스', '캠퍼스/일상', '스릴러/미스터리', '코미디/티키타카', '오피스/현대극', '판타지/오컬트'];
+  const DEFAULT_GACHA_MOODS = ['설렘·밀착', '질투·신경전', '오해·갈등', '일상·코미디', '반전·스릴'];
+  const MOOD_ICON_MAP = {
+    '설렘·밀착': '💕 ',
+    '질투·신경전': '⚡ ',
+    '오해·갈등': '🌧️ ',
+    '일상·코미디': '😆 ',
+    '반전·스릴': '🔮 '
+  };
+  const OFFLINE_EVENTS = {
+    '로맨스': [
+      { mood: '설렘·밀착', text: '갑작스러운 소나기에 두 사람만 좁은 처마 아래나 카페 구석에 갇혀 옷을 말리며 가까워지는 상황' },
+      { mood: '설렘·밀착', text: '상대가 평소와 다르게 열이 살짝 오르거나 컨디션이 무너져, 약해진 모습으로 유저에게 기대오는 상황' },
+      { mood: '일상·코미디', text: '우연히 마주친 제3자가 둘의 관계를 연인이나 특별한 사이로 오해해, 어색하게 말을 맞추게 되는 상황' },
+      { mood: '설렘·밀착', text: '유저가 무심코 흘린 소지품이나 옷에 밴 향기를 상대가 남몰래 챙겨두고 있었던 사실이 들키는 상황' },
+      { mood: '설렘·밀착', text: '정전이나 엘리베이터 일시 멈춤으로 어둠 속에 단둘이 남아, 평소 못 하던 진심이 새어 나오는 상황' },
+      { mood: '질투·신경전', text: '상대가 유저가 다른 사람과 다정하게 웃는 모습을 목격하고, 애써 티 안 내려다 질투가 터지는 상황' },
+      { mood: '질투·신경전', text: '유저에게 호감을 보이는 낯선 인물이나 경쟁 캐릭터가 등장해, 상대가 노골적으로 소유욕을 드러내는 상황' },
+      { mood: '오해·갈등', text: '상대가 유저를 지키려다 숨긴 사소한 거짓말이 들통나며, 서운함과 진심이 정면으로 부딪히는 상황' },
+      { mood: '반전·스릴', text: '오래전 두 사람이 이미 스쳐 지나갔거나 잊고 있던 결정적 인연의 흔적이 뜻밖의 장소에서 드러나는 상황' }
+    ],
+    '캠퍼스/일상': [
+      { mood: '설렘·밀착', text: '갑자기 교수님이나 선배의 급한 호출·과제 변경으로, 두 사람이 밤늦게 빈 강의실이나 동아리방에 남게 되는 상황' },
+      { mood: '일상·코미디', text: '축제나 MT 준비 도중 예상치 못한 사고(재료 누락, 우천 등)가 터져 둘이 급하게 수습하러 나서는 상황' },
+      { mood: '일상·코미디', text: '편의점이나 학교 앞 골목에서 평소 완벽해 보이던 상대의 허당기 넘치는 의외의 사생활을 목격하는 상황' },
+      { mood: '반전·스릴', text: '도서관이나 카페에서 자리가 없어 우연히 합석했다가, 노트나 핸드폰 화면에 뜬 뜻밖의 메모를 보게 되는 상황' },
+      { mood: '질투·신경전', text: '갑작스러운 팀플 조 편성이나 자리 배정으로 어색했던 인물과 억지로 한 팀이 되어 미묘한 신경전이 벌어지는 상황' },
+      { mood: '설렘·밀착', text: '막차를 놓치거나 지갑을 두고 나와, 어쩔 수 없이 상대의 도움을 받아 밤거리를 함께 걷게 되는 상황' },
+      { mood: '오해·갈등', text: '학과나 동아리 내 헛소문 때문에 두 사람 사이에 어색한 기류가 흐르며 단둘이 해명할 자리가 생기는 상황' }
+    ],
+    '스릴러/미스터리': [
+      { mood: '반전·스릴', text: '아무도 없어야 할 공간에서 발신인 불명의 쪽지나 낯선 물건이 발견되어 긴장감이 감도는 상황' },
+      { mood: '오해·갈등', text: '상대가 평소 절대 꺼내지 않던 과거의 흔적이나 숨겨둔 상처를 유저가 우연히 목격하고 정적이 흐르는 상황' },
+      { mood: '반전·스릴', text: '외부 연락이 갑자기 끊기거나 출입구가 잠겨, 누군가 의도적으로 판을 짰다는 의심이 드는 상황' },
+      { mood: '오해·갈등', text: '믿고 있던 조연의 말과 실제 정황이 미세하게 어긋나, 상대와 유저 중 한 명이 거짓말을 눈치채는 상황' },
+      { mood: '설렘·밀착', text: '추격자나 수상한 시선을 피해 좁은 공간에 급히 몸을 숨기며 숨소리가 들릴 만큼 밀착하게 되는 상황' },
+      { mood: '질투·신경전', text: '유저의 안전을 두고 상대와 다른 인물이 서로 다른 방식을 고집하며 팽팽한 기싸움을 벌이는 상황' }
+    ],
+    '코미디/티키타카': [
+      { mood: '일상·코미디', text: '사소한 내기나 게임에서 진 쪽이 하루 동안 상대의 소원을 들어주기로 했는데, 예상 밖의 조건이 걸리는 상황' },
+      { mood: '일상·코미디', text: '상대가 유저에게 보낼 메시지를 잘못 보내거나 말실수를 해서, 필사적으로 수습하려다 일이 더 커지는 상황' },
+      { mood: '일상·코미디', text: '요리나 조립 같은 간단한 일을 같이 하다가 대참사가 벌어져, 서로 네 탓이라며 투닥거리는 상황' },
+      { mood: '설렘·밀착', text: '길에서 만난 길고양이나 강아지가 유독 무뚝뚝한 상대에게만 달라붙어, 상대가 당황하며 의외의 다정한 면모를 보이는 상황' },
+      { mood: '반전·스릴', text: '둘이 몰래 땡땡이치거나 엉뚱한 일을 꾸미다가 하필 제일 걸리면 안 되는 사람과 딱 마주치는 상황' },
+      { mood: '질투·신경전', text: '상대가 인터넷에서 배운 어설픈 플러팅을 진지하게 써먹었다가, 옆 인물이 비웃으며 끼어드는 상황' }
+    ],
+    '오피스/현대극': [
+      { mood: '설렘·밀착', text: '중요한 미팅 직전 자료나 의상에 돌발 문제가 생겨, 두 사람이 비상계단이나 회의실에서 급히 수습하며 가까워지는 상황' },
+      { mood: '설렘·밀착', text: '야근 후 건물 난방이나 조명이 꺼진 사무실에 단둘이 남아, 직함 떼고 속마음을 나누게 되는 상황' },
+      { mood: '질투·신경전', text: '갑작스러운 지방 출장이나 외근 일정이 겹쳐, 경쟁 인물과 함께 같은 차를 타고 이동하게 되는 상황' },
+      { mood: '오해·갈등', text: '회식 자리에서 취한 상사나 동료를 피해 비상계단이나 휴게실로 잠깐 도망쳐 나왔다가, 뜻밖의 속사정을 듣게 되는 상황' },
+      { mood: '일상·코미디', text: '사내에 두 사람과 관련된 엉뚱한 소문이 돌기 시작해, 해명할지 모른 척할지 진지하게 논의하게 되는 상황' },
+      { mood: '반전·스릴', text: '프로젝트 내부 기밀이나 경쟁 팀의 움직임과 관련해 상대가 숨겨왔던 진짜 목적이 드러나는 상황' }
+    ],
+    '판타지/오컬트': [
+      { mood: '설렘·밀착', text: '갑작스러운 마력 폭주나 저주의 여파로 두 사람 사이에 일시적인 신체 감각 공유나 거리 제한이 걸리는 상황' },
+      { mood: '반전·스릴', text: '금지된 유물이나 고서에서 정체불명의 빛이 새어 나와, 주변 공간이 잠시 과거의 기억을 비추는 상황' },
+      { mood: '오해·갈등', text: '상대가 숨겨왔던 비인간적 본능이나 약점이 특정 조건 때문에 제어되지 않아 유저가 직접 진정시켜야 하는 상황' },
+      { mood: '설렘·밀착', text: '안전지대라 믿었던 거점에 낯선 결계 침입 흔적이 남아, 긴급히 몸을 숨기며 밀착하는 상황' },
+      { mood: '질투·신경전', text: '계약이나 표식을 둘러싸고 다른 세력의 인물이 유저에게 접근해 상대의 경계심과 독점욕이 폭발하는 상황' }
+    ]
+  };
   const DEFAULT_QNA_CATEGORIES = ['관계별', '외전', '기타'];
   const DEFAULT_SITE_CATEGORIES = ['주력', '가끔', '대기'];
   const DEFAULT_SITE_STATUS_TAGS = ['원본 ⭕', '원본 ❌', '미확인', '출첵 없음'];
@@ -503,6 +566,7 @@
   const OOC_FOOTER = '지금까지의 사건·감정선은 유지하되, 별도의 OOC 확인 답변 없이 위 규칙을 반영해 즉시 롤플레잉을 이어갈 것.';
 
   let activeSubTab = 'status';
+  let lastOfflineText = '';
   let drawerFilterCat = '전체';
   let drawerSearchQuery = '';
   let editingDrawerId = null;
@@ -840,6 +904,40 @@
         opacity: 0.85;
       }
       .ps-cat-chip.active .ps-cat-chip-del:hover { opacity: 1; color: #fecaca; }
+      .ps-cat-chip-move {
+        border: none;
+        background: transparent;
+        padding: 3px 4px;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-muted);
+        border-radius: 0;
+      }
+      .ps-cat-chip-move:hover:not(:disabled) { color: var(--primary); background: transparent; }
+      .ps-cat-chip.active .ps-cat-chip-move { color: var(--primary-contrast, #fff); opacity: 0.85; }
+      .ps-cat-chip.active .ps-cat-chip-move:hover:not(:disabled) { opacity: 1; }
+      .ps-ooc-bar {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        border: 1px solid var(--success-border);
+        background: var(--success-soft);
+        border-radius: var(--radius-sm);
+      }
+      .ps-check-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-sub);
+        cursor: pointer;
+        user-select: none;
+      }
+      .ps-check-line input { width: auto; margin: 0; accent-color: var(--primary); }
       .ps-cat-add {
         display: inline-flex;
         align-items: center;
@@ -1147,15 +1245,118 @@ ${masterText.trim()}`;
     selectEl.value = selectedValue && opts.includes(selectedValue) ? selectedValue : opts[0];
   }
 
+
+  /* ---------- Sudden Event Gacha Helpers (기존 work.pluginData.lab 100% 호환) ---------- */
+  function extractOocBlocks(text) {
+    if (!text) return [];
+    const src = String(text);
+    const results = [];
+    const startRe = /(\[|\()\s*OOC(?:\s*[:：]|\s+)/gi;
+    let m;
+    let cursor = 0;
+    while ((m = startRe.exec(src)) !== null) {
+      if (m.index < cursor) continue;
+      const openCh = m[1];
+      const closeCh = openCh === '[' ? ']' : ')';
+      let depth = 0;
+      let endIdx = -1;
+      for (let i = m.index; i < src.length; i++) {
+        if (src[i] === openCh) depth += 1;
+        else if (src[i] === closeCh) {
+          depth -= 1;
+          if (depth === 0) {
+            endIdx = i + 1;
+            break;
+          }
+        }
+      }
+      if (endIdx !== -1) {
+        const block = src.slice(m.index, endIdx).trim();
+        if (block) results.push(block);
+        cursor = endIdx;
+        startRe.lastIndex = endIdx;
+      }
+    }
+    return results;
+  }
+
+  function ensureGlobalGachaCats() {
+    const st = B.getState();
+    if (!st.pluginData || typeof st.pluginData !== 'object') st.pluginData = {};
+    if (!Array.isArray(st.pluginData.gachaGenres) || st.pluginData.gachaGenres.length === 0) {
+      st.pluginData.gachaGenres = [...DEFAULT_GACHA_GENRES];
+    }
+    if (!Array.isArray(st.pluginData.gachaMoods)) {
+      st.pluginData.gachaMoods = [...DEFAULT_GACHA_MOODS];
+    }
+    return st.pluginData;
+  }
+
+  function normalizeGachaMood(val) {
+    const legacyMap = {
+      '잔잔·설렘': '설렘·밀착',
+      '아찔·밀착': '설렘·밀착',
+      '유쾌·티키타카': '일상·코미디',
+      '긴장·갈등': '오해·갈등',
+      '반전·충격': '반전·스릴'
+    };
+    const mapped = legacyMap[val] || val;
+    const moods = ensureGlobalGachaCats().gachaMoods;
+    if (mapped === '전체 랜덤' || moods.includes(mapped)) return mapped;
+    return moods[0] || '전체 랜덤';
+  }
+
+  function ensureWorkGachaData(work = B.getActiveWork()) {
+    if (!work.pluginData || typeof work.pluginData !== 'object') work.pluginData = {};
+    if (!work.pluginData.lab || typeof work.pluginData.lab !== 'object') {
+      work.pluginData.lab = {};
+    }
+    const lab = work.pluginData.lab;
+    if (typeof lab.genre !== 'string' || !lab.genre) lab.genre = '로맨스';
+    lab.mood = normalizeGachaMood(lab.mood || '설렘·밀착');
+    if (typeof lab.gachaOutput !== 'string') lab.gachaOutput = '';
+    if (!Array.isArray(lab.savedEvents)) lab.savedEvents = [];
+    return lab;
+  }
+
+  function buildGachaPrompt({ genre, mood, keyword, useNote, currentNote }) {
+    const noteBlock = useNote && currentNote.trim()
+      ? `\n\n=== [현재 작품 유저노트 (관계·상황 참고)] ===\n${currentNote.trim()}`
+      : '';
+    const kwBlock = keyword.trim() ? `\n추가 반영 키워드/요소: ${keyword.trim()}` : '';
+    const moodText = mood === '전체 랜덤' ? '장르에 어울리는 다채로운 분위기 (설렘·긴장·코미디 골고루)' : mood;
+
+    return `당신은 장편 AI 캐릭터 롤플레이의 전개 막힘을 뚫어주는 시나리오 디렉터입니다.
+아래 조건에 맞춰 대화를 흥미롭게 흔들어줄 **돌발 이벤트 3가지**를 제안하세요. (뻔한 교통사고·기억상실 같은 클리셰 금지, 캐릭터의 감정선과 관계가 살아나는 구체적 상황 위주)
+
+[조건]
+장르: ${genre}
+분위기 필터: ${moodText}${kwBlock}
+
+[출력 형식 - 정확히 아래 형태로만 출력]
+[이벤트 1] 한 줄 제목
+상황: 사건 내용과 캐릭터의 예상 반응 (2줄 이내)
+OOC: [OOC: 다음 턴부터 자연스럽게 (여기에 바로 복붙할 수 있는 구체적 상황 투입 지시문 작성). ${GACHA_OOC_FOOTER}]
+
+[이벤트 2] 한 줄 제목
+상황: ...
+OOC: [OOC: ... ${GACHA_OOC_FOOTER}]
+
+[이벤트 3] 한 줄 제목
+상황: ...
+OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
+  }
+
   /* ---------- Rendering ---------- */
   function renderSkeleton(panelEl) {
     rootEl = panelEl;
     panelEl.innerHTML = `
-      <!-- Sub-navigation (5개 탭 분리: 상태창 1번 -> 즉석 OOC 2번 -> 프롬프트·양식 서랍 -> 공용 페르소나 -> 작품별 변환) -->
+      <!-- Sub-navigation (6개 탭: 상태창 -> 즉석OOC -> 서랍 -> 돌발이벤트 -> 공용페르소나 -> 작품변환) -->
       <div class="ps-subtabs">
         <button type="button" class="ps-subtab-btn active" data-ps-subtab="status">📊 상태창</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="ooc">🚑 즉석 OOC</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="drawer">🧰 프롬프트·양식 서랍</button>
+        <button type="button" class="ps-subtab-btn" data-ps-subtab="gacha">🎲 돌발 이벤트 뽑기</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="shared">🪪 공용 페르소나</button>
         <button type="button" class="ps-subtab-btn" data-ps-subtab="persona">✂️ 작품별 변환</button>
       </div>
@@ -1280,7 +1481,7 @@ ${masterText.trim()}`;
               <span class="field-label">⭐ 내 상태창 조합 프리셋 (전 작품 공용 · 동기화)</span>
             </div>
             <div class="inline-input-row" style="margin-bottom:8px;">
-              <input id="psStatusPresetNameInput" type="text" placeholder="프리셋 이름 (예: 멜팅 로맨스 ⭕, 스릴러 풀버전 ❌)" style="padding:7px 10px;font-size:13px;" />
+              <input id="psStatusPresetNameInput" type="text" placeholder="프리셋 이름 (예: 로맨스 덧붙이기 ⭕, 스릴러 풀세팅 ❌)" style="padding:7px 10px;font-size:13px;" />
               <button id="psSaveStatusPresetBtn" type="button" class="btn-soft btn-sm">⭐ 조합 저장</button>
             </div>
             <div id="psStatusPresetList" class="ps-slot-list"></div>
@@ -1380,7 +1581,7 @@ ${masterText.trim()}`;
             </div>
             <div class="studio-form-grid-3">
               <select id="psDrawerCatInput"></select>
-              <input id="psDrawerTitleInput" type="text" placeholder="제목 (예: 집통소 방지, 성관계 스킵 보고서)" />
+              <input id="psDrawerTitleInput" type="text" placeholder="제목 (예: 요약 방지, 장면 스킵 보고서)" />
               <input id="psDrawerNoteInput" type="text" placeholder="짧은 메모 / 사용 시점 (선택)" />
             </div>
             <textarea id="psDrawerTextInput" rows="5" placeholder="바로 복사해 쓸 OOC 명령어나 프롬프트 본문을 입력하세요."></textarea>
@@ -1403,7 +1604,7 @@ ${masterText.trim()}`;
 
           <!-- Drawer Sort Banner -->
           <div id="psDrawerSortBanner" class="grid-sort-banner hidden">
-            <span>⋮⋮ 손잡이 드래그 · ▲▼로 서랍 항목 순서 변경</span>
+            <span>⋮⋮ 드래그·▲▼로 서랍 항목 순서 변경 / 카테고리 ◀▶로 순서 변경</span>
             <button id="psExitDrawerSortBtn" type="button" class="btn-xs btn-primary">완료</button>
           </div>
 
@@ -1428,7 +1629,97 @@ ${masterText.trim()}`;
         </section>
       </div>
 
-      <!-- Sub-tab 3: Shared Personas -->
+      <!-- Sub-tab 4: Sudden Event Gacha (덕질공방에서 세팅실로 이관 · 서랍 다음 배치) -->
+      <div id="psPanel-gacha" class="ps-subpanel hidden">
+        <div class="ps-grid-2">
+          <section class="card">
+            <div class="step-head">
+              <div class="step-head-left">
+                <span class="step-tag">GACHA</span>
+                <div>
+                  <h2 class="step-title">돌발 이벤트 생성기</h2>
+                  <p class="step-desc">원하는 분위기 필터를 골라 바로 투입할 사건과 OOC 지시문을 뽑아줍니다.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">장르 (클릭 선택 · 커스텀 추가/삭제 가능)</label>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <div id="psGenreChipRow" class="ps-chip-row"></div>
+                <div class="ps-cat-add">
+                  <input id="psNewGenreInput" type="text" placeholder="장르 추가" maxlength="20" />
+                  <button id="psAddGenreBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">분위기 필터 칩 (오프라인 랜덤 · API 생성 모두 반영)</label>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <div id="psMoodChipRow" class="ps-chip-row"></div>
+                <div class="ps-cat-add">
+                  <input id="psNewMoodInput" type="text" placeholder="분위기 추가" maxlength="20" />
+                  <button id="psAddMoodBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:5px;">추가 키워드 / 원하는 요소 (AI 생성용 · 선택)</label>
+              <input id="psKeywordInput" type="text" placeholder="예: 비 오는 밤, 질투 유발, 과거 비밀 단서, 단둘이 갇힘" />
+            </div>
+
+            <div class="field-group">
+              <label class="ps-check-line">
+                <input id="psUseNoteChk" type="checkbox" checked />
+                <span>현재 작품의 유저노트(STEP 2) 관계·상황 자동 반영</span>
+              </label>
+              <div id="psNoteStatusHint" class="form-help"></div>
+            </div>
+
+            <div class="action-row">
+              <button id="psOfflineRollBtn" type="button" class="btn-soft grow">🎲 오프라인 랜덤 뽑기</button>
+              <button id="psAiRollBtn" type="button" class="btn-primary grow">
+                <span id="psGachaSpinner" class="spinner hidden"></span>
+                <span>✨ API 맞춤 이벤트 3종</span>
+              </button>
+            </div>
+            <div class="action-row" style="margin-top:8px;">
+              <button id="psCopyGachaPromptBtn" type="button" class="btn-sm btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 돌발 이벤트 생성 프롬프트 복사">📋 수동 생성 프롬프트 복사</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="step-head">
+              <div class="step-head-left">
+                <span class="step-tag">RESULT</span>
+                <h2 class="step-title">뽑힌 이벤트 &amp; 보관함</h2>
+              </div>
+              <div class="ps-chip-row">
+                <button type="button" class="btn-xs" data-expand-target="psGachaOutput">↕️ 넓게 보기</button>
+                <button id="psCopyOocOnlyBtn" type="button" class="btn-xs btn-success" title="채팅창에 바로 붙여넣을 [OOC: ...] 부분만 복사">📋 OOC만 복사</button>
+                <button id="psCopyGachaOutBtn" type="button" class="btn-xs">📋 전체 복사</button>
+                <button id="psSaveEventBtn" type="button" class="btn-xs btn-soft">⭐ 보관함 저장</button>
+              </div>
+            </div>
+
+            <div id="psOocQuickBar" class="ps-ooc-bar hidden"></div>
+
+            <textarea id="psGachaOutput" rows="10" placeholder="왼쪽에서 분위기 칩을 고르고 뽑거나, 외부 웹 AI에서 받은 이벤트 3종 답변을 그대로 붙여넣어 보세요.&#10;[OOC: ...] 블록이 여러 개면 상단에 [이벤트 1·2·3 OOC 복사] 버튼이 자동으로 생성됩니다."></textarea>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
+
+            <div class="field-header">
+              <span class="field-label">⭐ 이 작품에 찜해둔 전개 아이디어</span>
+              <span id="psSavedEventsCount" style="font-size:12px;color:var(--text-muted);">0개</span>
+            </div>
+            <div id="psSavedEventsList" class="ps-slot-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Sub-tab 5: Shared Personas -->
       <div id="psPanel-shared" class="ps-subpanel hidden">
         <section class="card">
           <div class="step-head">
@@ -1478,7 +1769,7 @@ ${masterText.trim()}`;
 
           <!-- Shared Persona Sort Banner -->
           <div id="psSpSortBanner" class="grid-sort-banner hidden">
-            <span>⋮⋮ 손잡이 드래그 · ▲▼로 공용 페르소나 순서 변경</span>
+            <span>⋮⋮ 드래그·▲▼로 공용 페르소나 순서 변경 / 카테고리 ◀▶로 순서 변경</span>
             <button id="psExitSpSortBtn" type="button" class="btn-xs btn-primary">완료</button>
           </div>
 
@@ -1870,13 +2161,16 @@ ${masterText.trim()}`;
 
     const filterBar = rootEl.querySelector('#psDrawerFilterBar');
     let chipsHtml = `<button type="button" class="btn-xs ${drawerFilterCat === '전체' ? 'btn-primary' : ''}" data-ps-drawer-cat="전체">전체 (${items.length})</button>`;
-    chipsHtml += cats.map((cat) => {
+    chipsHtml += cats.map((cat, idx) => {
       const count = items.filter((x) => x.category === cat).length;
       const active = drawerFilterCat === cat;
       return `
         <div class="ps-cat-chip ${active ? 'active' : ''}">
           <button type="button" class="ps-cat-chip-btn" data-ps-drawer-cat="${B.escapeHtml(cat)}">${B.escapeHtml(cat)} (${count})</button>
-          <button type="button" class="ps-cat-chip-del" data-ps-drawer-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 카테고리 삭제">×</button>
+          ${drawerSortMode
+            ? `<button type="button" class="ps-cat-chip-move" data-ps-drawer-move-cat="left" data-cat-idx="${idx}" title="왼쪽으로 이동" ${idx === 0 ? 'disabled' : ''}>◀</button>
+               <button type="button" class="ps-cat-chip-move" data-ps-drawer-move-cat="right" data-cat-idx="${idx}" title="오른쪽으로 이동" ${idx === cats.length - 1 ? 'disabled' : ''}>▶</button>`
+            : `<button type="button" class="ps-cat-chip-del" data-ps-drawer-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 카테고리 삭제">×</button>`}
         </div>
       `;
     }).join('');
@@ -1986,13 +2280,16 @@ ${masterText.trim()}`;
 
     const filterBar = rootEl.querySelector('#psSpFilterBar');
     let chipsHtml = `<button type="button" class="btn-xs ${spFilterGroup === '전체' ? 'btn-primary' : ''}" data-ps-sp-group="전체">전체 (${items.length})</button>`;
-    chipsHtml += groups.map((g) => {
+    chipsHtml += groups.map((g, idx) => {
       const count = items.filter((x) => x.group === g).length;
       const active = spFilterGroup === g;
       return `
         <div class="ps-cat-chip ${active ? 'active' : ''}">
           <button type="button" class="ps-cat-chip-btn" data-ps-sp-group="${B.escapeHtml(g)}">${B.escapeHtml(g)} (${count})</button>
-          <button type="button" class="ps-cat-chip-del" data-ps-sp-del-group="${B.escapeHtml(g)}" title="'${B.escapeHtml(g)}' 카테고리 삭제">×</button>
+          ${spSortMode
+            ? `<button type="button" class="ps-cat-chip-move" data-ps-sp-move-group="left" data-grp-idx="${idx}" title="왼쪽으로 이동" ${idx === 0 ? 'disabled' : ''}>◀</button>
+               <button type="button" class="ps-cat-chip-move" data-ps-sp-move-group="right" data-grp-idx="${idx}" title="오른쪽으로 이동" ${idx === groups.length - 1 ? 'disabled' : ''}>▶</button>`
+            : `<button type="button" class="ps-cat-chip-del" data-ps-sp-del-group="${B.escapeHtml(g)}" title="'${B.escapeHtml(g)}' 카테고리 삭제">×</button>`}
         </div>
       `;
     }).join('');
@@ -2086,10 +2383,107 @@ ${masterText.trim()}`;
     }).join('');
   }
 
+
+  /* --- Render Sub-tab 4: Sudden Event Gacha --- */
+  function renderGachaGenreChips(currentGenre) {
+    const genres = ensureGlobalGachaCats().gachaGenres;
+    const row = rootEl.querySelector('#psGenreChipRow');
+    if (!row) return;
+    row.innerHTML = genres.map((g) => {
+      const active = g === currentGenre;
+      return `
+        <div class="ps-cat-chip ${active ? 'active' : ''}">
+          <button type="button" class="ps-cat-chip-btn" data-ps-genre="${B.escapeHtml(g)}">${B.escapeHtml(g)}</button>
+          ${genres.length > 1 ? `<button type="button" class="ps-cat-chip-del" data-ps-del-genre="${B.escapeHtml(g)}" title="'${B.escapeHtml(g)}' 장르 삭제">×</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderGachaMoodChips(currentMood) {
+    const moods = ensureGlobalGachaCats().gachaMoods;
+    const row = rootEl.querySelector('#psMoodChipRow');
+    if (!row) return;
+    let html = moods.map((m) => {
+      const active = m === currentMood;
+      const icon = MOOD_ICON_MAP[m] || '';
+      return `
+        <div class="ps-cat-chip ${active ? 'active' : ''}">
+          <button type="button" class="ps-cat-chip-btn" data-ps-mood="${B.escapeHtml(m)}">${icon}${B.escapeHtml(m)}</button>
+          <button type="button" class="ps-cat-chip-del" data-ps-del-mood="${B.escapeHtml(m)}" title="'${B.escapeHtml(m)}' 분위기 삭제">×</button>
+        </div>
+      `;
+    }).join('');
+    html += `<button type="button" class="btn-xs ${currentMood === '전체 랜덤' ? 'btn-primary' : ''}" data-ps-mood="전체 랜덤">🎲 전체 랜덤</button>`;
+    row.innerHTML = html;
+  }
+
+  function renderGachaOocQuickBar() {
+    if (!rootEl) return;
+    const bar = rootEl.querySelector('#psOocQuickBar');
+    const txt = rootEl.querySelector('#psGachaOutput').value || '';
+    const oocs = extractOocBlocks(txt);
+    if (oocs.length <= 1) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <span style="font-size:12px;font-weight:700;color:var(--success);">💬 원하는 이벤트 OOC만 골라 복사:</span>
+      ${oocs.map((_, idx) => `<button type="button" class="btn-xs btn-success" data-ps-quick-ooc="${idx}">이벤트 ${idx + 1} OOC 복사</button>`).join('')}
+    `;
+  }
+
+  function renderSavedGachaEvents() {
+    const lab = ensureWorkGachaData();
+    const listEl = rootEl.querySelector('#psSavedEventsList');
+    rootEl.querySelector('#psSavedEventsCount').textContent = `${lab.savedEvents.length}개`;
+    if (lab.savedEvents.length === 0) {
+      listEl.innerHTML = '<div class="ps-empty">아직 찜해둔 이벤트가 없습니다. 마음에 드는 전개가 나오면 [⭐ 보관함 저장]을 눌러두세요.</div>';
+      return;
+    }
+    listEl.innerHTML = lab.savedEvents.map((ev) => `
+      <div class="ps-slot-card">
+        <div class="ps-slot-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="badge">${B.escapeHtml(ev.tag || '이벤트')}</span>
+            <strong style="font-size:13px;">${B.escapeHtml(ev.title)}</strong>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" class="btn-xs btn-success" data-ps-ev-act="copy-ooc" data-ev-id="${ev.id}">📋 OOC 복사</button>
+            <button type="button" class="btn-xs" data-ps-ev-act="copy" data-ev-id="${ev.id}">📋 전체 복사</button>
+            <button type="button" class="btn-xs" data-ps-ev-act="load" data-ev-id="${ev.id}">불러오기</button>
+            <button type="button" class="btn-xs btn-danger-soft" data-ps-ev-act="delete" data-ev-id="${ev.id}">삭제</button>
+          </div>
+        </div>
+        <div class="ps-slot-body">${B.escapeHtml(ev.text)}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderGachaSection() {
+    if (!rootEl) return;
+    const work = B.getActiveWork();
+    const lab = ensureWorkGachaData(work);
+    const noteLen = (work.currentNote || '').trim().length;
+    const gGenres = ensureGlobalGachaCats().gachaGenres;
+    if (!gGenres.includes(lab.genre)) lab.genre = gGenres[0] || '로맨스';
+    renderGachaGenreChips(lab.genre);
+    renderGachaMoodChips(lab.mood);
+    rootEl.querySelector('#psGachaOutput').value = lab.gachaOutput || '';
+    rootEl.querySelector('#psNoteStatusHint').textContent = noteLen > 0
+      ? `✅ 현재 작품 "${work.title}"의 유저노트(${noteLen.toLocaleString()}자)가 연동 준비되었습니다.`
+      : `ℹ️ 현재 작품 "${work.title}"의 STEP 2 유저노트가 비어 있습니다. (체크해도 일반 생성으로 동작)`;
+    renderGachaOocQuickBar();
+    renderSavedGachaEvents();
+  }
+
   function renderAll() {
     if (!rootEl) return;
     renderStatusAndOocSection();
     renderDrawerSection();
+    renderGachaSection();
     renderSharedPersonaSection();
     renderPersonaSection();
     switchSubTab(activeSubTab);
@@ -2116,6 +2510,7 @@ ${masterText.trim()}`;
       if (rootEl) {
         renderStatusPresets();
         renderDrawerSection();
+        renderGachaSection();
         renderSharedPersonaSection();
       }
     });
@@ -2469,6 +2864,20 @@ ${masterText.trim()}`;
     });
 
     rootEl.querySelector('#psDrawerFilterBar').addEventListener('click', async (e) => {
+      const moveBtn = e.target.closest('[data-ps-drawer-move-cat]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.psDrawerMoveCat === 'left' ? -1 : 1;
+        const idx = parseInt(moveBtn.dataset.catIdx, 10);
+        const cats = ensureOocDrawerCats();
+        const nextIdx = idx + dir;
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < cats.length) {
+          [cats[idx], cats[nextIdx]] = [cats[nextIdx], cats[idx]];
+          B.saveState(false, 'immediate');
+          renderDrawerSection();
+        }
+        return;
+      }
       const delBtn = e.target.closest('[data-ps-drawer-del-cat]');
       if (delBtn) {
         e.stopPropagation();
@@ -2619,6 +3028,247 @@ ${masterText.trim()}`;
       }
     });
 
+
+    /* --- 2.5 Sudden Event Gacha Events (세팅실 이관) --- */
+    const addGachaGenre = () => {
+      const inp = rootEl.querySelector('#psNewGenreInput');
+      const val = inp.value.trim();
+      if (!val) return B.showToast('추가할 장르 이름을 입력해 주세요.', 'error');
+      const genres = ensureGlobalGachaCats().gachaGenres;
+      if (genres.includes(val)) return B.showToast(`"${val}" 장르가 이미 있습니다.`, 'error');
+      genres.push(val);
+      ensureWorkGachaData().genre = val;
+      inp.value = '';
+      B.saveState(false, 'immediate');
+      renderGachaGenreChips(val);
+      B.showToast(`"${val}" 장르를 추가했습니다!`, 'success');
+    };
+
+    rootEl.querySelector('#psAddGenreBtn').addEventListener('click', addGachaGenre);
+    rootEl.querySelector('#psNewGenreInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) addGachaGenre();
+    });
+
+    rootEl.querySelector('#psGenreChipRow').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-ps-del-genre]');
+      if (delBtn) {
+        e.stopPropagation();
+        const g = delBtn.dataset.psDelGenre;
+        const genres = ensureGlobalGachaCats().gachaGenres;
+        if (genres.length <= 1) return B.showToast('최소 1개 이상의 장르가 필요합니다.', 'error');
+        ensureGlobalGachaCats().gachaGenres = genres.filter((x) => x !== g);
+        const lab = ensureWorkGachaData();
+        if (lab.genre === g) lab.genre = ensureGlobalGachaCats().gachaGenres[0];
+        B.saveState(false, 'immediate');
+        renderGachaGenreChips(lab.genre);
+        B.showToast(`"${g}" 장르를 삭제했습니다.`);
+        return;
+      }
+      const btn = e.target.closest('[data-ps-genre]');
+      if (!btn) return;
+      const g = btn.dataset.psGenre;
+      ensureWorkGachaData().genre = g;
+      renderGachaGenreChips(g);
+      B.saveState(false, 'immediate');
+    });
+
+    const addGachaMood = () => {
+      const inp = rootEl.querySelector('#psNewMoodInput');
+      const val = inp.value.trim();
+      if (!val) return B.showToast('추가할 분위기 이름을 입력해 주세요.', 'error');
+      if (val === '전체 랜덤') return B.showToast('"전체 랜덤"은 기본 고정 항목입니다.', 'error');
+      const moods = ensureGlobalGachaCats().gachaMoods;
+      if (moods.includes(val)) return B.showToast(`"${val}" 분위기가 이미 있습니다.`, 'error');
+      moods.push(val);
+      ensureWorkGachaData().mood = val;
+      inp.value = '';
+      B.saveState(false, 'immediate');
+      renderGachaMoodChips(val);
+      B.showToast(`"${val}" 분위기를 추가했습니다!`, 'success');
+    };
+
+    rootEl.querySelector('#psAddMoodBtn').addEventListener('click', addGachaMood);
+    rootEl.querySelector('#psNewMoodInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) addGachaMood();
+    });
+
+    rootEl.querySelector('#psMoodChipRow').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-ps-del-mood]');
+      if (delBtn) {
+        e.stopPropagation();
+        const m = delBtn.dataset.psDelMood;
+        ensureGlobalGachaCats().gachaMoods = ensureGlobalGachaCats().gachaMoods.filter((x) => x !== m);
+        const lab = ensureWorkGachaData();
+        if (lab.mood === m) lab.mood = ensureGlobalGachaCats().gachaMoods[0] || '전체 랜덤';
+        B.saveState(false, 'immediate');
+        renderGachaMoodChips(lab.mood);
+        B.showToast(`"${m}" 분위기를 삭제했습니다.`);
+        return;
+      }
+      const btn = e.target.closest('[data-ps-mood]');
+      if (!btn) return;
+      const mood = btn.dataset.psMood;
+      ensureWorkGachaData().mood = mood;
+      renderGachaMoodChips(mood);
+      B.saveState(false, 'immediate');
+    });
+
+    rootEl.querySelector('#psGachaOutput').addEventListener('input', (e) => {
+      ensureWorkGachaData().gachaOutput = e.target.value;
+      renderGachaOocQuickBar();
+      B.saveState(false, 'debounce');
+    });
+
+    rootEl.querySelector('#psOocQuickBar').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-ps-quick-ooc]');
+      if (!btn) return;
+      const idx = parseInt(btn.dataset.psQuickOoc, 10);
+      const oocs = extractOocBlocks(rootEl.querySelector('#psGachaOutput').value);
+      if (!oocs[idx]) return;
+      const ok = await B.copyToClipboard(oocs[idx]);
+      B.showToast(ok ? `이벤트 ${idx + 1} OOC 지시문을 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    rootEl.querySelector('#psOfflineRollBtn').addEventListener('click', () => {
+      const lab = ensureWorkGachaData();
+      const genre = lab.genre || ensureGlobalGachaCats().gachaGenres[0] || '로맨스';
+      const mood = lab.mood || '전체 랜덤';
+      const allItems = Object.values(OFFLINE_EVENTS).flat();
+      const genrePool = OFFLINE_EVENTS[genre] || allItems;
+
+      let pool = mood === '전체 랜덤'
+        ? genrePool
+        : genrePool.filter((item) => item.mood === mood);
+
+      if (pool.length === 0) {
+        pool = allItems.filter((item) => item.mood === mood);
+        if (pool.length === 0) pool = genrePool;
+      }
+
+      const candidates = pool.length > 1 ? pool.filter((item) => item.text !== lastOfflineText) : pool;
+      const pickedObj = candidates[Math.floor(Math.random() * candidates.length)];
+      const picked = pickedObj.text;
+      const toneLabel = mood === '전체 랜덤' ? pickedObj.mood : mood;
+      lastOfflineText = picked;
+
+      const formatted = `[랜덤 돌발 이벤트 · ${genre} / ${toneLabel}]\n상황: ${picked}\n\n[OOC: 다음 턴부터 ${picked}이 자연스럽게 벌어지도록 전개하며 전체 분위기는 '${toneLabel}' 톤으로 맞출 것. ${GACHA_OOC_FOOTER}]`;
+      rootEl.querySelector('#psGachaOutput').value = formatted;
+      lab.gachaOutput = formatted;
+      renderGachaOocQuickBar();
+      B.saveState(false, 'immediate');
+      B.showToast(`🎲 [${genre} · ${toneLabel}] 돌발 이벤트를 뽑았습니다! [📋 OOC만 복사]로 바로 투입해 보세요.`, 'success');
+    });
+
+    rootEl.querySelector('#psCopyGachaPromptBtn').addEventListener('click', async () => {
+      const work = B.getActiveWork();
+      const lab = ensureWorkGachaData(work);
+      const promptText = buildGachaPrompt({
+        genre: lab.genre || ensureGlobalGachaCats().gachaGenres[0] || '로맨스',
+        mood: lab.mood || '전체 랜덤',
+        keyword: rootEl.querySelector('#psKeywordInput').value,
+        useNote: rootEl.querySelector('#psUseNoteChk').checked,
+        currentNote: work.currentNote || ''
+      });
+      const ok = await B.copyToClipboard(promptText);
+      B.showToast(ok ? '돌발 이벤트 생성 프롬프트를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    rootEl.querySelector('#psAiRollBtn').addEventListener('click', async () => {
+      const work = B.getActiveWork();
+      const lab = ensureWorkGachaData(work);
+      const btn = rootEl.querySelector('#psAiRollBtn');
+      const spinner = rootEl.querySelector('#psGachaSpinner');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      try {
+        const promptText = buildGachaPrompt({
+          genre: lab.genre || ensureGlobalGachaCats().gachaGenres[0] || '로맨스',
+          mood: lab.mood || '전체 랜덤',
+          keyword: rootEl.querySelector('#psKeywordInput').value,
+          useNote: rootEl.querySelector('#psUseNoteChk').checked,
+          currentNote: work.currentNote || ''
+        });
+        const out = await B.callGeminiAPI(promptText, null, { rawOutput: true });
+        const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
+        ensureWorkGachaData(targetWork).gachaOutput = out.trim();
+        B.saveState(false, 'immediate');
+        if (B.getActiveWork().id === work.id) {
+          rootEl.querySelector('#psGachaOutput').value = out.trim();
+          renderGachaOocQuickBar();
+        }
+        B.showToast('✨ 맞춤 돌발 이벤트 3종 생성 완료!', 'success');
+      } catch (err) {
+        B.showToast(`생성 실패: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
+    rootEl.querySelector('#psCopyOocOnlyBtn').addEventListener('click', async () => {
+      const txt = rootEl.querySelector('#psGachaOutput').value.trim();
+      if (!txt) return B.showToast('복사할 이벤트가 비어 있습니다.', 'error');
+      const oocs = extractOocBlocks(txt);
+      if (oocs.length === 0) {
+        return B.showToast('[OOC: ...] 형식을 찾지 못했습니다. 전체 복사를 이용해 주세요.', 'error');
+      }
+      const ok = await B.copyToClipboard(oocs[0]);
+      if (!ok) return B.showToast('복사에 실패했습니다.', 'error');
+      if (oocs.length > 1) {
+        B.showToast('이벤트 1 OOC를 복사했습니다! (2·3번은 위 초록 버튼으로 바로 복사 가능)', 'success');
+      } else {
+        B.showToast('채팅 투입용 [OOC: ...] 지시문만 깔끔하게 복사했습니다!', 'success');
+      }
+    });
+
+    rootEl.querySelector('#psCopyGachaOutBtn').addEventListener('click', async () => {
+      const txt = rootEl.querySelector('#psGachaOutput').value.trim();
+      if (!txt) return B.showToast('복사할 이벤트가 비어 있습니다.', 'error');
+      const ok = await B.copyToClipboard(txt);
+      B.showToast(ok ? '이벤트 전체 내용을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    rootEl.querySelector('#psSaveEventBtn').addEventListener('click', () => {
+      const txt = rootEl.querySelector('#psGachaOutput').value.trim();
+      if (!txt) return B.showToast('저장할 이벤트 내용이 비어 있습니다.', 'error');
+      const lab = ensureWorkGachaData();
+      const tag = `${lab.genre || '로맨스'} · ${lab.mood}`;
+      const lines = txt.split('\n').map((l) => l.trim()).filter(Boolean);
+      const summaryLine = lines.find((l) => l.startsWith('상황:')) || lines[0] || '저장된 이벤트';
+      const title = summaryLine.replace(/^(상황:\s*|\[.*?\]\s*)/, '').slice(0, 28) || '저장된 이벤트';
+      lab.savedEvents.unshift({ id: B.uid('ev'), tag, title, text: txt });
+      B.saveState(false, 'immediate');
+      renderSavedGachaEvents();
+      B.showToast('전개 보관함에 저장했습니다!', 'success');
+    });
+
+    rootEl.querySelector('#psSavedEventsList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-ps-ev-act]');
+      if (!btn) return;
+      const lab = ensureWorkGachaData();
+      const item = lab.savedEvents.find((x) => x.id === btn.dataset.evId);
+      if (!item) return;
+      const act = btn.dataset.psEvAct;
+      if (act === 'copy-ooc') {
+        const oocs = extractOocBlocks(item.text);
+        const targetText = oocs.length > 0 ? oocs.join('\n\n') : item.text;
+        const ok = await B.copyToClipboard(targetText);
+        B.showToast(ok ? (oocs.length > 0 ? 'OOC 지시문만 복사 완료!' : '전체 내용 복사 완료!') : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      } else if (act === 'copy') {
+        const ok = await B.copyToClipboard(item.text);
+        B.showToast(ok ? '이벤트 전체 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      } else if (act === 'load') {
+        rootEl.querySelector('#psGachaOutput').value = item.text;
+        lab.gachaOutput = item.text;
+        renderGachaOocQuickBar();
+        B.saveState(false, 'immediate');
+      } else if (act === 'delete') {
+        lab.savedEvents = lab.savedEvents.filter((x) => x.id !== item.id);
+        B.saveState(false, 'immediate');
+        renderSavedGachaEvents();
+      }
+    });
+
     /* --- 3. Shared Personas Events --- */
     const openSpForm = (item = null) => {
       const box = rootEl.querySelector('#psSpFormBox');
@@ -2697,6 +3347,20 @@ ${masterText.trim()}`;
     });
 
     rootEl.querySelector('#psSpFilterBar').addEventListener('click', async (e) => {
+      const moveBtn = e.target.closest('[data-ps-sp-move-group]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.psSpMoveGroup === 'left' ? -1 : 1;
+        const idx = parseInt(moveBtn.dataset.grpIdx, 10);
+        const groups = ensureSharedPersonaGroups();
+        const nextIdx = idx + dir;
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < groups.length) {
+          [groups[idx], groups[nextIdx]] = [groups[nextIdx], groups[idx]];
+          B.saveState(false, 'immediate');
+          renderSharedPersonaSection();
+        }
+        return;
+      }
       const delBtn = e.target.closest('[data-ps-sp-del-group]');
       if (delBtn) {
         e.stopPropagation();

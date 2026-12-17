@@ -4,90 +4,14 @@
   const B = window.StudioBridge;
   if (!B) return;
 
-  const OOC_FOOTER = '지금까지의 사건·감정선·캐릭터 말투는 유지하되, 별도의 OOC 확인 답변 없이 위 상황을 자연스럽게 전개하며 즉시 롤플레잉을 이어갈 것.';
-
-  const DEFAULT_GACHA_GENRES = ['로맨스', '캠퍼스/일상', '스릴러/미스터리', '코미디/티키타카', '오피스/현대극', '판타지/오컬트'];
-  const DEFAULT_GACHA_MOODS = ['설렘·밀착', '질투·신경전', '오해·갈등', '일상·코미디', '반전·스릴'];
-  const MOOD_ICON_MAP = {
-    '설렘·밀착': '💕 ',
-    '질투·신경전': '⚡ ',
-    '오해·갈등': '🌧️ ',
-    '일상·코미디': '😆 ',
-    '반전·스릴': '🔮 '
-  };
-
-  /* 무료 오프라인 풀 (장르별 + 분위기 태그 매칭) */
-  const OFFLINE_EVENTS = {
-    '로맨스': [
-      { mood: '설렘·밀착', text: '갑작스러운 소나기에 두 사람만 좁은 처마 아래나 카페 구석에 갇혀 옷을 말리며 가까워지는 상황' },
-      { mood: '설렘·밀착', text: '상대가 평소와 다르게 열이 살짝 오르거나 컨디션이 무너져, 약해진 모습으로 유저에게 기대오는 상황' },
-      { mood: '일상·코미디', text: '우연히 마주친 제3자가 둘의 관계를 연인이나 특별한 사이로 오해해, 어색하게 말을 맞추게 되는 상황' },
-      { mood: '설렘·밀착', text: '유저가 무심코 흘린 소지품이나 옷에 밴 향기를 상대가 남몰래 챙겨두고 있었던 사실이 들키는 상황' },
-      { mood: '설렘·밀착', text: '정전이나 엘리베이터 일시 멈춤으로 어둠 속에 단둘이 남아, 평소 못 하던 진심이 새어 나오는 상황' },
-      { mood: '질투·신경전', text: '상대가 유저가 다른 사람과 다정하게 웃는 모습을 목격하고, 애써 티 안 내려다 질투가 터지는 상황' },
-      { mood: '질투·신경전', text: '유저에게 호감을 보이는 낯선 인물이나 경쟁 캐릭터가 등장해, 상대가 노골적으로 소유욕을 드러내는 상황' },
-      { mood: '오해·갈등', text: '상대가 유저를 지키려다 숨긴 사소한 거짓말이 들통나며, 서운함과 진심이 정면으로 부딪히는 상황' },
-      { mood: '반전·스릴', text: '오래전 두 사람이 이미 스쳐 지나갔거나 잊고 있던 결정적 인연의 흔적이 뜻밖의 장소에서 드러나는 상황' }
-    ],
-    '캠퍼스/일상': [
-      { mood: '설렘·밀착', text: '갑자기 교수님이나 선배의 급한 호출·과제 변경으로, 두 사람이 밤늦게 빈 강의실이나 동아리방에 남게 되는 상황' },
-      { mood: '일상·코미디', text: '축제나 MT 준비 도중 예상치 못한 사고(재료 누락, 우천 등)가 터져 둘이 급하게 수습하러 나서는 상황' },
-      { mood: '일상·코미디', text: '편의점이나 학교 앞 골목에서 평소 완벽해 보이던 상대의 허당기 넘치는 의외의 사생활을 목격하는 상황' },
-      { mood: '반전·스릴', text: '도서관이나 카페에서 자리가 없어 우연히 합석했다가, 노트나 핸드폰 화면에 뜬 뜻밖의 메모를 보게 되는 상황' },
-      { mood: '질투·신경전', text: '갑작스러운 팀플 조 편성이나 자리 배정으로 어색했던 인물과 억지로 한 팀이 되어 미묘한 신경전이 벌어지는 상황' },
-      { mood: '설렘·밀착', text: '막차를 놓치거나 지갑을 두고 나와, 어쩔 수 없이 상대의 도움을 받아 밤거리를 함께 걷게 되는 상황' },
-      { mood: '오해·갈등', text: '학과나 동아리 내 헛소문 때문에 두 사람 사이에 어색한 기류가 흐르며 단둘이 해명할 자리가 생기는 상황' }
-    ],
-    '스릴러/미스터리': [
-      { mood: '반전·스릴', text: '아무도 없어야 할 공간에서 발신인 불명의 쪽지나 낯선 물건이 발견되어 긴장감이 감도는 상황' },
-      { mood: '오해·갈등', text: '상대가 평소 절대 꺼내지 않던 과거의 흔적이나 숨겨둔 상처를 유저가 우연히 목격하고 정적이 흐르는 상황' },
-      { mood: '반전·스릴', text: '외부 연락이 갑자기 끊기거나 출입구가 잠겨, 누군가 의도적으로 판을 짰다는 의심이 드는 상황' },
-      { mood: '오해·갈등', text: '믿고 있던 조연의 말과 실제 정황이 미세하게 어긋나, 상대와 유저 중 한 명이 거짓말을 눈치채는 상황' },
-      { mood: '설렘·밀착', text: '추격자나 수상한 시선을 피해 좁은 공간에 급히 몸을 숨기며 숨소리가 들릴 만큼 밀착하게 되는 상황' },
-      { mood: '질투·신경전', text: '유저의 안전을 두고 상대와 다른 인물이 서로 다른 방식을 고집하며 팽팽한 기싸움을 벌이는 상황' }
-    ],
-    '코미디/티키타카': [
-      { mood: '일상·코미디', text: '사소한 내기나 게임에서 진 쪽이 하루 동안 상대의 소원을 들어주기로 했는데, 예상 밖의 조건이 걸리는 상황' },
-      { mood: '일상·코미디', text: '상대가 유저에게 보낼 메시지를 잘못 보내거나 말실수를 해서, 필사적으로 수습하려다 일이 더 커지는 상황' },
-      { mood: '일상·코미디', text: '요리나 조립 같은 간단한 일을 같이 하다가 대참사가 벌어져, 서로 네 탓이라며 투닥거리는 상황' },
-      { mood: '설렘·밀착', text: '길에서 만난 길고양이나 강아지가 유독 무뚝뚝한 상대에게만 달라붙어, 상대가 당황하며 의외의 다정한 면모를 보이는 상황' },
-      { mood: '반전·스릴', text: '둘이 몰래 땡땡이치거나 엉뚱한 일을 꾸미다가 하필 제일 걸리면 안 되는 사람과 딱 마주치는 상황' },
-      { mood: '질투·신경전', text: '상대가 인터넷에서 배운 어설픈 플러팅을 진지하게 써먹었다가, 옆 인물이 비웃으며 끼어드는 상황' }
-    ],
-    '오피스/현대극': [
-      { mood: '설렘·밀착', text: '중요한 미팅 직전 자료나 의상에 돌발 문제가 생겨, 두 사람이 비상계단이나 회의실에서 급히 수습하며 가까워지는 상황' },
-      { mood: '설렘·밀착', text: '야근 후 건물 난방이나 조명이 꺼진 사무실에 단둘이 남아, 직함 떼고 속마음을 나누게 되는 상황' },
-      { mood: '질투·신경전', text: '갑작스러운 지방 출장이나 외근 일정이 겹쳐, 경쟁 인물과 함께 같은 차를 타고 이동하게 되는 상황' },
-      { mood: '오해·갈등', text: '회식 자리에서 취한 상사나 동료를 피해 옥상으로 잠깐 도망쳐 나왔다가, 뜻밖의 속사정을 듣게 되는 상황' },
-      { mood: '일상·코미디', text: '사내에 두 사람과 관련된 엉뚱한 소문이 돌기 시작해, 해명할지 모른 척할지 진지하게 논의하게 되는 상황' },
-      { mood: '반전·스릴', text: '프로젝트 내부 기밀이나 경쟁 팀의 움직임과 관련해 상대가 숨겨왔던 진짜 목적이 드러나는 상황' }
-    ],
-    '판타지/오컬트': [
-      { mood: '설렘·밀착', text: '갑작스러운 마력 폭주나 저주의 여파로 두 사람 사이에 일시적인 신체 감각 공유나 거리 제한이 걸리는 상황' },
-      { mood: '반전·스릴', text: '금지된 유물이나 고서에서 정체불명의 빛이 새어 나와, 주변 공간이 잠시 과거의 기억을 비추는 상황' },
-      { mood: '오해·갈등', text: '상대가 숨겨왔던 비인간적 본능이나 약점이 특정 조건 때문에 제어되지 않아 유저가 직접 진정시켜야 하는 상황' },
-      { mood: '설렘·밀착', text: '안전지대라 믿었던 거점에 낯선 결계 침입 흔적이 남아, 긴급히 몸을 숨기며 밀착하는 상황' },
-      { mood: '질투·신경전', text: '계약이나 표식을 둘러싸고 다른 세력의 인물이 유저에게 접근해 상대의 경계심과 독점욕이 폭발하는 상황' }
-    ]
-  };
-
-  const DEFAULT_LORE_CATEGORIES = ['조연/인물', '장소/배경', '떡밥/비밀', '아이템/설정'];
   const DEFAULT_QNA_CATEGORIES = ['관계별', '외전', '기타'];
 
-  let activeSubTab = 'gacha';
-  let lastOfflineText = '';
-  let prevTimelineText = '';
-  let prevRelationText = '';
+  let activeSubTab = 'qna';
   let qnaFilterCat = '전체';
+  let qnaSortMode = false;
   let activeQnaSetId = null;
   let editingQnaSetId = null;
   let editingQnaStepId = null;
-  let loreFilterCat = '전체';
-  let loreSearchQuery = '';
-  let editingLoreId = null;
-  let loreSelectMode = false;
-  let loreSortMode = false;
-  const selectedLoreIds = new Set();
   let rootEl = null;
 
   /* ---------- Scoped Styles ---------- */
@@ -399,6 +323,18 @@
       .lb-cat-chip-del:hover { color: var(--danger); background: transparent; }
       .lb-cat-chip.active .lb-cat-chip-del { color: var(--primary-contrast, #fff); opacity: 0.85; }
       .lb-cat-chip.active .lb-cat-chip-del:hover { opacity: 1; color: #fecaca; }
+      .lb-cat-chip-move {
+        border: none;
+        background: transparent;
+        padding: 3px 4px;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-muted);
+        border-radius: 0;
+      }
+      .lb-cat-chip-move:hover:not(:disabled) { color: var(--primary); background: transparent; }
+      .lb-cat-chip.active .lb-cat-chip-move { color: var(--primary-contrast, #fff); opacity: 0.85; }
+      .lb-cat-chip.active .lb-cat-chip-move:hover:not(:disabled) { opacity: 1; }
       .lb-cat-add {
         display: inline-flex;
         align-items: center;
@@ -429,65 +365,6 @@
   }
 
   /* ---------- Helpers ---------- */
-  function extractOocBlocks(text) {
-    if (!text) return [];
-    const src = String(text);
-    const results = [];
-    const startRe = /(\[|\()\s*OOC(?:\s*[:：]|\s+)/gi;
-    let m;
-    let cursor = 0;
-    while ((m = startRe.exec(src)) !== null) {
-      if (m.index < cursor) continue;
-      const openCh = m[1];
-      const closeCh = openCh === '[' ? ']' : ')';
-      let depth = 0;
-      let endIdx = -1;
-      for (let i = m.index; i < src.length; i++) {
-        if (src[i] === openCh) depth += 1;
-        else if (src[i] === closeCh) {
-          depth -= 1;
-          if (depth === 0) {
-            endIdx = i + 1;
-            break;
-          }
-        }
-      }
-      if (endIdx !== -1) {
-        const block = src.slice(m.index, endIdx).trim();
-        if (block) results.push(block);
-        cursor = endIdx;
-        startRe.lastIndex = endIdx;
-      }
-    }
-    return results;
-  }
-
-  function ensureGlobalGachaCats() {
-    const st = B.getState();
-    if (!st.pluginData || typeof st.pluginData !== 'object') st.pluginData = {};
-    if (!Array.isArray(st.pluginData.gachaGenres) || st.pluginData.gachaGenres.length === 0) {
-      st.pluginData.gachaGenres = [...DEFAULT_GACHA_GENRES];
-    }
-    if (!Array.isArray(st.pluginData.gachaMoods)) {
-      st.pluginData.gachaMoods = [...DEFAULT_GACHA_MOODS];
-    }
-    return st.pluginData;
-  }
-
-  function normalizeMood(val) {
-    const legacyMap = {
-      '잔잔·설렘': '설렘·밀착',
-      '아찔·밀착': '설렘·밀착',
-      '유쾌·티키타카': '일상·코미디',
-      '긴장·갈등': '오해·갈등',
-      '반전·충격': '반전·스릴'
-    };
-    const mapped = legacyMap[val] || val;
-    const moods = ensureGlobalGachaCats().gachaMoods;
-    if (mapped === '전체 랜덤' || moods.includes(mapped)) return mapped;
-    return moods[0] || '전체 랜덤';
-  }
-
   const DEFAULT_PIXAI_NEG = 'lowres, bad anatomy, bad hands, text, error, missing fingers, extra digit, fewer digits, cropped, worst quality, low quality, jpeg artifacts, signature, watermark, blurry';
   const DEFAULT_NAI_STYLE = 'best quality, amazing quality, very aesthetic, absurdres';
   const DEFAULT_NAI_UC = 'nsfw, lowres, {bad}, error, fewer, extra, missing, worst quality, jpeg artifacts, bad quality, watermark, unfinished, displeasing, chromatic aberration, signature, extra digits, artistic error, username, scan, [abstract]';
@@ -512,16 +389,6 @@
   function isNegCapableEngine(engine) {
     const e = normalizeImgEngine(engine);
     return e === 'pixai' || e === 'pixai-nat' || e === 'nai';
-  }
-
-  function cleanMarkdownNoiseOnly(raw) {
-    if (!raw) return '';
-    let out = String(raw).replace(/\r\n/g, '\n');
-    out = out.replace(/\x60{3}[a-zA-Z0-9_-]*\n?/g, '');
-    out = out.replace(/\x60/g, '');
-    out = out.replace(/\*\*/g, '').replace(/__/g, '');
-    out = out.replace(/^\s*#{1,6}\s+/gm, '');
-    return out.replace(/\n{3,}/g, '\n\n').trim();
   }
 
   function ensureWorkLabData(work = B.getActiveWork()) {
@@ -554,7 +421,6 @@
       };
     }
     const lab = work.pluginData.lab;
-    lab.mood = normalizeMood(lab.mood);
     lab.imgEngine = normalizeImgEngine(lab.imgEngine);
     if (typeof lab.charAppearance !== 'string') lab.charAppearance = '';
     if (typeof lab.imgPromptOut !== 'string') lab.imgPromptOut = '';
@@ -731,34 +597,6 @@
   }
 
   /* ---------- Prompt Builders ---------- */
-  function buildGachaPrompt({ genre, mood, keyword, useNote, currentNote }) {
-    const noteBlock = useNote && currentNote.trim()
-      ? `\n\n=== [현재 작품 유저노트 (관계·상황 참고)] ===\n${currentNote.trim()}`
-      : '';
-    const kwBlock = keyword.trim() ? `\n추가 반영 키워드/요소: ${keyword.trim()}` : '';
-    const moodText = mood === '전체 랜덤' ? '장르에 어울리는 다채로운 분위기 (설렘·긴장·코미디 골고루)' : mood;
-
-    return `당신은 장편 AI 캐릭터 롤플레이의 전개 막힘을 뚫어주는 시나리오 디렉터입니다.
-아래 조건에 맞춰 대화를 흥미롭게 흔들어줄 **돌발 이벤트 3가지**를 제안하세요. (뻔한 교통사고·기억상실 같은 클리셰 금지, 캐릭터의 감정선과 관계가 살아나는 구체적 상황 위주)
-
-[조건]
-장르: ${genre}
-분위기 필터: ${moodText}${kwBlock}
-
-[출력 형식 - 정확히 아래 형태로만 출력]
-[이벤트 1] 한 줄 제목
-상황: 사건 내용과 캐릭터의 예상 반응 (2줄 이내)
-OOC: [OOC: 다음 턴부터 자연스럽게 (여기에 바로 복붙할 수 있는 구체적 상황 투입 지시문 작성). ${OOC_FOOTER}]
-
-[이벤트 2] 한 줄 제목
-상황: ...
-OOC: [OOC: ... ${OOC_FOOTER}]
-
-[이벤트 3] 한 줄 제목
-상황: ...
-OOC: [OOC: ... ${OOC_FOOTER}]${noteBlock}`;
-  }
-
   function buildImagePromptRequest({ sceneText, charAppearance, engine, lighting, shot, naiV4Split, useNote, currentNote }) {
     const eng = normalizeImgEngine(engine);
     const appBlock = charAppearance.trim()
@@ -836,7 +674,7 @@ OOC: [OOC: ... ${OOC_FOOTER}]${noteBlock}`;
 아래 [명장면 텍스트]에서 시각적 요소를 추출해 바로 쓸 수 있는 영문 프롬프트를 작성하세요.
 
 [필수 공통 규칙]
-1. 캐릭터 고유 이름 절대 금지: 이미지 AI는 캐릭터 이름(예: Seo Yi-hyun, Yu Geon 등)을 인식하지 못합니다. 영문 프롬프트에는 인물의 고유 이름을 절대 쓰지 말고, 반드시 [작품 캐릭터 고정 외형]을 최우선으로 참고해 성별·나이대·머리색과 헤어스타일·눈색·인상·체격·의상·표정·포즈 같은 **순수 시각 묘사**로 치환하세요.
+1. 캐릭터 고유 이름 절대 금지: 이미지 AI는 캐릭터 이름(예: Hong Gil-dong, Kim Cheol-su 등)을 인식하지 못합니다. 영문 프롬프트에는 인물의 고유 이름을 절대 쓰지 말고, 반드시 [작품 캐릭터 고정 외형]을 최우선으로 참고해 성별·나이대·머리색과 헤어스타일·눈색·인상·체격·의상·표정·포즈 같은 **순수 시각 묘사**로 치환하세요.
 2. 불필요한 꼬리표 금지: "(Subject: ...)", "Setting:", "Lighting:", "Style:", 마크다운(*, #, -) 등 구조 꼬리표 없이 지정된 출력 형식만 깔끔하게 작성하세요.
 3. 시각화 원칙: 추상적인 심리·서사 단어 대신 카메라에 찍히는 표정, 시선, 손짓, 빛, 공간감으로 번역하고, 특정 실존 작가명이나 저작권 작품명은 절대 넣지 마세요.
 
@@ -850,153 +688,6 @@ ${outputSchema}
 
 === [명장면 텍스트] ===
 ${sceneText.trim()}${appBlock}${noteBlock}`;
-  }
-
-  function formatCompactDate(ts) {
-    if (!ts) return '';
-    const d = new Date(ts);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
-
-  function pickPastHistorySnapshots(work) {
-    const rawHist = Array.isArray(work?.history) ? work.history : [];
-    const currTrim = (work?.currentNote || '').trim();
-    const seen = new Set(currTrim ? [currTrim] : []);
-    const unique = [];
-    for (const h of rawHist) {
-      const txt = String(h?.text || '').trim();
-      if (!txt || seen.has(txt)) continue;
-      seen.add(txt);
-      unique.push({ ts: h.ts, reason: h.reason || '저장', text: txt });
-    }
-    if (unique.length === 0) return [];
-    // history는 최신순이므로 오래된 순(시간순)으로 뒤집어 대표 시점 최대 3개 선별
-    const chrono = unique.reverse();
-    if (chrono.length === 1) {
-      return [{ label: '과거 스냅샷', ...chrono[0] }];
-    }
-    if (chrono.length === 2) {
-      return [
-        { label: '초기 스냅샷', ...chrono[0] },
-        { label: '직전 스냅샷', ...chrono[1] }
-      ];
-    }
-    const midIdx = Math.floor((chrono.length - 1) / 2);
-    return [
-      { label: '초기 스냅샷', ...chrono[0] },
-      { label: '중기 스냅샷', ...chrono[midIdx] },
-      { label: '최근 과거 스냅샷', ...chrono[chrono.length - 1] }
-    ];
-  }
-
-  function gatherArchiveSources(work, lab) {
-    const episodes = Array.isArray(work?.episodes) ? work.episodes : [];
-    const currentNote = (work?.currentNote || '').trim();
-    const pastHistory = pickPastHistorySnapshots(work);
-
-    const blocks = [];
-    const usedLabels = [];
-
-    if (lab.tlUseEpisodes && episodes.length > 0) {
-      let orderedEps = [...episodes];
-      if (orderedEps.length >= 2 && Number(orderedEps[0]?.createdAt || 0) > Number(orderedEps[orderedEps.length - 1]?.createdAt || 0)) {
-        orderedEps.reverse();
-      }
-      const epText = orderedEps.map((ep, idx) => {
-        const meta = [
-          ep.keywords ? `키워드: ${ep.keywords}` : '',
-          ep.whoKnows ? `아는사람: ${ep.whoKnows}` : ''
-        ].filter(Boolean).join(' | ');
-        return `${idx + 1}. [${ep.title}]${meta ? ` (${meta})` : ''}\n내용: ${ep.summary}`;
-      }).join('\n\n');
-      blocks.push(`=== [에피소드 보관함 (${episodes.length}건 · 구체적 핵심 사건 & 정보 비대칭)] ===\n${epText}`);
-      usedLabels.push(`에피소드 ${episodes.length}건`);
-    }
-
-    if (lab.tlUseNote && currentNote) {
-      blocks.push(`=== [현재 STEP 2 유저노트 (최신 상태 · 흐름 · 장치)] ===\n${currentNote}`);
-      usedLabels.push('STEP 2 유저노트');
-    }
-
-    if (lab.tlUseHistory && pastHistory.length > 0) {
-      const histText = pastHistory.map((snap) => {
-        const dt = formatCompactDate(snap.ts);
-        const body = snap.text.length > 4000 ? `${snap.text.slice(0, 4000)}...(생략)` : snap.text;
-        return `--- [${snap.label}${dt ? ` · ${dt}` : ''}] ---\n${body}`;
-      }).join('\n\n');
-      blocks.push(`=== [과거 유저노트 히스토리 (${pastHistory.length}개 시점 · 변화 비교용)] ===\n${histText}`);
-      usedLabels.push(`히스토리 ${pastHistory.length}건`);
-    }
-
-    return {
-      blocksText: blocks.join('\n\n'),
-      usedLabels,
-      hasAnySource: blocks.length > 0,
-      counts: {
-        episodes: episodes.length,
-        noteLen: currentNote.length,
-        pastHistory: pastHistory.length
-      }
-    };
-  }
-
-  function buildTimelinePrompt(work, lab, mode, existingOutput = '') {
-    const src = gatherArchiveSources(work, lab);
-    const existing = lab.tlAppendMode ? String(existingOutput || '').trim() : '';
-
-    if (mode === 'relation') {
-      const appendGuide = existing
-        ? `
-[이어쓰기·갱신 규칙]
-아래 [기존 관계·감정선 정리본]에 담긴 초기 궤적은 유지하되, 새로 추가된 에피소드·최신 유저노트·히스토리 변화를 반영해 각 인물의 현재 태도·본심·관계 역학·정보 비대칭·관전 포인트를 최신 상태로 자연스럽게 갱신하세요.
-
-=== [기존 관계·감정선 정리본] ===
-${existing}
-`
-        : '';
-
-      return `당신은 장편 AI 롤플레이의 캐릭터 심리·관계 역학 분석가입니다.
-아래 제공된 자료(과거 히스토리 스냅샷, 에피소드 보관함의 사건과 아는 사람, 현재 유저노트)를 교차 대조해 단순 현재 상태 나열이 아니라 **관계와 감정선이 어떤 사건을 계기로 어떻게 변해왔는지**를 입체적으로 정리하세요. 없는 설정을 창작하지 말고 코드블록·굵게 강조(**, __)·제목 기호(#) 없이 대괄호 제목과 읽기 편한 줄바꿈으로 정리하세요. 문장 끝 마침표(.), 하이픈(-), 물결(~), 따옴표(") 등 자연스러운 문장 부호는 그대로 사용해도 됩니다.
-
-[출력 구성]
-[인물별 감정선 변화 궤적]
-인물명: 초기 태도 → 결정적 전환점 사건(계기) → 현재 정착된 태도·호칭·스킨십 거리감
-속마음 대비: 겉으로 드러내는 태도 vs 진짜 본심·욕구·불안 (이미 해소된 경계·갈등과 여전히 남은 감정 구분)
-
-[인물 간 역학 & 정보 비대칭]
-다인챗 시 캐릭터 간 협력·견제·질투 구도와 현재 수위, 에피소드·비밀 기준 누가 알고 누가 모르는지(정보 격차) 정리 (1:1 단인챗이면 비밀·오해 비대칭만 간략 정리)
-
-[앞으로의 서사 관전 포인트]
-현재 남은 비밀·약속·트리거·감정선 기준으로 다음 전개에서 터질 만한 포인트 2~3줄${appendGuide}
-
-${src.blocksText}`;
-    }
-
-    const appendGuide = existing
-      ? `
-[이어쓰기·갱신 규칙]
-아래 [기존 사건 타임라인]에 정리된 과거 사건은 최대한 유지하되, 새로 추가된 에피소드와 유저노트 사건을 시간순에 맞게 덧붙이고 [현재 시점 & 직전 상황]과 [미해결 떡밥 · 약속 · 갈등]을 최신 상태로 갱신하세요.
-
-=== [기존 사건 타임라인] ===
-${existing}
-`
-      : '';
-
-    return `당신은 장편 AI 롤플레이의 사건 연대기를 정리하는 서사 아키비스트입니다.
-아래 제공된 자료에서 **[에피소드 보관함]의 구체적 사건·장면·아는 사람을 중심 뼈대**로 삼고, [STEP 2 유저노트]의 흐름·최근 사건·현재 상황·장치(와 과거 히스토리)로 빈 구간을 보완해 **시간순 전체 연표**로 재구성하세요. 자료 속 날짜·인과를 기준으로 시간순을 맞추고, 없는 날짜나 사건을 날조하지 마세요. 코드블록·굵게 강조(**, __)·제목 기호(#) 없이 대괄호 제목과 읽기 편한 줄바꿈으로 정리하세요. 문장 끝 마침표(.), 하이픈(-), 물결(~), 따옴표(") 등 자연스러운 문장 부호는 그대로 사용해도 됩니다.
-
-[출력 구성]
-[서사 타임라인]
-시점/단계 | 핵심 사건 제목 — 누가 누구에게 무엇을 했고 어떤 변화가 생겼는지 1~2줄 요약 (동석/미인지 인물이 중요하면 괄호로 병기)
-
-[현재 시점 & 직전 상황]
-마지막 대화 기준 날짜·장소와 지금 막 이어지고 있는 상황 1~2줄
-
-[미해결 떡밥 · 약속 · 갈등]
-아직 해소되지 않은 비밀(누가 알고 누가 모르는지), 유효한 약속, 진행 중인 갈등만 한 줄씩 정리${appendGuide}
-
-${src.blocksText}`;
   }
 
   function matchImgSectionLine(rawLine) {
@@ -1121,21 +812,6 @@ ${src.blocksText}`;
     return st.pluginData;
   }
 
-  function ensureGlobalLoreCategories() {
-    const st = B.getState();
-    if (!st.pluginData || typeof st.pluginData !== 'object') st.pluginData = {};
-    if (!Array.isArray(st.pluginData.loreCategories)) {
-      st.pluginData.loreCategories = [...DEFAULT_LORE_CATEGORIES];
-    }
-    return st.pluginData.loreCategories;
-  }
-
-  function ensureWorkLorebook(work = B.getActiveWork()) {
-    if (!work.pluginData || typeof work.pluginData !== 'object') work.pluginData = {};
-    if (!Array.isArray(work.pluginData.lorebook)) work.pluginData.lorebook = [];
-    return work.pluginData.lorebook;
-  }
-
   function populateSelectOptions(selectEl, cats, selectedValue = '') {
     if (!selectEl) return;
     const opts = [...cats];
@@ -1156,212 +832,14 @@ ${src.blocksText}`;
     rootEl = panelEl;
 
     panelEl.innerHTML = `
-      <!-- Sub-navigation (요청 순서: 사건가챠 -> 타임라인&감정정리 -> 롤플레잉 질답 -> 명장면 이미지 -> 미니 로어북) -->
+      <!-- Sub-navigation (2개 탭: 롤플레잉 질답 -> 이미지 프롬프트) -->
       <div class="lb-subtabs">
-        <button type="button" class="lb-subtab-btn active" data-lb-subtab="gacha">🎲 돌발 이벤트 뽑기</button>
-        <button type="button" class="lb-subtab-btn" data-lb-subtab="timeline">🗺️ 타임라인 &amp; 감정정리</button>
-        <button type="button" class="lb-subtab-btn" data-lb-subtab="qna">💬 롤플레잉 질답</button>
+        <button type="button" class="lb-subtab-btn active" data-lb-subtab="qna">💬 롤플레잉 질답</button>
         <button type="button" class="lb-subtab-btn" data-lb-subtab="img">🎨 이미지 프롬프트</button>
-        <button type="button" class="lb-subtab-btn" data-lb-subtab="lore">📚 미니 로어북</button>
       </div>
 
-      <!-- Sub-tab 1: Sudden Event Gacha -->
-      <div id="lbPanel-gacha" class="lb-subpanel">
-        <div class="lb-grid-2">
-          <section class="card">
-            <div class="step-head">
-              <div class="step-head-left">
-                <span class="step-tag">GACHA</span>
-                <div>
-                  <h2 class="step-title">돌발 이벤트 생성기</h2>
-                  <p class="step-desc">원하는 분위기 필터를 골라 바로 투입할 사건과 OOC 지시문을 뽑아줍니다.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">장르 (클릭 선택 · 커스텀 추가/삭제 가능)</label>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <div id="lbGenreChipRow" class="lb-chip-row"></div>
-                <div class="lb-cat-add">
-                  <input id="lbNewGenreInput" type="text" placeholder="장르 추가" maxlength="20" />
-                  <button id="lbAddGenreBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">분위기 필터 칩 (오프라인 랜덤 · API 생성 모두 반영)</label>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <div id="lbMoodChipRow" class="lb-chip-row"></div>
-                <div class="lb-cat-add">
-                  <input id="lbNewMoodInput" type="text" placeholder="분위기 추가" maxlength="20" />
-                  <button id="lbAddMoodBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:5px;">추가 키워드 / 원하는 요소 (AI 생성용 · 선택)</label>
-              <input id="lbKeywordInput" type="text" placeholder="예: 비 오는 밤, 질투 유발, 과거 비밀 단서, 단둘이 갇힘" />
-            </div>
-
-            <div class="field-group">
-              <label class="lb-check-line">
-                <input id="lbUseNoteChk" type="checkbox" checked />
-                <span>현재 작품의 유저노트(STEP 2) 관계·상황 자동 반영</span>
-              </label>
-              <div id="lbNoteStatusHint" class="form-help"></div>
-            </div>
-
-            <div class="action-row">
-              <button id="lbOfflineRollBtn" type="button" class="btn-soft grow">🎲 오프라인 랜덤 뽑기</button>
-              <button id="lbAiRollBtn" type="button" class="btn-primary grow">
-                <span id="lbGachaSpinner" class="spinner hidden"></span>
-                <span>✨ API 맞춤 이벤트 3종</span>
-              </button>
-            </div>
-            <div class="action-row" style="margin-top:8px;">
-              <button id="lbCopyGachaPromptBtn" type="button" class="btn-sm btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 돌발 이벤트 생성 프롬프트 복사">📋 수동 생성 프롬프트 복사</button>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="step-head">
-              <div class="step-head-left">
-                <span class="step-tag">RESULT</span>
-                <h2 class="step-title">뽑힌 이벤트 &amp; 보관함</h2>
-              </div>
-              <div class="lb-chip-row">
-                <button type="button" class="btn-xs" data-expand-target="lbGachaOutput">↕️ 넓게 보기</button>
-                <button id="lbCopyOocOnlyBtn" type="button" class="btn-xs btn-success" title="채팅창에 바로 붙여넣을 [OOC: ...] 부분만 복사">📋 OOC만 복사</button>
-                <button id="lbCopyGachaOutBtn" type="button" class="btn-xs">📋 전체 복사</button>
-                <button id="lbSaveEventBtn" type="button" class="btn-xs btn-soft">⭐ 보관함 저장</button>
-              </div>
-            </div>
-
-            <div id="lbOocQuickBar" class="lb-ooc-bar hidden"></div>
-
-            <textarea id="lbGachaOutput" rows="10" placeholder="왼쪽에서 분위기 칩을 고르고 뽑거나, 외부 웹 AI에서 받은 이벤트 3종 답변을 그대로 붙여넣어 보세요.&#10;[OOC: ...] 블록이 여러 개면 상단에 [이벤트 1·2·3 OOC 복사] 버튼이 자동으로 생성됩니다."></textarea>
-
-            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px;" />
-
-            <div class="field-header">
-              <span class="field-label">⭐ 이 작품에 찜해둔 전개 아이디어</span>
-              <span id="lbSavedEventsCount" style="font-size:12px;color:var(--text-muted);">0개</span>
-            </div>
-            <div id="lbSavedEventsList" class="lb-list"></div>
-          </section>
-        </div>
-      </div>
-
-      <!-- Sub-tab 2: Timeline & Relation Map (에피소드 보관함 · 유저노트 · 히스토리 교차 분석 + 누적 이어쓰기) -->
-      <div id="lbPanel-timeline" class="lb-subpanel hidden">
-        <div style="display:flex;flex-direction:column;gap:14px;">
-          <!-- Source & Mode Selector Card -->
-          <section class="card" style="padding:14px 16px;">
-            <div class="step-head" style="margin-bottom:10px;">
-              <div class="step-head-left">
-                <span class="step-tag">ARCHIVE</span>
-                <div>
-                  <h2 class="step-title">타임라인 &amp; 관계·감정선 분석실</h2>
-                  <p class="step-desc">에피소드 보관함(핵심 사건·아는 사람)·STEP 2 유저노트·과거 히스토리를 조합해 연표와 감정선 변화 궤적을 정리합니다.</p>
-                </div>
-              </div>
-              <span id="lbTlStatusPill" class="badge ok">연동 준비</span>
-            </div>
-
-            <div class="lb-source-controls">
-              <div class="lb-source-group">
-                <span style="font-size:12px;font-weight:700;color:var(--text-muted);">분석 재료:</span>
-                <label class="lb-pill-check" id="lbTlUseEpLabel" title="구체적인 과거 사건·대사·아는 사람(정보 비대칭)을 연표 메인 재료로 포함">
-                  <input id="lbTlUseEpChk" type="checkbox" checked />
-                  <span id="lbTlUseEpText">🎞️ 에피소드 보관함 (0건)</span>
-                </label>
-                <label class="lb-pill-check" id="lbTlUseNoteLabel" title="현재 관계·흐름·최신 시점·장치를 함께 포함">
-                  <input id="lbTlUseNoteChk" type="checkbox" checked />
-                  <span id="lbTlUseNoteText">📝 STEP 2 유저노트 (0자)</span>
-                </label>
-                <label class="lb-pill-check" id="lbTlUseHistLabel" title="과거 저장 히스토리(초기·중기·직전)를 비교해 태도·감정선 변화 궤적 추출">
-                  <input id="lbTlUseHistChk" type="checkbox" checked />
-                  <span id="lbTlUseHistText">🕒 히스토리 비교 (0건)</span>
-                </label>
-              </div>
-              <div class="lb-source-group">
-                <label class="lb-pill-check" id="lbTlAppendLabel" title="켜두면 아래 칸에 이미 적힌 정리본을 유지한 채 새로 추가된 사건·변화만 덧붙여 갱신합니다">
-                  <input id="lbTlAppendChk" type="checkbox" />
-                  <span>➕ 기존 정리본 이어쓰기</span>
-                </label>
-              </div>
-            </div>
-            <div id="lbTlSourceBanner" class="form-help" style="margin-top:8px;"></div>
-          </section>
-
-          <!-- 2-Column Workspace Cards (STEP 2 & STEP 3 동일 비율·버튼 규격) -->
-          <div class="lb-grid-2">
-            <!-- Left: Event Timeline -->
-            <section class="card">
-              <div class="step-head">
-                <div class="step-head-left">
-                  <span class="step-tag">TIMELINE</span>
-                  <div>
-                    <h2 class="step-title">📅 사건 타임라인</h2>
-                    <p class="step-desc">에피소드 보관함 중심 + 유저노트 시점으로 시간순 연표·떡밥을 정리합니다.</p>
-                  </div>
-                </div>
-                <div class="lb-chip-row">
-                  <button type="button" class="btn-xs" data-expand-target="lbTimelineOut">↕️ 넓게 보기</button>
-                  <button id="lbUndoTlBtn" type="button" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
-                  <button id="lbCopyTimelineBtn" type="button" class="btn-xs btn-success">📋 결과 복사</button>
-                  <button id="lbClearTimelineBtn" type="button" class="btn-xs">비우기</button>
-                </div>
-              </div>
-
-              <textarea id="lbTimelineOut" class="lb-tall-textarea" rows="16" placeholder="[✨ API 사건 연표 정리] 버튼을 누르거나 [📋 수동 연표 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
-
-              <div class="action-row">
-                <button id="lbGenTimelineBtn" type="button" class="btn-primary grow">
-                  <span id="lbTlSpinner" class="spinner hidden"></span>
-                  <span>✨ API 사건 연표 정리</span>
-                </button>
-                <button id="lbCopyTlManualBtn" type="button" class="btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 연표 정리 프롬프트 복사">📋 수동 연표 프롬프트 복사</button>
-              </div>
-            </section>
-
-            <!-- Right: Relationship & Emotion Arc -->
-            <section class="card">
-              <div class="step-head">
-                <div class="step-head-left">
-                  <span class="step-tag">RELATION</span>
-                  <div>
-                    <h2 class="step-title">💞 인물 관계 &amp; 감정선 변화</h2>
-                    <p class="step-desc">히스토리(과거→현재)와 에피소드(아는 사람)를 교차해 변화 궤적을 분석합니다.</p>
-                  </div>
-                </div>
-                <div class="lb-chip-row">
-                  <button type="button" class="btn-xs" data-expand-target="lbRelationOut">↕️ 넓게 보기</button>
-                  <button id="lbUndoRelBtn" type="button" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
-                  <button id="lbCopyRelationBtn" type="button" class="btn-xs btn-success">📋 결과 복사</button>
-                  <button id="lbClearRelationBtn" type="button" class="btn-xs">비우기</button>
-                </div>
-              </div>
-
-              <textarea id="lbRelationOut" class="lb-tall-textarea" rows="16" placeholder="[✨ API 관계·감정선 분석] 버튼을 누르거나 [📋 수동 감정선 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
-
-              <div class="action-row">
-                <button id="lbGenRelationBtn" type="button" class="btn-primary grow">
-                  <span id="lbRelSpinner" class="spinner hidden"></span>
-                  <span>✨ API 관계·감정선 분석</span>
-                </button>
-                <button id="lbCopyRelManualBtn" type="button" class="btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 감정선 분석 프롬프트 복사">📋 수동 감정선 프롬프트 복사</button>
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sub-tab 3: Roleplay Q&A Sets (수정 · 새 세트 추가 · 단계 추가 · {유저} 이름 자동 치환) -->
-      <div id="lbPanel-qna" class="lb-subpanel hidden">
+      <!-- Sub-tab 1 (Default): Roleplay Q&A Sets (수정 · 새 세트 추가 · 단계 추가 · {유저} 이름 자동 치환) -->
+      <div id="lbPanel-qna" class="lb-subpanel">
         <section class="card">
           <div class="step-head">
             <div class="step-head-left">
@@ -1372,6 +850,7 @@ ${src.blocksText}`;
               </div>
             </div>
             <div class="step-head-right">
+              <button id="lbToggleQnaSortBtn" type="button" class="btn-sm">↕️ 순서</button>
               <button id="lbNewQnaSetBtn" type="button" class="btn-primary btn-sm">+ 새 질답 세트 추가</button>
               <button id="lbQnaExportBtn" type="button" class="btn-sm">📤 보관함 백업</button>
               <button id="lbQnaImportBtn" type="button" class="btn-sm">📥 보관함 불러오기</button>
@@ -1382,7 +861,7 @@ ${src.blocksText}`;
           <div class="lb-qna-bar">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:220px;">
               <span style="font-size:12.5px;font-weight:700;color:var(--text-sub);">🏷️ {유저} 자동 치환 이름:</span>
-              <input id="lbQnaUserNameInput" type="text" placeholder="비워두면 {유저} 그대로 복사 (예: 래블)" style="max-width:220px;padding:5px 9px;font-size:13px;" />
+              <input id="lbQnaUserNameInput" type="text" placeholder="비워두면 {유저} 그대로 복사 (예: 김영희)" style="max-width:220px;padding:5px 9px;font-size:13px;" />
             </div>
             <span style="font-size:12px;color:var(--text-muted);">복사할 때 본문의 <code>{유저}</code>가 입력한 이름으로 자동 치환됩니다.</span>
           </div>
@@ -1415,6 +894,11 @@ ${src.blocksText}`;
             </div>
           </div>
 
+          <div id="lbQnaSortBanner" class="grid-sort-banner hidden" style="margin-top:0;">
+            <span>카테고리 ◀▶ 버튼으로 순서를 변경하세요. (세트 탭은 우측 ◀▶, 단계는 ▲▼로 이동)</span>
+            <button id="lbExitQnaSortBtn" type="button" class="btn-xs btn-primary">완료</button>
+          </div>
+
           <!-- Set Selector Chips -->
           <div id="lbQnaSetTabs" class="lb-chip-row" style="margin-bottom:10px;"></div>
 
@@ -1442,7 +926,7 @@ ${src.blocksText}`;
                 <span class="field-label">👤 이 작품 캐릭터 고정 외형 (작품별 자동 저장)</span>
                 <button id="lbClearCharAppBtn" type="button" class="btn-xs">비우기</button>
               </div>
-              <textarea id="lbCharAppearanceInput" rows="3" placeholder="예: 서이현: 흑발 덮머리, 날카로운 흑안, 마른 체격, 깔끔한 셔츠 / 유저: 긴 갈색 웨이브 머리, 부드러운 인상&#10;(명장면에 외형 묘사가 빠져 있어도 이 설정을 우선 반영해 영문 시각 묘사로 치환합니다)"></textarea>
+              <textarea id="lbCharAppearanceInput" rows="3" placeholder="예: 홍길동: 흑발 덮머리, 짙은 눈매, 마른 체격, 깔끔한 셔츠 / 유저: 긴 갈색 웨이브 머리, 부드러운 인상&#10;(명장면에 외형 묘사가 빠져 있어도 이 설정을 우선 반영해 영문 시각 묘사로 치환합니다)"></textarea>
             </div>
 
             <div class="field-group">
@@ -1637,139 +1121,7 @@ ${src.blocksText}`;
         </div>
       </div>
 
-      <!-- Sub-tab 5: Mini Lorebook (v5 스포 방지 포함 · 기존 작품 데이터 100% 호환) -->
-      <div id="lbPanel-lore" class="lb-subpanel hidden">
-        <section class="card">
-          <div class="step-head">
-            <div class="step-head-left">
-              <span class="step-tag">LOREBOOK</span>
-              <div>
-                <h2 class="step-title">미니 로어북 &amp; 조연 도감</h2>
-                <p class="step-desc">유저노트에 다 못 넣는 조연, 장소, 떡밥을 카드별로 모아두고 필요할 때 원클릭으로 투입하세요. (떡밥/비밀 스포 방지 자동 적용)</p>
-              </div>
-            </div>
-            <div class="step-head-right">
-              <button id="lbToggleLoreSortBtn" type="button" class="btn-sm">↕️ 순서</button>
-              <button id="lbToggleLoreSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
-              <button id="lbToggleLoreFormBtn" type="button" class="btn-primary btn-sm">+ 새 카드 추가</button>
-              <button id="lbCopyAllLoreBtn" type="button" class="btn-sm">📋 전체 복사</button>
-              <button id="lbSummarizeLoreBtn" type="button" class="btn-primary btn-sm">
-                <span id="lbLoreSpinner" class="spinner hidden"></span>
-                <span>✨ API 압축 정리</span>
-              </button>
-              <button id="lbCopyLoreManualBtn" type="button" class="btn-soft btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 로어북 압축 프롬프트 복사">📋 수동 압축 프롬프트 복사</button>
-              <button id="lbToggleLoreAiBtn" type="button" class="btn-sm" title="API 또는 수동 압축 로어북 결과창 열기/닫기">📄 압축 결과창</button>
-            </div>
-          </div>
-
-          <div id="lbLoreFormBox" class="hidden" style="padding:14px;margin-bottom:14px;border:1px solid var(--primary-border);border-radius:11px;background:var(--surface-sub);">
-            <div class="field-header" style="margin-bottom:10px;">
-              <span id="lbLoreFormTitle" class="field-label">➕ 새 로어북 카드 등록</span>
-              <button id="lbCancelLoreFormBtn" type="button" class="btn-xs">닫기</button>
-            </div>
-            <div class="studio-form-grid-3">
-              <select id="lbLoreCatInput"></select>
-              <input id="lbLoreTitleInput" type="text" placeholder="이름 / 제목 (예: 박 팀장, 은빛 열쇠)" />
-              <input id="lbLoreKeywordsInput" type="text" placeholder="키워드/태그 (예: 회사, 의심, 3일차)" />
-            </div>
-            <textarea id="lbLoreContentInput" rows="3" placeholder="인물 특징, 말투, 유저와의 관계, 숨겨진 떡밥 등을 간단명료하게 기록하세요."></textarea>
-            <div class="action-row" style="margin-top:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;">
-                <input id="lbLoreStarInput" type="checkbox" style="width:auto;" />
-                <span>⭐ 핵심 카드로 상단 강조</span>
-              </label>
-              <div style="flex:1;"></div>
-              <button id="lbSaveLoreBtn" type="button" class="btn-primary btn-sm">💾 카드 저장</button>
-            </div>
-          </div>
-
-          <div id="lbLoreAiBox" class="hidden" style="padding:12px;margin-bottom:14px;border:1px solid var(--success-border);border-radius:10px;background:var(--success-soft);">
-            <div class="field-header">
-              <span class="field-label">✨ 압축 로어북 결과 <span style="font-weight:500;font-size:11.5px;color:var(--text-muted);">(작품별 자동 저장)</span></span>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn-xs" data-expand-target="lbLoreAiOutput">↕️ 넓게 보기</button>
-                <button id="lbCleanLoreAiBtn" type="button" class="btn-xs">🧹 기호 세탁</button>
-                <button id="lbCopyLoreAiBtn" type="button" class="btn-xs btn-success">📋 복사</button>
-                <button id="lbClearLoreAiBtn" type="button" class="btn-xs">비우기</button>
-                <button id="lbCloseLoreAiBtn" type="button" class="btn-xs">닫기</button>
-              </div>
-            </div>
-            <textarea id="lbLoreAiOutput" rows="6" placeholder="API 압축 정리 결과 또는 외부 웹 AI에서 받은 압축 로어북을 여기에 붙여넣으세요.&#10;작품별로 자동 저장되며 [🧹 기호 세탁] 후 바로 복사할 수 있습니다."></textarea>
-          </div>
-
-          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1;min-width:220px;">
-              <div id="lbLoreFilterBar" class="lb-chip-row"></div>
-              <div class="lb-cat-add">
-                <input id="lbLoreNewCatInput" type="text" placeholder="카테고리 추가" maxlength="20" />
-                <button id="lbLoreAddCatBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
-              </div>
-            </div>
-            <input id="lbLoreSearchInput" type="text" class="studio-search-input" placeholder="🔍 이름, 키워드, 내용 검색..." />
-          </div>
-
-          <!-- Lorebook Sort Banner -->
-          <div id="lbLoreSortBanner" class="grid-sort-banner hidden">
-            <span>⋮⋮ 손잡이 드래그 · ▲▼로 카드 순서 변경 (⭐ 중요 카드는 상단 그룹 내에서 정렬)</span>
-            <button id="lbExitLoreSortBtn" type="button" class="btn-xs btn-primary">완료</button>
-          </div>
-
-          <!-- Lorebook Bulk Action Bar -->
-          <div id="lbLoreBulkBar" class="lb-bulk-bar hidden">
-            <div class="lb-bulk-group">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;user-select:none;">
-                <input id="lbLoreSelectAllChk" type="checkbox" class="lb-card-chk" />
-                <span>현재 목록 전체 선택</span>
-              </label>
-              <span id="lbLoreSelectedBadge" class="badge ok">0개 선택</span>
-            </div>
-            <div class="lb-bulk-group">
-              <select id="lbLoreBulkCatSelect" title="이동할 카테고리"></select>
-              <button id="lbLoreBulkMoveBtn" type="button" class="btn-xs btn-primary">카테고리 이동</button>
-              <button id="lbLoreBulkStarBtn" type="button" class="btn-xs btn-soft">⭐ 중요 강조</button>
-              <button id="lbLoreBulkUnstarBtn" type="button" class="btn-xs">강조 해제</button>
-              <button id="lbLoreBulkCopyOocBtn" type="button" class="btn-xs btn-success">💬 선택 OOC 복사</button>
-              <button id="lbLoreBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
-            </div>
-          </div>
-
-          <div id="lbLoreGrid" class="lb-lore-grid"></div>
-        </section>
-      </div>
     `;
-  }
-
-  function renderGenreChips(currentGenre) {
-    const genres = ensureGlobalGachaCats().gachaGenres;
-    const row = rootEl.querySelector('#lbGenreChipRow');
-    if (!row) return;
-    row.innerHTML = genres.map((g) => {
-      const active = g === currentGenre;
-      return `
-        <div class="lb-cat-chip ${active ? 'active' : ''}">
-          <button type="button" class="lb-cat-chip-btn" data-lb-genre="${B.escapeHtml(g)}">${B.escapeHtml(g)}</button>
-          ${genres.length > 1 ? `<button type="button" class="lb-cat-chip-del" data-lb-del-genre="${B.escapeHtml(g)}" title="'${B.escapeHtml(g)}' 장르 삭제">×</button>` : ''}
-        </div>
-      `;
-    }).join('');
-  }
-
-  function renderMoodChips(currentMood) {
-    const moods = ensureGlobalGachaCats().gachaMoods;
-    const row = rootEl.querySelector('#lbMoodChipRow');
-    if (!row) return;
-    let html = moods.map((m) => {
-      const active = m === currentMood;
-      const icon = MOOD_ICON_MAP[m] || '';
-      return `
-        <div class="lb-cat-chip ${active ? 'active' : ''}">
-          <button type="button" class="lb-cat-chip-btn" data-lb-mood="${B.escapeHtml(m)}">${icon}${B.escapeHtml(m)}</button>
-          <button type="button" class="lb-cat-chip-del" data-lb-del-mood="${B.escapeHtml(m)}" title="'${B.escapeHtml(m)}' 분위기 삭제">×</button>
-        </div>
-      `;
-    }).join('');
-    html += `<button type="button" class="btn-xs ${currentMood === '전체 랜덤' ? 'btn-primary' : ''}" data-lb-mood="전체 랜덤">🎲 전체 랜덤</button>`;
-    row.innerHTML = html;
   }
 
   function renderImgEngineUI() {
@@ -1882,23 +1234,6 @@ ${src.blocksText}`;
       : '📎 자동 결합할 공용 화풍 키워드가 비어 있습니다.';
   }
 
-  function renderOocQuickBar() {
-    if (!rootEl) return;
-    const bar = rootEl.querySelector('#lbOocQuickBar');
-    const txt = rootEl.querySelector('#lbGachaOutput').value || '';
-    const oocs = extractOocBlocks(txt);
-    if (oocs.length <= 1) {
-      bar.classList.add('hidden');
-      bar.innerHTML = '';
-      return;
-    }
-    bar.classList.remove('hidden');
-    bar.innerHTML = `
-      <span style="font-size:12px;font-weight:700;color:var(--success);">💬 원하는 이벤트 OOC만 골라 복사:</span>
-      ${oocs.map((_, idx) => `<button type="button" class="btn-xs btn-success" data-lb-quick-ooc="${idx}">이벤트 ${idx + 1} OOC 복사</button>`).join('')}
-    `;
-  }
-
   /* --- Render Q&A Section --- */
   function renderQnaSection() {
     if (!rootEl) return;
@@ -1920,15 +1255,25 @@ ${src.blocksText}`;
       qnaFilterCat = '전체';
     }
 
+    const toggleQnaSortBtn = rootEl.querySelector('#lbToggleQnaSortBtn');
+    if (toggleQnaSortBtn) {
+      toggleQnaSortBtn.classList.toggle('btn-soft', qnaSortMode);
+      toggleQnaSortBtn.textContent = qnaSortMode ? '✓ 완료' : '↕️ 순서';
+    }
+    rootEl.querySelector('#lbQnaSortBanner')?.classList.toggle('hidden', !qnaSortMode);
+
     const catBar = rootEl.querySelector('#lbQnaCatFilterBar');
     let catHtml = `<button type="button" class="btn-xs ${qnaFilterCat === '전체' ? 'btn-primary' : ''}" data-lb-qna-cat="전체">전체 (${sets.length})</button>`;
-    catHtml += cats.map((cat) => {
+    catHtml += cats.map((cat, idx) => {
       const count = sets.filter((s) => s.category === cat).length;
       const active = qnaFilterCat === cat;
       return `
         <div class="lb-cat-chip ${active ? 'active' : ''}">
           <button type="button" class="lb-cat-chip-btn" data-lb-qna-cat="${B.escapeHtml(cat)}">${B.escapeHtml(cat)} (${count})</button>
-          <button type="button" class="lb-cat-chip-del" data-lb-qna-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 카테고리 삭제">×</button>
+          ${qnaSortMode
+            ? `<button type="button" class="lb-cat-chip-move" data-lb-qna-move-cat="left" data-cat-idx="${idx}" title="왼쪽으로 이동" ${idx === 0 ? 'disabled' : ''}>◀</button>
+               <button type="button" class="lb-cat-chip-move" data-lb-qna-move-cat="right" data-cat-idx="${idx}" title="오른쪽으로 이동" ${idx === cats.length - 1 ? 'disabled' : ''}>▶</button>`
+            : `<button type="button" class="lb-cat-chip-del" data-lb-qna-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 카테고리 삭제">×</button>`}
         </div>
       `;
     }).join('');
@@ -2043,195 +1388,11 @@ ${src.blocksText}`;
     `;
   }
 
-  /* --- Render Mini Lorebook Section --- */
-  function renderLoreSection() {
-    if (!rootEl) return;
-    const cards = ensureWorkLorebook();
-    const cats = ensureGlobalLoreCategories();
-    const catSet = new Set(cats);
-
-    const catSelect = rootEl.querySelector('#lbLoreCatInput');
-    populateSelectOptions(catSelect, cats, catSelect ? catSelect.value : '');
-
-    const uncatCount = cards.filter((c) => !c.category || !catSet.has(c.category)).length;
-    if (loreFilterCat !== '전체' && loreFilterCat !== '미분류' && !catSet.has(loreFilterCat)) {
-      loreFilterCat = '전체';
-    }
-    if (loreFilterCat === '미분류' && uncatCount === 0) {
-      loreFilterCat = '전체';
-    }
-
-    const filterBar = rootEl.querySelector('#lbLoreFilterBar');
-    let chipsHtml = `<button type="button" class="btn-xs ${loreFilterCat === '전체' ? 'btn-primary' : ''}" data-lb-lore-cat="전체">전체 (${cards.length})</button>`;
-    chipsHtml += cats.map((cat) => {
-      const count = cards.filter((c) => c.category === cat).length;
-      const active = loreFilterCat === cat;
-      return `
-        <div class="lb-cat-chip ${active ? 'active' : ''}">
-          <button type="button" class="lb-cat-chip-btn" data-lb-lore-cat="${B.escapeHtml(cat)}">${B.escapeHtml(cat)} (${count})</button>
-          <button type="button" class="lb-cat-chip-del" data-lb-lore-del-cat="${B.escapeHtml(cat)}" title="'${B.escapeHtml(cat)}' 카테고리 삭제">×</button>
-        </div>
-      `;
-    }).join('');
-    if (uncatCount > 0) {
-      chipsHtml += `<button type="button" class="btn-xs ${loreFilterCat === '미분류' ? 'btn-primary' : ''}" data-lb-lore-cat="미분류">미분류 (${uncatCount})</button>`;
-    }
-    filterBar.innerHTML = chipsHtml;
-
-    const q = loreSearchQuery.trim().toLowerCase();
-    const filtered = cards
-      .filter((c) => {
-        if (loreFilterCat === '전체') return true;
-        if (loreFilterCat === '미분류') return !c.category || !catSet.has(c.category);
-        return c.category === loreFilterCat;
-      })
-      .filter((c) => !q || `${c.title} ${c.keywords} ${c.content}`.toLowerCase().includes(q))
-      .sort((a, b) => Number(Boolean(b.starred)) - Number(Boolean(a.starred)));
-
-    const existingLoreIds = new Set(cards.map((c) => c.id));
-    [...selectedLoreIds].forEach((id) => { if (!existingLoreIds.has(id)) selectedLoreIds.delete(id); });
-
-    const toggleLoreSortBtn = rootEl.querySelector('#lbToggleLoreSortBtn');
-    if (toggleLoreSortBtn) {
-      toggleLoreSortBtn.classList.toggle('btn-soft', loreSortMode);
-      toggleLoreSortBtn.textContent = loreSortMode ? '✓ 완료' : '↕️ 순서';
-    }
-    const loreSortBanner = rootEl.querySelector('#lbLoreSortBanner');
-    if (loreSortBanner) loreSortBanner.classList.toggle('hidden', !loreSortMode);
-
-    const toggleLoreSelBtn = rootEl.querySelector('#lbToggleLoreSelectBtn');
-    if (toggleLoreSelBtn) {
-      toggleLoreSelBtn.classList.toggle('btn-soft', loreSelectMode);
-      toggleLoreSelBtn.textContent = loreSelectMode ? '✓ 선택 완료' : '☑️ 일괄 선택';
-    }
-    const loreBulkBar = rootEl.querySelector('#lbLoreBulkBar');
-    if (loreBulkBar) {
-      loreBulkBar.classList.toggle('hidden', !loreSelectMode);
-      if (loreSelectMode) {
-        const bulkCatSel = rootEl.querySelector('#lbLoreBulkCatSelect');
-        populateSelectOptions(bulkCatSel, cats, bulkCatSel ? bulkCatSel.value : '');
-        const selInFiltered = filtered.filter((c) => selectedLoreIds.has(c.id)).length;
-        const allChk = rootEl.querySelector('#lbLoreSelectAllChk');
-        if (allChk) {
-          allChk.checked = filtered.length > 0 && selInFiltered === filtered.length;
-          allChk.indeterminate = selInFiltered > 0 && selInFiltered < filtered.length;
-        }
-        const badge = rootEl.querySelector('#lbLoreSelectedBadge');
-        if (badge) badge.textContent = `${selectedLoreIds.size}개 선택`;
-      }
-    }
-
-    const grid = rootEl.querySelector('#lbLoreGrid');
-    if (filtered.length === 0) {
-      grid.innerHTML = '<div class="lb-empty" style="grid-column:1/-1;">등록된 로어북 카드가 없습니다. [+ 새 카드 추가] 버튼으로 조연이나 떡밥을 기록해 보세요.</div>';
-      return;
-    }
-
-    grid.innerHTML = filtered.map((card) => {
-      const isChecked = loreSelectMode && selectedLoreIds.has(card.id);
-      const sameTier = filtered.filter((c) => Boolean(c.starred) === Boolean(card.starred));
-      const tierIdx = sameTier.findIndex((c) => c.id === card.id);
-      return `
-        <div class="lb-lore-card ${card.starred ? 'starred' : ''} ${loreSelectMode ? 'selectable' : ''} ${isChecked ? 'selected' : ''}" data-lb-lore-card-id="${card.id}">
-          <div class="lb-lore-head">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              ${loreSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
-              ${loreSelectMode ? `<input type="checkbox" class="lb-card-chk" ${isChecked ? 'checked' : ''} />` : ''}
-              <span class="badge">${B.escapeHtml(card.category || '미분류')}</span>
-              <strong style="font-size:13.5px;">${B.escapeHtml(card.title)}</strong>
-            </div>
-            ${loreSortMode ? `
-              <div style="display:flex;gap:2px;">
-                <button type="button" class="icon-btn" data-lb-lore-action="move-up" data-lore-id="${card.id}" title="앞으로 이동" ${tierIdx <= 0 ? 'disabled' : ''}>▲</button>
-                <button type="button" class="icon-btn" data-lb-lore-action="move-down" data-lore-id="${card.id}" title="뒤로 이동" ${tierIdx >= sameTier.length - 1 ? 'disabled' : ''}>▼</button>
-              </div>
-            ` : (loreSelectMode ? '' : `
-              <div style="display:flex;gap:3px;">
-                <button type="button" class="icon-btn ${card.starred ? 'pin-active' : ''}" data-lb-lore-action="star" data-lore-id="${card.id}" title="중요 표시">⭐</button>
-                <button type="button" class="icon-btn" data-lb-lore-action="edit" data-lore-id="${card.id}" title="수정">✏️</button>
-                <button type="button" class="icon-btn danger" data-lb-lore-action="delete" data-lore-id="${card.id}" title="삭제">🗑️</button>
-              </div>
-            `)}
-          </div>
-          ${card.keywords ? `<div class="lb-keywords"># ${B.escapeHtml(card.keywords)}</div>` : ''}
-          <div class="lb-lore-body">${B.escapeHtml(card.content)}</div>
-          ${(loreSelectMode || loreSortMode) ? '' : `
-            <div class="action-row" style="margin-top:8px;">
-              <button type="button" class="btn-xs btn-soft" data-lb-lore-action="copy" data-lore-id="${card.id}">📋 설정 복사</button>
-              <button type="button" class="btn-xs btn-success" data-lb-lore-action="copy-ooc" data-lore-id="${card.id}">💬 OOC 투입 복사</button>
-            </div>
-          `}
-        </div>
-      `;
-    }).join('');
-  }
-
-  function renderTimelineSourcesUI(work = B.getActiveWork(), lab = ensureWorkLabData(work)) {
-    if (!rootEl) return;
-    const src = gatherArchiveSources(work, lab);
-    const { episodes, noteLen, pastHistory } = src.counts;
-
-    const epChk = rootEl.querySelector('#lbTlUseEpChk');
-    const noteChk = rootEl.querySelector('#lbTlUseNoteChk');
-    const histChk = rootEl.querySelector('#lbTlUseHistChk');
-    const appChk = rootEl.querySelector('#lbTlAppendChk');
-
-    epChk.checked = lab.tlUseEpisodes;
-    noteChk.checked = lab.tlUseNote;
-    histChk.checked = lab.tlUseHistory;
-    appChk.checked = lab.tlAppendMode;
-
-    rootEl.querySelector('#lbTlUseEpLabel').classList.toggle('checked', lab.tlUseEpisodes);
-    rootEl.querySelector('#lbTlUseNoteLabel').classList.toggle('checked', lab.tlUseNote);
-    rootEl.querySelector('#lbTlUseHistLabel').classList.toggle('checked', lab.tlUseHistory);
-    rootEl.querySelector('#lbTlAppendLabel').classList.toggle('append-on', lab.tlAppendMode);
-
-    rootEl.querySelector('#lbTlUseEpText').textContent = `🎞️ 에피소드 보관함 (${episodes}건)`;
-    rootEl.querySelector('#lbTlUseNoteText').textContent = `📝 STEP 2 유저노트 (${noteLen.toLocaleString()}자)`;
-    rootEl.querySelector('#lbTlUseHistText').textContent = `🕒 히스토리 비교 (${pastHistory}건)`;
-
-    const pill = rootEl.querySelector('#lbTlStatusPill');
-    const banner = rootEl.querySelector('#lbTlSourceBanner');
-    if (src.hasAnySource) {
-      pill.className = 'badge ok';
-      pill.textContent = `✅ ${src.usedLabels.join(' · ')}`;
-      const tips = [];
-      if (lab.tlAppendMode) tips.push('➕ 이어쓰기 켜짐: 기존 칸의 내용을 유지하며 새 사건·변화만 덧붙여 갱신합니다');
-      if (lab.tlUseEpisodes && episodes === 0) tips.push('에피소드 보관함이 비어 있어 현재는 유저노트 기준으로 정리됩니다');
-      if (lab.tlUseHistory && pastHistory === 0) tips.push('비교할 과거 히스토리가 아직 없습니다(STEP 2 저장이 2회 이상 쌓이면 자동 비교)');
-      banner.textContent = tips.length > 0
-        ? `💡 ${tips.join(' / ')}`
-        : `연동 대상: "${work.title}" — 선택한 재료(${src.usedLabels.join(' + ')})를 교차 분석합니다.`;
-    } else {
-      pill.className = 'badge warn';
-      pill.textContent = '⚠️ 분석할 재료 없음';
-      banner.textContent = `⚠️ "${work.title}"에서 체크된 재료가 모두 비어 있습니다. 에피소드나 STEP 2 유저노트를 먼저 채우거나 위 재료를 체크해 주세요.`;
-    }
-  }
-
   function renderAll() {
     if (!rootEl) return;
     const work = B.getActiveWork();
     const lab = ensureWorkLabData(work);
     const prefs = ensureGlobalImgPrefs();
-    const noteLen = (work.currentNote || '').trim().length;
-
-    // Gacha
-    const gGenres = ensureGlobalGachaCats().gachaGenres;
-    if (!gGenres.includes(lab.genre)) lab.genre = gGenres[0] || '로맨스';
-    renderGenreChips(lab.genre);
-    renderMoodChips(lab.mood);
-    rootEl.querySelector('#lbGachaOutput').value = lab.gachaOutput || '';
-    rootEl.querySelector('#lbNoteStatusHint').textContent = noteLen > 0
-      ? `✅ 현재 작품 "${work.title}"의 유저노트(${noteLen.toLocaleString()}자)가 연동 준비되었습니다.`
-      : `ℹ️ 현재 작품 "${work.title}"의 STEP 2 유저노트가 비어 있습니다. (체크해도 일반 생성으로 동작)`;
-    renderOocQuickBar();
-    renderSavedEvents();
-
-    // Timeline & Relation
-    renderTimelineSourcesUI(work, lab);
-    rootEl.querySelector('#lbTimelineOut').value = lab.timelineOut || '';
-    rootEl.querySelector('#lbRelationOut').value = lab.relationOut || '';
 
     // Q&A
     renderQnaSection();
@@ -2261,42 +1422,7 @@ ${src.blocksText}`;
     renderImgEngineUI();
     renderSavedPrompts();
 
-    // Lorebook
-    rootEl.querySelector('#lbLoreAiOutput').value = lab.loreCompressed || '';
-    const toggleLoreAiBtn = rootEl.querySelector('#lbToggleLoreAiBtn');
-    if (toggleLoreAiBtn) {
-      const hasComp = Boolean((lab.loreCompressed || '').trim());
-      toggleLoreAiBtn.textContent = hasComp ? '📄 압축 결과창 ●' : '📄 압축 결과창';
-    }
-    renderLoreSection();
     switchSubTab(activeSubTab);
-  }
-
-  function renderSavedEvents() {
-    const lab = ensureWorkLabData();
-    const listEl = rootEl.querySelector('#lbSavedEventsList');
-    rootEl.querySelector('#lbSavedEventsCount').textContent = `${lab.savedEvents.length}개`;
-    if (lab.savedEvents.length === 0) {
-      listEl.innerHTML = '<div class="lb-empty">아직 찜해둔 이벤트가 없습니다. 마음에 드는 전개가 나오면 [⭐ 보관함 저장]을 눌러두세요.</div>';
-      return;
-    }
-    listEl.innerHTML = lab.savedEvents.map((ev) => `
-      <div class="lb-item-card">
-        <div class="lb-item-head">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="badge">${B.escapeHtml(ev.tag || '이벤트')}</span>
-            <strong style="font-size:13px;">${B.escapeHtml(ev.title)}</strong>
-          </div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button type="button" class="btn-xs btn-success" data-lb-ev-act="copy-ooc" data-ev-id="${ev.id}">📋 OOC 복사</button>
-            <button type="button" class="btn-xs" data-lb-ev-act="copy" data-ev-id="${ev.id}">📋 전체 복사</button>
-            <button type="button" class="btn-xs" data-lb-ev-act="load" data-ev-id="${ev.id}">불러오기</button>
-            <button type="button" class="btn-xs btn-danger-soft" data-lb-ev-act="delete" data-ev-id="${ev.id}">삭제</button>
-          </div>
-        </div>
-        <div class="lb-item-body">${B.escapeHtml(ev.text)}</div>
-      </div>
-    `).join('');
   }
 
   function renderSavedPrompts() {
@@ -2351,406 +1477,7 @@ ${src.blocksText}`;
       if (rootEl) renderAll();
     });
 
-    /* --- 1. Gacha Events --- */
-    const addGachaGenre = () => {
-      const inp = rootEl.querySelector('#lbNewGenreInput');
-      const val = inp.value.trim();
-      if (!val) return B.showToast('추가할 장르 이름을 입력해 주세요.', 'error');
-      const genres = ensureGlobalGachaCats().gachaGenres;
-      if (genres.includes(val)) return B.showToast(`"${val}" 장르가 이미 있습니다.`, 'error');
-      genres.push(val);
-      ensureWorkLabData().genre = val;
-      inp.value = '';
-      B.saveState(false, 'immediate');
-      renderGenreChips(val);
-      B.showToast(`"${val}" 장르를 추가했습니다!`, 'success');
-    };
-
-    rootEl.querySelector('#lbAddGenreBtn').addEventListener('click', addGachaGenre);
-    rootEl.querySelector('#lbNewGenreInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing) addGachaGenre();
-    });
-
-    rootEl.querySelector('#lbGenreChipRow').addEventListener('click', (e) => {
-      const delBtn = e.target.closest('[data-lb-del-genre]');
-      if (delBtn) {
-        e.stopPropagation();
-        const g = delBtn.dataset.lbDelGenre;
-        const genres = ensureGlobalGachaCats().gachaGenres;
-        if (genres.length <= 1) return B.showToast('최소 1개 이상의 장르가 필요합니다.', 'error');
-        ensureGlobalGachaCats().gachaGenres = genres.filter((x) => x !== g);
-        const lab = ensureWorkLabData();
-        if (lab.genre === g) lab.genre = ensureGlobalGachaCats().gachaGenres[0];
-        B.saveState(false, 'immediate');
-        renderGenreChips(lab.genre);
-        B.showToast(`"${g}" 장르를 삭제했습니다.`);
-        return;
-      }
-      const btn = e.target.closest('[data-lb-genre]');
-      if (!btn) return;
-      const g = btn.dataset.lbGenre;
-      ensureWorkLabData().genre = g;
-      renderGenreChips(g);
-      B.saveState(false, 'immediate');
-    });
-
-    const addGachaMood = () => {
-      const inp = rootEl.querySelector('#lbNewMoodInput');
-      const val = inp.value.trim();
-      if (!val) return B.showToast('추가할 분위기 이름을 입력해 주세요.', 'error');
-      if (val === '전체 랜덤') return B.showToast('"전체 랜덤"은 기본 고정 항목입니다.', 'error');
-      const moods = ensureGlobalGachaCats().gachaMoods;
-      if (moods.includes(val)) return B.showToast(`"${val}" 분위기가 이미 있습니다.`, 'error');
-      moods.push(val);
-      ensureWorkLabData().mood = val;
-      inp.value = '';
-      B.saveState(false, 'immediate');
-      renderMoodChips(val);
-      B.showToast(`"${val}" 분위기를 추가했습니다!`, 'success');
-    };
-
-    rootEl.querySelector('#lbAddMoodBtn').addEventListener('click', addGachaMood);
-    rootEl.querySelector('#lbNewMoodInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing) addGachaMood();
-    });
-
-    rootEl.querySelector('#lbMoodChipRow').addEventListener('click', (e) => {
-      const delBtn = e.target.closest('[data-lb-del-mood]');
-      if (delBtn) {
-        e.stopPropagation();
-        const m = delBtn.dataset.lbDelMood;
-        ensureGlobalGachaCats().gachaMoods = ensureGlobalGachaCats().gachaMoods.filter((x) => x !== m);
-        const lab = ensureWorkLabData();
-        if (lab.mood === m) lab.mood = ensureGlobalGachaCats().gachaMoods[0] || '전체 랜덤';
-        B.saveState(false, 'immediate');
-        renderMoodChips(lab.mood);
-        B.showToast(`"${m}" 분위기를 삭제했습니다.`);
-        return;
-      }
-      const btn = e.target.closest('[data-lb-mood]');
-      if (!btn) return;
-      const mood = btn.dataset.lbMood;
-      ensureWorkLabData().mood = mood;
-      renderMoodChips(mood);
-      B.saveState(false, 'immediate');
-    });
-
-    rootEl.querySelector('#lbGachaOutput').addEventListener('input', (e) => {
-      ensureWorkLabData().gachaOutput = e.target.value;
-      renderOocQuickBar();
-      B.saveState(false, 'debounce');
-    });
-
-    rootEl.querySelector('#lbOocQuickBar').addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-lb-quick-ooc]');
-      if (!btn) return;
-      const idx = parseInt(btn.dataset.lbQuickOoc, 10);
-      const oocs = extractOocBlocks(rootEl.querySelector('#lbGachaOutput').value);
-      if (!oocs[idx]) return;
-      const ok = await B.copyToClipboard(oocs[idx]);
-      B.showToast(ok ? `이벤트 ${idx + 1} OOC 지시문을 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbOfflineRollBtn').addEventListener('click', () => {
-      const lab = ensureWorkLabData();
-      const genre = lab.genre || ensureGlobalGachaCats().gachaGenres[0] || '로맨스';
-      const mood = lab.mood || '전체 랜덤';
-      const allItems = Object.values(OFFLINE_EVENTS).flat();
-      const genrePool = OFFLINE_EVENTS[genre] || allItems;
-
-      let pool = mood === '전체 랜덤'
-        ? genrePool
-        : genrePool.filter((item) => item.mood === mood);
-
-      if (pool.length === 0) {
-        pool = allItems.filter((item) => item.mood === mood);
-        if (pool.length === 0) pool = genrePool;
-      }
-
-      const candidates = pool.length > 1 ? pool.filter((item) => item.text !== lastOfflineText) : pool;
-      const pickedObj = candidates[Math.floor(Math.random() * candidates.length)];
-      const picked = pickedObj.text;
-      const toneLabel = mood === '전체 랜덤' ? pickedObj.mood : mood;
-      lastOfflineText = picked;
-
-      const formatted = `[랜덤 돌발 이벤트 · ${genre} / ${toneLabel}]\n상황: ${picked}\n\n[OOC: 다음 턴부터 ${picked}이 자연스럽게 벌어지도록 전개하며 전체 분위기는 '${toneLabel}' 톤으로 맞출 것. ${OOC_FOOTER}]`;
-      rootEl.querySelector('#lbGachaOutput').value = formatted;
-      lab.gachaOutput = formatted;
-      renderOocQuickBar();
-      B.saveState(false, 'immediate');
-      B.showToast(`🎲 [${genre} · ${toneLabel}] 돌발 이벤트를 뽑았습니다! [📋 OOC만 복사]로 바로 투입해 보세요.`, 'success');
-    });
-
-    rootEl.querySelector('#lbCopyGachaPromptBtn').addEventListener('click', async () => {
-      const work = B.getActiveWork();
-      const lab = ensureWorkLabData(work);
-      const promptText = buildGachaPrompt({
-        genre: lab.genre || ensureGlobalGachaCats().gachaGenres[0] || '로맨스',
-        mood: lab.mood || '전체 랜덤',
-        keyword: rootEl.querySelector('#lbKeywordInput').value,
-        useNote: rootEl.querySelector('#lbUseNoteChk').checked,
-        currentNote: work.currentNote || ''
-      });
-      const ok = await B.copyToClipboard(promptText);
-      B.showToast(ok ? '돌발 이벤트 생성 프롬프트를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbAiRollBtn').addEventListener('click', async () => {
-      const work = B.getActiveWork();
-      const lab = ensureWorkLabData(work);
-      const btn = rootEl.querySelector('#lbAiRollBtn');
-      const spinner = rootEl.querySelector('#lbGachaSpinner');
-      btn.disabled = true;
-      spinner.classList.remove('hidden');
-      try {
-        const promptText = buildGachaPrompt({
-          genre: lab.genre || ensureGlobalGachaCats().gachaGenres[0] || '로맨스',
-          mood: lab.mood || '전체 랜덤',
-          keyword: rootEl.querySelector('#lbKeywordInput').value,
-          useNote: rootEl.querySelector('#lbUseNoteChk').checked,
-          currentNote: work.currentNote || ''
-        });
-        const out = await B.callGeminiAPI(promptText, null, { rawOutput: true });
-        const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
-        ensureWorkLabData(targetWork).gachaOutput = out.trim();
-        B.saveState(false, 'immediate');
-        if (B.getActiveWork().id === work.id) {
-          rootEl.querySelector('#lbGachaOutput').value = out.trim();
-          renderOocQuickBar();
-        }
-        B.showToast('✨ 맞춤 돌발 이벤트 3종 생성 완료!', 'success');
-      } catch (err) {
-        B.showToast(`생성 실패: ${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        spinner.classList.add('hidden');
-      }
-    });
-
-    rootEl.querySelector('#lbCopyOocOnlyBtn').addEventListener('click', async () => {
-      const txt = rootEl.querySelector('#lbGachaOutput').value.trim();
-      if (!txt) return B.showToast('복사할 이벤트가 비어 있습니다.', 'error');
-      const oocs = extractOocBlocks(txt);
-      if (oocs.length === 0) {
-        return B.showToast('[OOC: ...] 형식을 찾지 못했습니다. 전체 복사를 이용해 주세요.', 'error');
-      }
-      const ok = await B.copyToClipboard(oocs[0]);
-      if (!ok) return B.showToast('복사에 실패했습니다.', 'error');
-      if (oocs.length > 1) {
-        B.showToast('이벤트 1 OOC를 복사했습니다! (2·3번은 위 초록 버튼으로 바로 복사 가능)', 'success');
-      } else {
-        B.showToast('채팅 투입용 [OOC: ...] 지시문만 깔끔하게 복사했습니다!', 'success');
-      }
-    });
-
-    rootEl.querySelector('#lbCopyGachaOutBtn').addEventListener('click', async () => {
-      const txt = rootEl.querySelector('#lbGachaOutput').value.trim();
-      if (!txt) return B.showToast('복사할 이벤트가 비어 있습니다.', 'error');
-      const ok = await B.copyToClipboard(txt);
-      B.showToast(ok ? '이벤트 전체 내용을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbSaveEventBtn').addEventListener('click', () => {
-      const txt = rootEl.querySelector('#lbGachaOutput').value.trim();
-      if (!txt) return B.showToast('저장할 이벤트 내용이 비어 있습니다.', 'error');
-      const lab = ensureWorkLabData();
-      const tag = `${lab.genre || '로맨스'} · ${lab.mood}`;
-      const lines = txt.split('\n').map((l) => l.trim()).filter(Boolean);
-      const summaryLine = lines.find((l) => l.startsWith('상황:')) || lines[0] || '저장된 이벤트';
-      const title = summaryLine.replace(/^(상황:\s*|\[.*?\]\s*)/, '').slice(0, 28) || '저장된 이벤트';
-      lab.savedEvents.unshift({ id: B.uid('ev'), tag, title, text: txt });
-      B.saveState(false, 'immediate');
-      renderSavedEvents();
-      B.showToast('전개 보관함에 저장했습니다!', 'success');
-    });
-
-    rootEl.querySelector('#lbSavedEventsList').addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-lb-ev-act]');
-      if (!btn) return;
-      const lab = ensureWorkLabData();
-      const item = lab.savedEvents.find((x) => x.id === btn.dataset.evId);
-      if (!item) return;
-      const act = btn.dataset.lbEvAct;
-      if (act === 'copy-ooc') {
-        const oocs = extractOocBlocks(item.text);
-        const targetText = oocs.length > 0 ? oocs.join('\n\n') : item.text;
-        const ok = await B.copyToClipboard(targetText);
-        B.showToast(ok ? (oocs.length > 0 ? 'OOC 지시문만 복사 완료!' : '전체 내용 복사 완료!') : '복사에 실패했습니다.', ok ? 'success' : 'error');
-      } else if (act === 'copy') {
-        const ok = await B.copyToClipboard(item.text);
-        B.showToast(ok ? '이벤트 전체 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-      } else if (act === 'load') {
-        rootEl.querySelector('#lbGachaOutput').value = item.text;
-        lab.gachaOutput = item.text;
-        renderOocQuickBar();
-        B.saveState(false, 'immediate');
-      } else if (act === 'delete') {
-        lab.savedEvents = lab.savedEvents.filter((x) => x.id !== item.id);
-        B.saveState(false, 'immediate');
-        renderSavedEvents();
-      }
-    });
-
-    /* --- 2. Timeline & Relation Events (Multi-source + Append Mode + Undo) --- */
-    const bindTlOption = (id, key) => {
-      rootEl.querySelector(id).addEventListener('change', (e) => {
-        const work = B.getActiveWork();
-        const lab = ensureWorkLabData(work);
-        lab[key] = e.target.checked;
-        B.saveState(false, 'immediate');
-        renderTimelineSourcesUI(work, lab);
-      });
-    };
-    bindTlOption('#lbTlUseEpChk', 'tlUseEpisodes');
-    bindTlOption('#lbTlUseNoteChk', 'tlUseNote');
-    bindTlOption('#lbTlUseHistChk', 'tlUseHistory');
-    bindTlOption('#lbTlAppendChk', 'tlAppendMode');
-
-    const saveArchiveUndo = (isRel, prevText) => {
-      if (!prevText || !prevText.trim()) return;
-      if (isRel) {
-        prevRelationText = prevText;
-        rootEl.querySelector('#lbUndoRelBtn')?.classList.remove('hidden');
-      } else {
-        prevTimelineText = prevText;
-        rootEl.querySelector('#lbUndoTlBtn')?.classList.remove('hidden');
-      }
-    };
-
-    const runArchiveAnalysis = async (mode) => {
-      const work = B.getActiveWork();
-      const lab = ensureWorkLabData(work);
-      const src = gatherArchiveSources(work, lab);
-      if (!src.hasAnySource) {
-        return B.showToast('선택된 분석 재료가 비어 있습니다. 에피소드 보관함이나 STEP 2 유저노트를 채워 주세요.', 'error');
-      }
-
-      const isRel = mode === 'relation';
-      const outEl = rootEl.querySelector(isRel ? '#lbRelationOut' : '#lbTimelineOut');
-      const existingText = outEl.value;
-      const btn = rootEl.querySelector(isRel ? '#lbGenRelationBtn' : '#lbGenTimelineBtn');
-      const spinner = rootEl.querySelector(isRel ? '#lbRelSpinner' : '#lbTlSpinner');
-      btn.disabled = true;
-      spinner.classList.remove('hidden');
-      try {
-        const promptText = buildTimelinePrompt(work, lab, mode, existingText);
-        const raw = await B.callGeminiAPI(promptText, null, { rawOutput: true });
-        const cleaned = cleanMarkdownNoiseOnly(raw);
-        const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
-        const tLab = ensureWorkLabData(targetWork);
-        if (B.getActiveWork().id === work.id && existingText.trim()) {
-          saveArchiveUndo(isRel, existingText);
-        }
-        if (isRel) tLab.relationOut = cleaned;
-        else tLab.timelineOut = cleaned;
-        B.saveState(false, 'immediate');
-        if (B.getActiveWork().id === work.id) {
-          outEl.value = cleaned;
-        }
-        const tag = lab.tlAppendMode && existingText.trim() ? ' (이어쓰기 갱신)' : '';
-        B.showToast(
-          isRel ? `💞 관계·감정선 분석 완료!${tag} [${src.usedLabels.join('·')}]` : `📅 사건 연표 정리 완료!${tag} [${src.usedLabels.join('·')}]`,
-          'success'
-        );
-      } catch (err) {
-        B.showToast(`분석 실패: ${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        spinner.classList.add('hidden');
-      }
-    };
-
-    rootEl.querySelector('#lbGenTimelineBtn').addEventListener('click', () => runArchiveAnalysis('timeline'));
-    rootEl.querySelector('#lbGenRelationBtn').addEventListener('click', () => runArchiveAnalysis('relation'));
-
-    rootEl.querySelector('#lbCopyTlManualBtn').addEventListener('click', async () => {
-      const work = B.getActiveWork();
-      const lab = ensureWorkLabData(work);
-      const src = gatherArchiveSources(work, lab);
-      if (!src.hasAnySource) {
-        return B.showToast('선택된 분석 재료가 비어 있습니다. 에피소드 보관함이나 STEP 2 유저노트를 채워 주세요.', 'error');
-      }
-      const existing = rootEl.querySelector('#lbTimelineOut').value;
-      const ok = await B.copyToClipboard(buildTimelinePrompt(work, lab, 'timeline', existing));
-      B.showToast(ok ? `📅 연표 수동 프롬프트 복사 완료! (${src.usedLabels.join(' · ')})` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbCopyRelManualBtn').addEventListener('click', async () => {
-      const work = B.getActiveWork();
-      const lab = ensureWorkLabData(work);
-      const src = gatherArchiveSources(work, lab);
-      if (!src.hasAnySource) {
-        return B.showToast('선택된 분석 재료가 비어 있습니다. 에피소드 보관함이나 STEP 2 유저노트를 채워 주세요.', 'error');
-      }
-      const existing = rootEl.querySelector('#lbRelationOut').value;
-      const ok = await B.copyToClipboard(buildTimelinePrompt(work, lab, 'relation', existing));
-      B.showToast(ok ? `💞 감정선 수동 프롬프트 복사 완료! (${src.usedLabels.join(' · ')})` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbUndoTlBtn').addEventListener('click', () => {
-      if (!prevTimelineText) return;
-      const box = rootEl.querySelector('#lbTimelineOut');
-      const curr = box.value;
-      box.value = prevTimelineText;
-      prevTimelineText = curr;
-      ensureWorkLabData().timelineOut = box.value;
-      B.saveState(false, 'immediate');
-      B.showToast('직전 사건 타임라인으로 되돌렸습니다.');
-    });
-
-    rootEl.querySelector('#lbUndoRelBtn').addEventListener('click', () => {
-      if (!prevRelationText) return;
-      const box = rootEl.querySelector('#lbRelationOut');
-      const curr = box.value;
-      box.value = prevRelationText;
-      prevRelationText = curr;
-      ensureWorkLabData().relationOut = box.value;
-      B.saveState(false, 'immediate');
-      B.showToast('직전 관계·감정선 분석으로 되돌렸습니다.');
-    });
-
-    rootEl.querySelector('#lbClearTimelineBtn').addEventListener('click', () => {
-      const box = rootEl.querySelector('#lbTimelineOut');
-      if (!box.value.trim()) return;
-      saveArchiveUndo(false, box.value);
-      box.value = '';
-      ensureWorkLabData().timelineOut = '';
-      B.saveState(false, 'immediate');
-      B.showToast('사건 타임라인을 비웠습니다. (직전 복구 가능)');
-    });
-
-    rootEl.querySelector('#lbClearRelationBtn').addEventListener('click', () => {
-      const box = rootEl.querySelector('#lbRelationOut');
-      if (!box.value.trim()) return;
-      saveArchiveUndo(true, box.value);
-      box.value = '';
-      ensureWorkLabData().relationOut = '';
-      B.saveState(false, 'immediate');
-      B.showToast('관계·감정선 분석을 비웠습니다. (직전 복구 가능)');
-    });
-
-    rootEl.querySelector('#lbTimelineOut').addEventListener('input', (e) => {
-      ensureWorkLabData().timelineOut = e.target.value;
-      B.saveState(false, 'debounce');
-    });
-    rootEl.querySelector('#lbRelationOut').addEventListener('input', (e) => {
-      ensureWorkLabData().relationOut = e.target.value;
-      B.saveState(false, 'debounce');
-    });
-    rootEl.querySelector('#lbCopyTimelineBtn').addEventListener('click', async () => {
-      const txt = rootEl.querySelector('#lbTimelineOut').value.trim();
-      if (!txt) return B.showToast('복사할 연표가 비어 있습니다.', 'error');
-      const ok = await B.copyToClipboard(txt);
-      B.showToast(ok ? '사건 타임라인 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-    rootEl.querySelector('#lbCopyRelationBtn').addEventListener('click', async () => {
-      const txt = rootEl.querySelector('#lbRelationOut').value.trim();
-      if (!txt) return B.showToast('복사할 관계·감정선 분석이 비어 있습니다.', 'error');
-      const ok = await B.copyToClipboard(txt);
-      B.showToast(ok ? '관계·감정선 분석 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    /* --- 3. Roleplay Q&A Events --- */
+    /* --- 1. Roleplay Q&A Events --- */
     rootEl.querySelector('#lbQnaUserNameInput').addEventListener('input', (e) => {
       ensureGlobalQnaData().qnaUserName = e.target.value;
       B.saveState(false, 'debounce');
@@ -2841,7 +1568,30 @@ ${src.blocksText}`;
       if (e.key === 'Enter' && !e.isComposing) addQnaCategory();
     });
 
+    rootEl.querySelector('#lbToggleQnaSortBtn').addEventListener('click', () => {
+      qnaSortMode = !qnaSortMode;
+      renderQnaSection();
+    });
+    rootEl.querySelector('#lbExitQnaSortBtn').addEventListener('click', () => {
+      qnaSortMode = false;
+      renderQnaSection();
+    });
+
     rootEl.querySelector('#lbQnaCatFilterBar').addEventListener('click', async (e) => {
+      const moveBtn = e.target.closest('[data-lb-qna-move-cat]');
+      if (moveBtn) {
+        e.stopPropagation();
+        const dir = moveBtn.dataset.lbQnaMoveCat === 'left' ? -1 : 1;
+        const idx = parseInt(moveBtn.dataset.catIdx, 10);
+        const cats = ensureGlobalQnaData().qnaCategories;
+        const nextIdx = idx + dir;
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < cats.length) {
+          [cats[idx], cats[nextIdx]] = [cats[nextIdx], cats[idx]];
+          B.saveState(false, 'immediate');
+          renderQnaSection();
+        }
+        return;
+      }
       const delBtn = e.target.closest('[data-lb-qna-del-cat]');
       if (delBtn) {
         e.stopPropagation();
@@ -3318,401 +2068,6 @@ ${src.blocksText}`;
       }
     });
 
-    /* --- 5. Mini Lorebook Events --- */
-    const openLoreForm = (card = null) => {
-      const box = rootEl.querySelector('#lbLoreFormBox');
-      const cats = ensureGlobalLoreCategories();
-      editingLoreId = card ? card.id : null;
-      rootEl.querySelector('#lbLoreFormTitle').textContent = card ? '✏️ 로어북 카드 수정' : '➕ 새 로어북 카드 등록';
-      const defaultCat = card
-        ? (card.category || '미분류')
-        : (loreFilterCat !== '전체' && loreFilterCat !== '미분류' && cats.includes(loreFilterCat) ? loreFilterCat : (cats[0] || '미분류'));
-      populateSelectOptions(rootEl.querySelector('#lbLoreCatInput'), cats, defaultCat);
-      rootEl.querySelector('#lbLoreTitleInput').value = card ? card.title : '';
-      rootEl.querySelector('#lbLoreKeywordsInput').value = card ? (card.keywords || '') : '';
-      rootEl.querySelector('#lbLoreContentInput').value = card ? card.content : '';
-      rootEl.querySelector('#lbLoreStarInput').checked = Boolean(card && card.starred);
-      box.classList.remove('hidden');
-      rootEl.querySelector('#lbLoreTitleInput').focus();
-    };
-
-    rootEl.querySelector('#lbToggleLoreFormBtn').addEventListener('click', () => {
-      const box = rootEl.querySelector('#lbLoreFormBox');
-      if (!box.classList.contains('hidden') && !editingLoreId) {
-        box.classList.add('hidden');
-      } else {
-        openLoreForm(null);
-      }
-    });
-
-    rootEl.querySelector('#lbCancelLoreFormBtn').addEventListener('click', () => {
-      editingLoreId = null;
-      rootEl.querySelector('#lbLoreFormBox').classList.add('hidden');
-    });
-
-    rootEl.querySelector('#lbSaveLoreBtn').addEventListener('click', () => {
-      const category = rootEl.querySelector('#lbLoreCatInput').value;
-      const title = rootEl.querySelector('#lbLoreTitleInput').value.trim();
-      const keywords = rootEl.querySelector('#lbLoreKeywordsInput').value.trim();
-      const content = rootEl.querySelector('#lbLoreContentInput').value.trim();
-      const starred = rootEl.querySelector('#lbLoreStarInput').checked;
-      if (!title || !content) return B.showToast('카드 이름과 내용을 모두 입력해 주세요.', 'error');
-
-      const cards = ensureWorkLorebook();
-      if (editingLoreId) {
-        const target = cards.find((c) => c.id === editingLoreId);
-        if (target) {
-          target.category = category;
-          target.title = title;
-          target.keywords = keywords;
-          target.content = content;
-          target.starred = starred;
-        }
-        B.showToast(`"${title}" 카드를 수정했습니다.`, 'success');
-      } else {
-        cards.unshift({ id: B.uid('lore'), category, title, keywords, content, starred });
-        B.showToast(`"${title}" 카드를 추가했습니다!`, 'success');
-      }
-      editingLoreId = null;
-      rootEl.querySelector('#lbLoreFormBox').classList.add('hidden');
-      B.saveState(false, 'immediate');
-      renderLoreSection();
-    });
-
-    const addLoreCategory = () => {
-      const inp = rootEl.querySelector('#lbLoreNewCatInput');
-      const val = inp.value.trim();
-      if (!val) return B.showToast('추가할 카테고리 이름을 입력해 주세요.', 'error');
-      if (val === '전체' || val === '미분류') return B.showToast(`"${val}"은 예약된 이름입니다.`, 'error');
-      const cats = ensureGlobalLoreCategories();
-      if (cats.includes(val)) return B.showToast(`"${val}" 카테고리가 이미 있습니다.`, 'error');
-      cats.push(val);
-      inp.value = '';
-      B.saveState(false, 'immediate');
-      renderLoreSection();
-      B.showToast(`"${val}" 카테고리를 추가했습니다!`, 'success');
-    };
-
-    rootEl.querySelector('#lbLoreAddCatBtn').addEventListener('click', addLoreCategory);
-    rootEl.querySelector('#lbLoreNewCatInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing) addLoreCategory();
-    });
-
-    rootEl.querySelector('#lbLoreFilterBar').addEventListener('click', async (e) => {
-      const delBtn = e.target.closest('[data-lb-lore-del-cat]');
-      if (delBtn) {
-        e.stopPropagation();
-        const cat = delBtn.dataset.lbLoreDelCat;
-        const allWorks = Array.isArray(B.getState().works) ? B.getState().works : [B.getActiveWork()];
-        let usedCount = 0;
-        allWorks.forEach((w) => {
-          const lb = w?.pluginData?.lorebook;
-          if (Array.isArray(lb)) usedCount += lb.filter((c) => c.category === cat).length;
-        });
-        if (usedCount > 0) {
-          const ok = await B.showConfirm(
-            `"${cat}" 카테고리를 삭제할까요?\n(전체 작품의 해당 카드 ${usedCount}개는 지워지지 않고 '미분류'로 이동됩니다.)`,
-            { title: '카테고리 삭제', okText: '삭제', danger: true }
-          );
-          if (!ok) return;
-          allWorks.forEach((w) => {
-            const lb = w?.pluginData?.lorebook;
-            if (Array.isArray(lb)) {
-              lb.forEach((c) => { if (c.category === cat) c.category = '미분류'; });
-            }
-          });
-        }
-        B.getState().pluginData.loreCategories = ensureGlobalLoreCategories().filter((c) => c !== cat);
-        if (loreFilterCat === cat) loreFilterCat = '전체';
-        B.saveState(false, 'immediate');
-        renderLoreSection();
-        B.showToast(`"${cat}" 카테고리를 삭제했습니다.`);
-        return;
-      }
-      const btn = e.target.closest('[data-lb-lore-cat]');
-      if (!btn) return;
-      loreFilterCat = btn.dataset.lbLoreCat;
-      renderLoreSection();
-    });
-
-    rootEl.querySelector('#lbLoreSearchInput').addEventListener('input', (e) => {
-      loreSearchQuery = e.target.value;
-      renderLoreSection();
-    });
-
-    rootEl.querySelector('#lbToggleLoreSortBtn').addEventListener('click', () => {
-      loreSortMode = !loreSortMode;
-      if (loreSortMode) {
-        loreSelectMode = false;
-        selectedLoreIds.clear();
-      }
-      renderLoreSection();
-    });
-    rootEl.querySelector('#lbExitLoreSortBtn').addEventListener('click', () => {
-      loreSortMode = false;
-      renderLoreSection();
-    });
-    B.attachGridSorter({
-      containerEl: rootEl.querySelector('#lbLoreGrid'),
-      itemSelector: '.lb-lore-card',
-      idAttr: 'data-lb-lore-card-id',
-      isEnabled: () => loreSortMode,
-      onReorder: (srcId, targetId, placeAfter) => {
-        const cards = ensureWorkLorebook();
-        const src = cards.find((c) => c.id === srcId);
-        const tgt = cards.find((c) => c.id === targetId);
-        if (!src || !tgt) return;
-        if (Boolean(src.starred) !== Boolean(tgt.starred)) {
-          return B.showToast('⭐ 중요 카드는 중요 카드끼리, 일반 카드는 일반 카드끼리 정렬할 수 있어요.');
-        }
-        if (B.reorderArrayById(cards, srcId, targetId, placeAfter)) {
-          B.saveState(false, 'immediate');
-          renderLoreSection();
-        }
-      }
-    });
-
-    rootEl.querySelector('#lbToggleLoreSelectBtn').addEventListener('click', () => {
-      loreSelectMode = !loreSelectMode;
-      if (loreSelectMode) loreSortMode = false;
-      else selectedLoreIds.clear();
-      renderLoreSection();
-    });
-
-    rootEl.querySelector('#lbLoreSelectAllChk').addEventListener('change', (e) => {
-      const shouldCheck = e.target.checked;
-      rootEl.querySelectorAll('[data-lb-lore-card-id]').forEach((card) => {
-        const id = card.dataset.lbLoreCardId;
-        if (shouldCheck) selectedLoreIds.add(id);
-        else selectedLoreIds.delete(id);
-      });
-      renderLoreSection();
-    });
-
-    rootEl.querySelector('#lbLoreBulkMoveBtn').addEventListener('click', () => {
-      if (selectedLoreIds.size === 0) return B.showToast('먼저 이동할 카드를 체크해 주세요.', 'error');
-      const targetCat = rootEl.querySelector('#lbLoreBulkCatSelect').value || '미분류';
-      let moved = 0;
-      ensureWorkLorebook().forEach((c) => {
-        if (selectedLoreIds.has(c.id)) {
-          c.category = targetCat;
-          moved += 1;
-        }
-      });
-      B.saveState(false, 'immediate');
-      renderLoreSection();
-      B.showToast(`선택한 ${moved}개 카드를 [${targetCat}] 카테고리로 일괄 이동했습니다!`, 'success');
-    });
-
-    rootEl.querySelector('#lbLoreBulkStarBtn').addEventListener('click', () => {
-      if (selectedLoreIds.size === 0) return B.showToast('먼저 강조할 카드를 체크해 주세요.', 'error');
-      let cnt = 0;
-      ensureWorkLorebook().forEach((c) => {
-        if (selectedLoreIds.has(c.id)) { c.starred = true; cnt += 1; }
-      });
-      B.saveState(false, 'immediate');
-      renderLoreSection();
-      B.showToast(`선택한 ${cnt}개 카드를 중요 표시(⭐) 했습니다!`, 'success');
-    });
-
-    rootEl.querySelector('#lbLoreBulkUnstarBtn').addEventListener('click', () => {
-      if (selectedLoreIds.size === 0) return B.showToast('먼저 해제할 카드를 체크해 주세요.', 'error');
-      let cnt = 0;
-      ensureWorkLorebook().forEach((c) => {
-        if (selectedLoreIds.has(c.id)) { c.starred = false; cnt += 1; }
-      });
-      B.saveState(false, 'immediate');
-      renderLoreSection();
-      B.showToast(`선택한 ${cnt}개 카드의 중요 표시를 해제했습니다.`);
-    });
-
-    rootEl.querySelector('#lbLoreBulkCopyOocBtn').addEventListener('click', async () => {
-      if (selectedLoreIds.size === 0) return B.showToast('먼저 복사할 카드를 체크해 주세요.', 'error');
-      const picked = ensureWorkLorebook().filter((c) => selectedLoreIds.has(c.id));
-      const lines = picked.map((c) => `(${c.category}) ${c.title}: ${c.content}`).join('\n');
-      const hasSecret = picked.some((c) => /(떡밥|비밀|복선|스포)/.test(c.category || ''));
-      const ooc = hasSecret
-        ? `[OOC: 아래 설정 및 떡밥·비밀은 복선·암시로만 은근히 반영하고, 결정적 계기 전에는 직접 폭로하지 말 것. 확인 답 없이 즉시 진행.\n${lines}]`
-        : `[OOC: 다음 장면 전개에 아래 설정/인물 정보를 자연스럽게 반영하고, 확인 답 없이 즉시 진행.\n${lines}]`;
-      const ok = await B.copyToClipboard(ooc);
-      B.showToast(ok ? `선택한 ${picked.length}개 카드의 OOC 투입문을 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbLoreBulkDeleteBtn').addEventListener('click', async () => {
-      if (selectedLoreIds.size === 0) return B.showToast('먼저 삭제할 카드를 체크해 주세요.', 'error');
-      const count = selectedLoreIds.size;
-      const ok = await B.showConfirm(`선택한 로어북 카드 ${count}개를 한꺼번에 삭제할까요?`, {
-        title: '로어북 일괄 삭제',
-        okText: `${count}개 삭제`,
-        danger: true
-      });
-      if (!ok) return;
-      B.getActiveWork().pluginData.lorebook = ensureWorkLorebook().filter((c) => !selectedLoreIds.has(c.id));
-      selectedLoreIds.clear();
-      B.saveState(false, 'immediate');
-      renderLoreSection();
-      B.showToast(`로어북 카드 ${count}개를 일괄 삭제했습니다.`);
-    });
-
-    rootEl.querySelector('#lbLoreGrid').addEventListener('click', async (e) => {
-      if (loreSelectMode) {
-        const card = e.target.closest('[data-lb-lore-card-id]');
-        if (!card) return;
-        const id = card.dataset.lbLoreCardId;
-        if (selectedLoreIds.has(id)) selectedLoreIds.delete(id);
-        else selectedLoreIds.add(id);
-        renderLoreSection();
-        return;
-      }
-      const btn = e.target.closest('[data-lb-lore-action]');
-      if (!btn) return;
-      const cards = ensureWorkLorebook();
-      const card = cards.find((c) => c.id === btn.dataset.loreId);
-      if (!card) return;
-      const act = btn.dataset.lbLoreAction;
-
-      if (act === 'move-up' || act === 'move-down') {
-        const visibleIds = [...rootEl.querySelectorAll('#lbLoreGrid [data-lb-lore-card-id]')]
-          .map((el) => el.dataset.lbLoreCardId)
-          .filter((id) => {
-            const c = cards.find((x) => x.id === id);
-            return c && Boolean(c.starred) === Boolean(card.starred);
-          });
-        if (B.stepArrayById(cards, card.id, act === 'move-up' ? -1 : 1, visibleIds)) {
-          B.saveState(false, 'immediate');
-          renderLoreSection();
-        }
-      } else if (act === 'star') {
-        card.starred = !card.starred;
-        B.saveState(false, 'immediate');
-        renderLoreSection();
-      } else if (act === 'edit') {
-        openLoreForm(card);
-      } else if (act === 'delete') {
-        const ok = await B.showConfirm(`"${card.title}" 로어북 카드를 삭제할까요?`, { title: '카드 삭제', okText: '삭제', danger: true });
-        if (!ok) return;
-        B.getActiveWork().pluginData.lorebook = cards.filter((c) => c.id !== card.id);
-        B.saveState(false, 'immediate');
-        renderLoreSection();
-        B.showToast('카드를 삭제했습니다.');
-      } else if (act === 'copy') {
-        const txt = `[${card.category}: ${card.title}]\n${card.content}`;
-        const ok = await B.copyToClipboard(txt);
-        B.showToast(ok ? `"${card.title}" 설정 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-      } else if (act === 'copy-ooc') {
-        const txt = /(떡밥|비밀|복선|스포)/.test(card.category || '')
-          ? `[OOC: 아래 떡밥·비밀 설정은 복선·암시로만 은근히 반영하고, 결정적 계기 전에는 직접 폭로하거나 드러내지 말 것. 확인 답 없이 즉시 진행.\n(${card.category}) ${card.title}: ${card.content}]`
-          : `[OOC: 다음 장면 전개에 아래 설정/인물 정보를 자연스럽게 반영하고, 확인 답 없이 즉시 진행.\n(${card.category}) ${card.title}: ${card.content}]`;
-        const ok = await B.copyToClipboard(txt);
-        B.showToast(ok ? `"${card.title}" OOC 투입문 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-      }
-    });
-
-    rootEl.querySelector('#lbCopyAllLoreBtn').addEventListener('click', async () => {
-      const cards = ensureWorkLorebook();
-      if (cards.length === 0) return B.showToast('복사할 로어북 카드가 없습니다.', 'error');
-      const text = cards.map((c) => `[${c.category}: ${c.title}] ${c.content}`).join('\n');
-      const ok = await B.copyToClipboard(text);
-      B.showToast(ok ? `로어북 카드 ${cards.length}개 전체 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    const buildLoreCompressPrompt = (cards) => {
-      const raw = cards.map((c) => `[${c.category}] ${c.title}${c.keywords ? ` (${c.keywords})` : ''}: ${c.content}`).join('\n');
-      return `당신은 롤플레이 로어북 정리 전문가입니다. 아래 조연·장소·떡밥 카드를 중복 없이 한눈에 들어오는 초압축 설정집으로 정리하세요. 마크다운 기호(*, **, #, -)와 줄 끝 마침표 없이 대괄호 분류와 짧은 한 줄 개조식으로만 출력하세요.\n\n${raw}`;
-    };
-
-    const updateLoreToggleIndicator = () => {
-      const btn = rootEl.querySelector('#lbToggleLoreAiBtn');
-      if (!btn) return;
-      const hasComp = Boolean((ensureWorkLabData().loreCompressed || '').trim());
-      btn.textContent = hasComp ? '📄 압축 결과창 ●' : '📄 압축 결과창';
-    };
-
-    rootEl.querySelector('#lbToggleLoreAiBtn').addEventListener('click', () => {
-      const box = rootEl.querySelector('#lbLoreAiBox');
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) rootEl.querySelector('#lbLoreAiOutput').focus();
-    });
-
-    rootEl.querySelector('#lbCopyLoreManualBtn').addEventListener('click', async () => {
-      const cards = ensureWorkLorebook();
-      if (cards.length === 0) return B.showToast('압축할 로어북 카드가 없습니다.', 'error');
-      const ok = await B.copyToClipboard(buildLoreCompressPrompt(cards));
-      if (ok) {
-        rootEl.querySelector('#lbLoreAiBox').classList.remove('hidden');
-        rootEl.querySelector('#lbLoreAiOutput').focus();
-        B.showToast('📋 수동 압축 프롬프트 복사 완료! 외부 웹 AI 답변을 아래 [압축 로어북 결과] 칸에 붙여넣으세요.', 'success');
-      } else {
-        B.showToast('복사에 실패했습니다.', 'error');
-      }
-    });
-
-    rootEl.querySelector('#lbSummarizeLoreBtn').addEventListener('click', async () => {
-      const work = B.getActiveWork();
-      const cards = ensureWorkLorebook(work);
-      if (cards.length === 0) return B.showToast('압축할 로어북 카드가 없습니다.', 'error');
-      const btn = rootEl.querySelector('#lbSummarizeLoreBtn');
-      const spinner = rootEl.querySelector('#lbLoreSpinner');
-      btn.disabled = true;
-      spinner.classList.remove('hidden');
-      try {
-        const prompt = buildLoreCompressPrompt(cards);
-        const out = await B.callGeminiAPI(prompt, null, { rawOutput: true });
-        const cleaned = B.cleanForbiddenSymbols(out);
-        const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
-        ensureWorkLabData(targetWork).loreCompressed = cleaned;
-        B.saveState(false, 'immediate');
-        if (B.getActiveWork().id === work.id) {
-          rootEl.querySelector('#lbLoreAiOutput').value = cleaned;
-          rootEl.querySelector('#lbLoreAiBox').classList.remove('hidden');
-          updateLoreToggleIndicator();
-        }
-        B.showToast('로어북 API 압축 정리 완료!', 'success');
-      } catch (err) {
-        B.showToast(`압축 실패: ${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        spinner.classList.add('hidden');
-      }
-    });
-
-    rootEl.querySelector('#lbLoreAiOutput').addEventListener('input', (e) => {
-      ensureWorkLabData().loreCompressed = e.target.value;
-      updateLoreToggleIndicator();
-      B.saveState(false, 'debounce');
-    });
-
-    rootEl.querySelector('#lbCleanLoreAiBtn').addEventListener('click', () => {
-      const box = rootEl.querySelector('#lbLoreAiOutput');
-      if (!box.value.trim()) return B.showToast('세탁할 압축 로어북 내용이 비어 있습니다.', 'error');
-      const cleaned = B.cleanForbiddenSymbols(box.value);
-      box.value = cleaned;
-      ensureWorkLabData().loreCompressed = cleaned;
-      updateLoreToggleIndicator();
-      B.saveState(false, 'immediate');
-      B.showToast('압축 로어북의 금지 기호와 마침표를 깔끔하게 세탁했습니다!', 'success');
-    });
-
-    rootEl.querySelector('#lbClearLoreAiBtn').addEventListener('click', () => {
-      const box = rootEl.querySelector('#lbLoreAiOutput');
-      if (!box.value.trim()) return;
-      box.value = '';
-      ensureWorkLabData().loreCompressed = '';
-      updateLoreToggleIndicator();
-      B.saveState(false, 'immediate');
-      B.showToast('압축 로어북 결과 칸을 비웠습니다.');
-    });
-
-    rootEl.querySelector('#lbCopyLoreAiBtn').addEventListener('click', async () => {
-      const text = rootEl.querySelector('#lbLoreAiOutput').value.trim();
-      if (!text) return B.showToast('복사할 압축 로어북이 비어 있습니다.', 'error');
-      const ok = await B.copyToClipboard(text);
-      B.showToast(ok ? '압축 로어북 복사 완료!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
-    });
-
-    rootEl.querySelector('#lbCloseLoreAiBtn').addEventListener('click', () => {
-      rootEl.querySelector('#lbLoreAiBox').classList.add('hidden');
-    });
   }
 
   /* ---------- Register Tab ---------- */
@@ -3729,32 +2084,12 @@ ${src.blocksText}`;
       renderAll();
     },
     onWorkChange() {
-      editingLoreId = null;
-      loreFilterCat = '전체';
-      loreSearchQuery = '';
-      loreSelectMode = false;
-      loreSortMode = false;
-      selectedLoreIds.clear();
-      prevTimelineText = '';
-      prevRelationText = '';
       if (rootEl) {
-        const sEl = rootEl.querySelector('#lbLoreSearchInput');
-        if (sEl) sEl.value = '';
-        rootEl.querySelector('#lbLoreFormBox')?.classList.add('hidden');
-        rootEl.querySelector('#lbLoreAiBox')?.classList.add('hidden');
         rootEl.querySelector('#lbImgImportBox')?.classList.add('hidden');
-        rootEl.querySelector('#lbUndoTlBtn')?.classList.add('hidden');
-        rootEl.querySelector('#lbUndoRelBtn')?.classList.add('hidden');
       }
       renderAll();
     },
     onStateReload() {
-      prevTimelineText = '';
-      prevRelationText = '';
-      if (rootEl) {
-        rootEl.querySelector('#lbUndoTlBtn')?.classList.add('hidden');
-        rootEl.querySelector('#lbUndoRelBtn')?.classList.add('hidden');
-      }
       renderAll();
     }
   });
