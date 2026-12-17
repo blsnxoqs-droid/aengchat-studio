@@ -473,12 +473,40 @@
       applyTransform((t) => B.cleanForbiddenSymbols(t), '금지 기호와 마침표를 일괄 세탁했습니다!');
     });
 
+    const stripOocBlocksFlexible = (text) => {
+      const src = String(text || '');
+      const startRe = /(\[|\()\s*OOC(?:\s*[:：]|\s+)/gi;
+      let out = '';
+      let lastPos = 0;
+      let m;
+      while ((m = startRe.exec(src)) !== null) {
+        if (m.index < lastPos) continue;
+        const openCh = m[1];
+        const closeCh = openCh === '[' ? ']' : ')';
+        let depth = 0;
+        let endIdx = -1;
+        for (let i = m.index; i < src.length; i++) {
+          if (src[i] === openCh) depth += 1;
+          else if (src[i] === closeCh) {
+            depth -= 1;
+            if (depth === 0) {
+              endIdx = i + 1;
+              break;
+            }
+          }
+        }
+        if (endIdx !== -1) {
+          out += src.slice(lastPos, m.index);
+          lastPos = endIdx;
+          startRe.lastIndex = endIdx;
+        }
+      }
+      out += src.slice(lastPos);
+      return out.replace(/\n{3,}/g, '\n\n').trim();
+    };
+
     modalEl.querySelector('#clStripOocBtn').addEventListener('click', () => {
-      applyTransform((t) => t
-        .replace(/\[\s*OOC\s*:[\s\S]*?\]/gi, '')
-        .replace(/\(\s*OOC\s*:[\s\S]*?\)/gi, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim(), 'OOC 지시문 블록을 제거했습니다!');
+      applyTransform(stripOocBlocksFlexible, 'OOC 지시문 블록을 제거했습니다!');
     });
 
     modalEl.querySelector('#clTrimSpacesBtn').addEventListener('click', () => {

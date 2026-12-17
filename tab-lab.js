@@ -431,8 +431,35 @@
   /* ---------- Helpers ---------- */
   function extractOocBlocks(text) {
     if (!text) return [];
-    const matches = String(text).match(/\[OOC\s*:[\s\S]*?\]/gi);
-    return matches ? matches.map((m) => m.trim()) : [];
+    const src = String(text);
+    const results = [];
+    const startRe = /(\[|\()\s*OOC(?:\s*[:：]|\s+)/gi;
+    let m;
+    let cursor = 0;
+    while ((m = startRe.exec(src)) !== null) {
+      if (m.index < cursor) continue;
+      const openCh = m[1];
+      const closeCh = openCh === '[' ? ']' : ')';
+      let depth = 0;
+      let endIdx = -1;
+      for (let i = m.index; i < src.length; i++) {
+        if (src[i] === openCh) depth += 1;
+        else if (src[i] === closeCh) {
+          depth -= 1;
+          if (depth === 0) {
+            endIdx = i + 1;
+            break;
+          }
+        }
+      }
+      if (endIdx !== -1) {
+        const block = src.slice(m.index, endIdx).trim();
+        if (block) results.push(block);
+        cursor = endIdx;
+        startRe.lastIndex = endIdx;
+      }
+    }
+    return results;
   }
 
   function ensureGlobalGachaCats() {
@@ -577,10 +604,10 @@
   }
 
   function extractNaiV4Blocks(text) {
-    const src = String(text || '').trim();
+    const src = String(text || '').replace(/\r\n/g, '\n').trim();
     if (!src) return [];
     const blocks = [];
-    const headerRegex = /^(?:\[?(BASE|CHAR\s*\d+|CHARACTER\s*\d+)\]?)\s*:\s*/gim;
+    const headerRegex = /^[ \t]*(?:[-•*][ \t]+|\d+[.)][ \t]+|#{1,6}[ \t]+)?(?:\*{1,2})?(?:\[)?(BASE|CHAR\s*\d+|CHARACTER\s*\d+)(?:\])?(?:\*{1,2})?[ \t]*(?:[:：][ \t]*(?:\*{1,2})?[ \t]*|(?=\n|$))/gim;
     const matches = [...src.matchAll(headerRegex)];
     if (matches.length === 0) return [];
     for (let i = 0; i < matches.length; i++) {
@@ -588,7 +615,10 @@
       const rawName = m[1].toUpperCase().replace(/\s+/g, ' ').replace('CHARACTER', 'CHAR');
       const start = m.index + m[0].length;
       const end = i + 1 < matches.length ? matches[i + 1].index : src.length;
-      const body = src.slice(start, end).replace(/\s*\n+\s*/g, ' ').trim();
+      const body = src.slice(start, end)
+        .replace(/^\*{1,2}\s*|\s*\*{1,2}$/g, '')
+        .replace(/\s*\n+\s*/g, ' ')
+        .trim();
       if (body) blocks.push({ label: rawName, text: body });
     }
     return blocks;
@@ -923,27 +953,101 @@ ${existing}
 ${src.blocksText}`;
   }
 
+  function matchImgSectionLine(rawLine) {
+    const line = String(rawLine || '').trim();
+    if (!line) return null;
+    const core = line
+      .replace(/^#{1,6}\s+/, '')
+      .replace(/^[-•*]\s+/, '')
+      .replace(/^\*{1,2}/, '')
+      .replace(/\*{1,2}$/, '')
+      .trim();
+
+    const delimRe = /^(?:(?:={1,}|-{1,})\s*(PROMPT|POSITIVE(?:\s+PROMPT)?|NEGATIVE(?:\s+PROMPT)?|UC|UNDESIRED\s+CONTENT|SUMMARY|요약|한국어\s*요약)\s*(?:={1,}|-{1,})|(?:\[|【)\s*(PROMPT|POSITIVE(?:\s+PROMPT)?|NEGATIVE(?:\s+PROMPT)?|UC|UNDESIRED\s+CONTENT|SUMMARY|요약|한국어\s*요약)\s*(?:\]|】))(?:\*{1,2})?\s*[:：]?\s*(.*)$/i;
+    const dm = core.match(delimRe);
+    if (dm) {
+      const key = (dm[1] || dm[2] || '').toUpperCase().replace(/\s+/g, ' ');
+      const rest = (dm[3] || '').trim();
+      const bucket = /^(NEGATIVE|UC|UNDESIRED)/.test(key) ? 'negative'
+        : /^(SUMMARY|요약|한국어)/.test(key) ? 'summary' : 'prompt';
+      return { bucket, rest, strong: true };
+    }
+
+    const labelRe = /^(PROMPT|POSITIVE(?:\s+PROMPT)?|NEGATIVE(?:\s+PROMPT)?|UC|UNDESIRED\s+CONTENT|SUMMARY|요약|한국어\s*요약)\s*(?:[:：]\s*(.*)|$)/i;
+    const lm = core.match(labelRe);
+    if (lm) {
+      const key = lm[1].toUpperCase().replace(/\s+/g, ' ');
+      const rest = (lm[2] || '').trim();
+      const isHeadingOrBold = /^#{1,6}\s+/.test(line) || /^\*{2}.+\*{2}$/.test(line);
+      const hasColon = /[:：]/.test(core);
+      if (hasColon || isHeadingOrBold || rest === '') {
+        const bucket = /^(NEGATIVE|UC|UNDESIRED)/.test(key) ? 'negative'
+          : /^(SUMMARY|요약|한국어)/.test(key) ? 'summary' : 'prompt';
+        return { bucket, rest, strong: isHeadingOrBold || hasColon };
+      }
+    }
+    return null;
+  }
+
+  function hasAutoSplitImgHeaders(rawText) {
+    const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+    const seen = new Set();
+    let hasStrongDelim = false;
+    for (const ln of lines) {
+      const m = matchImgSectionLine(ln);
+      if (m) {
+        seen.add(m.bucket);
+        if (m.strong && /(?:^|\s)(?:={1,}|-{1,})\s*(?:PROMPT|NEGATIVE|UC|SUMMARY)|^[\[#【*]/i.test(ln.trim())) {
+          hasStrongDelim = true;
+        }
+      }
+    }
+    return seen.size >= 2 || (hasStrongDelim && seen.size >= 1);
+  }
+
   function parseImageAiOutput(raw, engine = 'niji') {
     const eng = normalizeImgEngine(engine);
     const text = String(raw || '').replace(/\r\n/g, '\n').trim();
-    const stripFence = (s) => String(s || '').trim().replace(/^\x60{3}[a-zA-Z0-9_-]*\n?|\n?\x60{3}$/g, '').trim();
+    const stripFence = (s) => String(s || '')
+      .trim()
+      .replace(/^\x60{3}[a-zA-Z0-9_-]*\n?/, '')
+      .replace(/\n?\x60{3}$/, '')
+      .trim();
 
-    const pMatch = text.match(/={2,}\s*PROMPT\s*={2,}([\s\S]*?)(?:={2,}\s*(?:NEGATIVE|UC|SUMMARY)\s*={2,}|$)/i);
-    const nMatch = text.match(/={2,}\s*(?:NEGATIVE|UC)\s*={2,}([\s\S]*?)(?:={2,}\s*SUMMARY\s*={2,}|$)/i);
-    const sMatch = text.match(/={2,}\s*SUMMARY\s*={2,}([\s\S]*)$/i);
+    const lines = text.split('\n');
+    const buckets = { prompt: [], negative: [], summary: [] };
+    let currentBucket = null;
+    let foundHeaders = 0;
 
-    let prompt = stripFence(pMatch ? pMatch[1] : text);
-    let negative = stripFence(nMatch ? nMatch[1] : '');
-    let summary = stripFence(sMatch ? sMatch[1] : '');
-
-    // Fallback: POSITIVE: ... / NEGATIVE: ... format inside prompt block
-    if (!negative && /(?:^|\n)\s*(?:NEGATIVE|UC)\s*[:：]/i.test(prompt)) {
-      const pnMatch = prompt.match(/(?:^|\n)\s*POSITIVE\s*[:：]\s*([\s\S]*?)(?=(?:^|\n)\s*(?:NEGATIVE|UC)\s*[:：]|$)/i);
-      const negInline = prompt.match(/(?:^|\n)\s*(?:NEGATIVE|UC)\s*[:：]\s*([\s\S]*)$/i);
-      if (negInline) {
-        negative = stripFence(negInline[1]);
-        prompt = stripFence(pnMatch ? pnMatch[1] : prompt.slice(0, negInline.index));
+    for (const rawLine of lines) {
+      const m = matchImgSectionLine(rawLine);
+      if (m) {
+        foundHeaders += 1;
+        currentBucket = m.bucket;
+        if (m.rest) buckets[currentBucket].push(m.rest);
+      } else if (currentBucket) {
+        buckets[currentBucket].push(rawLine);
       }
+    }
+
+    let prompt = '';
+    let negative = '';
+    let summary = '';
+
+    if (foundHeaders > 0) {
+      prompt = stripFence(buckets.prompt.join('\n'));
+      negative = stripFence(buckets.negative.join('\n'));
+      summary = stripFence(buckets.summary.join('\n'));
+      if (!prompt) {
+        const preLines = [];
+        for (const rawLine of lines) {
+          if (matchImgSectionLine(rawLine)) break;
+          preLines.push(rawLine);
+        }
+        prompt = stripFence(preLines.join('\n'));
+      }
+    } else {
+      prompt = stripFence(text);
     }
 
     if (/^(?:없음|none|n\/a|-)\.?$/i.test(negative)) {
@@ -955,7 +1059,7 @@ ${src.blocksText}`;
       prompt = prompt.replace(/\s*\n+\s*/g, ' ').trim();
     }
 
-    const hasStructuredMarkers = Boolean(pMatch || nMatch || sMatch || negative);
+    const hasStructuredMarkers = foundHeaders > 0;
     return { prompt, negative, summary, hasStructuredMarkers };
   }
 
@@ -1342,6 +1446,9 @@ ${src.blocksText}`;
                   <option value="부드러운 실내 창가 자연광">부드러운 실내 자연광</option>
                   <option value="비 오는 날·촉촉하고 몽환적인 분위기">비 오는 날 · 몽환적</option>
                   <option value="드라마틱한 역광·강한 명암">드라마틱 역광 · 시네마틱</option>
+                  <option value="따뜻한 밤 실내·스탠드/무드등 (warm dim indoor night light, soft lamp glow)">따뜻한 밤 실내 · 스탠드/무드등</option>
+                  <option value="맑고 화사한 야외 햇살 (bright sunny daylight, crisp natural sunlight)">맑고 화사한 야외 햇살</option>
+                  <option value="어둡고 서늘한 로우키·짙은 그림자 (dark moody low-key lighting, deep shadows)">어둡고 서늘한 로우키 (긴장·집착)</option>
                 </select>
               </div>
               <div>
@@ -1352,6 +1459,9 @@ ${src.blocksText}`;
                   <option value="상반신 포트레이트 (upper body)">상반신 포트레이트</option>
                   <option value="투샷/커플 구도 (two-shot, eye contact)">투샷 · 커플 구도</option>
                   <option value="전신 및 배경 강조 (full body, wide background)">전신 + 배경 강조</option>
+                  <option value="다인 구도·그룹샷 (group shot, three or more characters in frame)">다인 구도 · 그룹샷 (3인 이상)</option>
+                  <option value="초밀착·스킨십 프레이밍 (intimate close-up, very close distance, faces near each other)">초밀착 · 스킨십 프레이밍</option>
+                  <option value="어깨 너머·시점 샷 (over-the-shoulder shot, POV gaze)">어깨 너머 · 시점 샷 (POV)</option>
                 </select>
               </div>
             </div>
@@ -2911,7 +3021,7 @@ ${src.blocksText}`;
 
     rootEl.querySelector('#lbImgPromptOut').addEventListener('input', (e) => {
       const val = e.target.value;
-      if (/={2,}\s*(?:PROMPT|NEGATIVE|UC|SUMMARY)\s*={2,}/i.test(val)) {
+      if (hasAutoSplitImgHeaders(val)) {
         if (applyParsedImgOutput(val, { silentIfUnstructured: true })) {
           B.showToast('✨ 외부 웹 AI 답변을 영문·네거티브·요약 칸으로 자동 분리했습니다!', 'success');
           return;

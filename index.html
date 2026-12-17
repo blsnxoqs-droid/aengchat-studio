@@ -234,11 +234,94 @@
   .brand-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .sidebar-actions {
-    padding: 12px 14px 10px;
+    padding: 12px 14px 8px;
     display: flex;
     gap: 6px;
   }
   .sidebar-actions .btn-primary { flex: 1; }
+  .sidebar-search-wrap {
+    padding: 0 14px 8px;
+    position: relative;
+  }
+  .sidebar-search-wrap input {
+    height: 32px;
+    padding: 5px 28px 5px 10px;
+    font-size: 12.5px;
+    border-radius: 8px;
+    background: var(--surface-sub);
+  }
+  .sidebar-search-clear {
+    position: absolute;
+    right: 19px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    border-radius: 999px;
+  }
+  .sidebar-search-clear:hover { background: var(--surface-hover); color: var(--text); }
+  .mb-pill-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .mb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-sub);
+    color: var(--text-sub);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    user-select: none;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+  .mb-pill:hover { background: var(--surface-hover); }
+  .mb-pill.checked {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
+  }
+  .mb-pill input { width: auto; margin: 0; accent-color: var(--primary); }
+  .mb-ep-picker {
+    max-height: 148px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-sub);
+  }
+  .mb-ep-pick-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .mb-ep-pick-row:hover { background: var(--surface-hover); }
+  .mb-ep-pick-row.checked {
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+  }
+  .mb-ep-pick-row input { width: auto; margin: 0; accent-color: var(--primary); flex-shrink: 0; }
 
   .sidebar-list {
     flex: 1;
@@ -1653,6 +1736,11 @@
       <button id="toggleSidebarSelectBtn" class="btn-sm" title="여러 작품 한꺼번에 이동·수정·삭제">☑️ 선택</button>
     </div>
 
+    <div class="sidebar-search-wrap">
+      <input id="sidebarSearchInput" type="text" placeholder="🔍 작품명 · 그룹 검색..." autocomplete="off" />
+      <button id="sidebarSearchClearBtn" type="button" class="sidebar-search-clear hidden" title="검색어 지우기">✕</button>
+    </div>
+
     <div id="groupListContainer" class="sidebar-list"></div>
   </aside>
 
@@ -1668,6 +1756,7 @@
           <button id="activeWorkGroupBadge" class="group-badge-btn" title="클릭하여 그룹 변경">미분류</button>
           <button id="pinActiveWorkBtn" class="icon-btn" title="상단 고정 토글">📌</button>
           <button id="duplicateActiveWorkBtn" class="icon-btn" title="현재 작품 통째로 복제 (IF 분기 · 새 방 이사)">📑</button>
+          <button id="openMoveBriefingBtn" class="icon-btn" title="새 방 이사 브리핑 OOC 원클릭 조립 (유저노트·에피소드·상태창)">📦</button>
           <button id="apiStatusBtn" class="status-pill disconnected">🔑 API 미연결</button>
           <button id="syncStatusBtn" class="status-pill disconnected" title="클라우드 자동 동기화 설정">☁️ 동기화 미연결</button>
           <button id="quickSyncBtn" class="btn-xs hidden" title="지금 바로 동기화">🔄</button>
@@ -2335,6 +2424,74 @@
   </div>
 </div>
 
+<!-- Move Room Briefing Modal (장편 새 방 이사 원클릭 OOC 조립) -->
+<div id="moveBriefingModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">📦 새 방 이사 브리핑 조립 · <span id="mbWorkTitle"></span></h3>
+      <button id="closeMoveBriefingBtn" type="button" class="icon-btn" style="font-size:16px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>포함할 기억 요소 (클릭해 켜고 끄기)</label>
+        <div class="mb-pill-row">
+          <label class="mb-pill checked" id="mbIncNoteLabel">
+            <input id="mbIncNoteChk" type="checkbox" checked />
+            <span id="mbIncNoteText">📝 STEP 2 유저노트 (0자)</span>
+          </label>
+          <label class="mb-pill checked" id="mbIncEpLabel">
+            <input id="mbIncEpChk" type="checkbox" checked />
+            <span id="mbIncEpText">🎞️ 선택 에피소드 (0건)</span>
+          </label>
+          <label class="mb-pill checked" id="mbIncStatusLabel">
+            <input id="mbIncStatusChk" type="checkbox" checked />
+            <span id="mbIncStatusText">📊 세팅실 상태창</span>
+          </label>
+          <label class="mb-pill checked" id="mbIncMemoLabel">
+            <input id="mbIncMemoChk" type="checkbox" checked />
+            <span id="mbIncMemoText">💬 자유메모 반영</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="mbEpSection" class="form-row">
+        <div class="field-header" style="margin-bottom:5px;">
+          <label style="margin:0;">포함할 핵심 에피소드 선택</label>
+          <div style="display:flex;gap:5px;">
+            <button id="mbSelectRecentEpBtn" type="button" class="btn-xs">최근 3개</button>
+            <button id="mbSelectAllEpBtn" type="button" class="btn-xs">전체 선택</button>
+            <button id="mbClearAllEpBtn" type="button" class="btn-xs">전체 해제</button>
+          </div>
+        </div>
+        <div id="mbEpPickerList" class="mb-ep-picker"></div>
+      </div>
+
+      <div class="form-row">
+        <label for="mbStartSceneInput">새 방 첫 장면 · 직전 상황 추가 지시 (선택)</label>
+        <input id="mbStartSceneInput" type="text" placeholder="예: 옥상 철문이 잠긴 직후 상황에서 자연스럽게 이어서 시작해줘" />
+      </div>
+
+      <div class="form-row">
+        <div class="field-header" style="margin-bottom:6px;">
+          <div class="field-label">
+            <span>완성된 새 방 첫 턴 브리핑 OOC</span>
+            <span id="mbCharCountBadge" class="badge ok">0자</span>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn-xs" data-expand-target="mbPreviewOutput">↕️ 넓게 보기</button>
+            <button id="mbRebuildBtn" type="button" class="btn-xs">🔄 자동 재생성</button>
+          </div>
+        </div>
+        <textarea id="mbPreviewOutput" rows="11" placeholder="위 항목을 체크하면 새 채팅방 첫 턴에 바로 붙여넣을 OOC 브리핑이 자동으로 조립됩니다."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="closeMoveBriefingFooterBtn" type="button" class="btn-sm">닫기</button>
+      <button id="mbCopyBriefingBtn" type="button" class="btn-success btn-sm">📋 새 방 이사 브리핑 복사</button>
+    </div>
+  </div>
+</div>
+
 <!-- Group Create/Edit Modal -->
 <div id="groupModal" class="modal-overlay hidden">
   <div class="modal modal-sm">
@@ -2531,7 +2688,9 @@
   let sidebarSortMode = false;
   let dragSortState = null;
   let sidebarSelectMode = false;
+  let sidebarSearchQuery = '';
   const selectedWorkIds = new Set();
+  const mbSelectedEpIds = new Set();
   let activeUnSubTab = 'merge';
   let editingEpisodeId = null;
   let epSearchQuery = '';
@@ -2821,8 +2980,8 @@
     if (match && match[1]) {
       text = match[1].trim();
     }
-    const firstBracketIdx = text.search(/^\[[^\]]+\]/m);
-    if (firstBracketIdx > 0 && firstBracketIdx < 160) {
+    const firstBracketIdx = text.search(/^(?:\*{1,2}|#{1,6}\s*)?(?:\[[^\]]+\]|【[^】]+】)/m);
+    if (firstBracketIdx > 0 && firstBracketIdx < 180) {
       text = text.slice(firstBracketIdx).trim();
     }
     return text;
@@ -2838,7 +2997,7 @@
   function stripPinnedSection(text) {
     if (!text) return '';
     const normalized = String(text).replace(/\r\n/g, '\n');
-    const stripped = normalized.replace(/(?:^|\n)\[(?:고정|핵심)\][\s\S]*$/, '');
+    const stripped = normalized.replace(/(?:^|\n)[ \t]*(?:\*{1,2}|#{1,6}[ \t]*)?(?:\[|【)\s*(?:고정|핵심)\s*(?:\]|】)(?:\*{1,2})?[\s\S]*$/, '');
     return stripped.replace(/\n{3,}/g, '\n\n').trim();
   }
 
@@ -3667,6 +3826,10 @@
     const validIds = new Set(appState.works.map((w) => w.id));
     [...selectedWorkIds].forEach((id) => { if (!validIds.has(id)) selectedWorkIds.delete(id); });
 
+    const q = sidebarSortMode ? '' : sidebarSearchQuery.trim().toLowerCase();
+    const clearSearchBtn = document.getElementById('sidebarSearchClearBtn');
+    if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', !sidebarSearchQuery.trim());
+
     const pinnedWorks = appState.works.filter((w) => w.pinned);
     let html = '';
 
@@ -3708,7 +3871,7 @@
       `;
     }
 
-    if (pinnedWorks.length > 0 && !sidebarSortMode && !sidebarSelectMode) {
+    if (pinnedWorks.length > 0 && !sidebarSortMode && !sidebarSelectMode && !q) {
       html += `
         <div class="pinned-section">
           <div class="section-mini-title">
@@ -3722,11 +3885,18 @@
       `;
     }
 
-    html += appState.groups.map((group) => {
-      const worksInGroup = appState.works.filter((w) => w.groupId === group.id);
+    let visibleWorkCount = 0;
+    const groupsHtml = appState.groups.map((group) => {
+      const allWorksInGroup = appState.works.filter((w) => w.groupId === group.id);
+      const groupNameMatched = q && group.name.toLowerCase().includes(q);
+      const worksInGroup = q
+        ? (groupNameMatched ? allWorksInGroup : allWorksInGroup.filter((w) => w.title.toLowerCase().includes(q)))
+        : allWorksInGroup;
+      if (q && worksInGroup.length === 0 && !groupNameMatched) return '';
+      visibleWorkCount += worksInGroup.length;
       const isDefault = group.id === DEFAULT_GROUP_ID;
       return `
-        <div class="group-block ${!sidebarSortMode && group.collapsed ? 'collapsed' : ''}" data-group-id="${group.id}">
+        <div class="group-block ${!sidebarSortMode && !q && group.collapsed ? 'collapsed' : ''}" data-group-id="${group.id}">
           <div class="group-header" ${sidebarSortMode ? '' : 'data-action="toggle-group"'} data-group-id="${group.id}">
             <div class="group-header-left">
               ${sidebarSortMode
@@ -3753,6 +3923,12 @@
         </div>
       `;
     }).join('');
+
+    if (q && visibleWorkCount === 0 && !groupsHtml.trim()) {
+      html += '<div class="group-empty" style="padding:20px 8px;">🔍 일치하는 작품이나 그룹이 없습니다.</div>';
+    } else {
+      html += groupsHtml;
+    }
 
     container.innerHTML = html;
     renderHistoryBtnBadge();
@@ -4111,15 +4287,22 @@ ${(reportText || '').trim()}`;
   }
 
   function parseSingleEpisodeChunk(chunk) {
-    const cleaned = String(chunk || '').replace(/^\s*\[\/?EP\]\s*$/gim, '').trim();
+    const cleaned = String(chunk || '')
+      .replace(/^\s*(?:\*{1,2}|#{1,6}\s*)?\[\/?EP(?:\s*\d+)?\](?:\*{1,2})?\s*$/gim, '')
+      .trim();
     if (!cleaned || /^없음\.?$/.test(cleaned)) return null;
     const fields = { title: '', keywords: '', whoKnows: '', summary: '', recallLine: '' };
     const lines = cleaned.split(/\r?\n/);
     let lastKey = '';
     for (const rawLine of lines) {
-      const line = rawLine.trim().replace(/^[-•*]\s+/, '').replace(/\*\*/g, '');
+      const line = rawLine
+        .trim()
+        .replace(/^(?:[-•*]\s+|\d+[.)]\s+|#{1,6}\s+)/, '')
+        .replace(/\*\*/g, '')
+        .replace(/^\[\/?EP(?:\s*\d+)?\]\s*/i, '')
+        .trim();
       if (!line) continue;
-      const m = line.match(/^(제목|키워드|아는\s*사람|내용|불러오기)\s*[:：]\s*(.*)$/);
+      const m = line.match(/^(?:[-•*]\s*)?(제목|키워드|아는\s*사람|내용|불러오기)\s*[:：]\s*(.*)$/);
       if (m) {
         const k = m[1].replace(/\s+/g, '');
         const v = m[2].trim();
@@ -4137,10 +4320,12 @@ ${(reportText || '').trim()}`;
     return fields;
   }
 
+  const EPISODE_SEP_REGEX = /(?:^|\n)[ \t]*(?:\*{1,2}|#{1,6}[ \t]*)?(?:(?:={1,}|-{1,})\s*EPISODES?\s*(?:={1,}|-{1,})|\[EPISODES?\]|【EPISODES?】)(?:\*{1,2})?[ \t]*(?:\n|$)/i;
+  const EP_OPEN_TAG_REGEX = /(?:^|\n)[ \t]*(?:\*{1,2}|#{1,6}[ \t]*)?\[EP(?:\s*\d+)?\](?:\*{1,2})?[ \t]*(?:\n|$)/i;
+
   function parseEpisodeOutput(rawText) {
     const text = String(rawText || '').replace(/\r\n/g, '\n');
-    const sepRegex = /(?:^|\n)[ \t]*(?:={3,}|-{3,})\s*EPISODE\s*(?:={3,}|-{3,})[ \t]*(?:\n|$)/i;
-    const sepMatch = text.match(sepRegex);
+    const sepMatch = text.match(EPISODE_SEP_REGEX);
 
     let noteBody = text;
     let epPart = '';
@@ -4151,7 +4336,7 @@ ${(reportText || '').trim()}`;
       noteBody = text.slice(0, sepMatch.index).trim();
       epPart = text.slice(sepMatch.index + sepMatch[0].length).trim();
     } else {
-      const epTagIdx = text.search(/(?:^|\n)[ \t]*\[EP\][ \t]*(?:\n|$)/i);
+      const epTagIdx = text.search(EP_OPEN_TAG_REGEX);
       if (epTagIdx !== -1) {
         hasEpisodeBlock = true;
         noteBody = text.slice(0, epTagIdx).trim();
@@ -4167,14 +4352,19 @@ ${(reportText || '').trim()}`;
     const episodes = [];
 
     if (epPart && !/^없음\.?$/i.test(epPart)) {
-      const epBlocks = [...epPart.matchAll(/\[EP\]([\s\S]*?)\[\/EP\]/gi)];
-      if (epBlocks.length > 0) {
-        epBlocks.forEach((m) => {
-          const parsed = parseSingleEpisodeChunk(m[1]);
+      const epOpenGlobal = /(?:^|\n)[ \t]*(?:\*{1,2}|#{1,6}[ \t]*)?\[EP(?:\s*\d+)?\](?:\*{1,2})?[ \t]*(?:\n|$)/gi;
+      const openMatches = [...epPart.matchAll(epOpenGlobal)];
+      if (openMatches.length > 0) {
+        for (let i = 0; i < openMatches.length; i++) {
+          const start = openMatches[i].index + openMatches[i][0].length;
+          const end = i + 1 < openMatches.length ? openMatches[i + 1].index : epPart.length;
+          let block = epPart.slice(start, end);
+          block = block.replace(/(?:^|\n)[ \t]*(?:\*{1,2})?\[\/EP(?:\s*\d+)?\](?:\*{1,2})?[ \t]*[\s\S]*$/i, '');
+          const parsed = parseSingleEpisodeChunk(block);
           if (parsed) episodes.push(parsed);
-        });
+        }
       } else {
-        const chunks = epPart.split(/(?=(?:^|\n)[ \t]*(?:[-•*]\s*)?\*{0,2}제목\s*[:：])/);
+        const chunks = epPart.split(/(?=(?:^|\n)[ \t]*(?:[-•*]\s+|\d+[.)]\s+|#{1,6}\s+)?\*{0,2}제목\s*[:：])/);
         chunks.forEach((ch) => {
           const parsed = parseSingleEpisodeChunk(ch);
           if (parsed) episodes.push(parsed);
@@ -4615,7 +4805,7 @@ ${bodyOnly}${pinnedContext}`;
       resolveConfirm(null);
       return;
     }
-    ['settingsModal', 'historyModal', 'groupModal', 'workModal'].forEach(closeModal);
+    ['settingsModal', 'historyModal', 'moveBriefingModal', 'groupModal', 'workModal'].forEach(closeModal);
     document.querySelectorAll('.plugin-modal-overlay').forEach((el) => el.classList.add('hidden'));
   }
 
@@ -4662,6 +4852,133 @@ ${bodyOnly}${pinnedContext}`;
     document.querySelectorAll('.settings-tab-panel').forEach((panel) => {
       panel.classList.toggle('hidden', panel.id !== tabId);
     });
+  }
+
+  function getCleanStatusRuleForBriefing() {
+    const raw = (document.getElementById('psStatusOutput')?.value || '').trim();
+    if (!raw || raw.startsWith('(표시할 상태창')) return '';
+    let inner = raw.replace(/^\s*\[\s*OOC\s*[:：]\s*/i, '').replace(/\]\s*$/, '').trim();
+    inner = inner.replace(/확인 답 없이 즉시 진행\.?/g, '').trim();
+    return inner;
+  }
+
+  function buildMoveBriefingText() {
+    const work = getActiveWork();
+    const incNote = document.getElementById('mbIncNoteChk').checked;
+    const incEp = document.getElementById('mbIncEpChk').checked;
+    const incStatus = document.getElementById('mbIncStatusChk').checked;
+    const incMemo = document.getElementById('mbIncMemoChk').checked;
+    const customScene = (document.getElementById('mbStartSceneInput').value || '').trim();
+
+    const sections = [];
+
+    const noteText = (work.currentNote || '').trim();
+    if (incNote && noteText) {
+      sections.push(`=== [장기 기억 · 유저노트] ===\n${noteText}`);
+    }
+
+    if (incEp) {
+      const picked = (work.episodes || []).filter((ep) => mbSelectedEpIds.has(ep.id));
+      if (picked.length > 0) {
+        const ordered = [...picked];
+        if (ordered.length >= 2 && Number(ordered[0]?.createdAt || 0) > Number(ordered[ordered.length - 1]?.createdAt || 0)) {
+          ordered.reverse();
+        }
+        const epLines = ordered.map((ep) => {
+          const who = ep.whoKnows ? ` (${ep.whoKnows})` : '';
+          return `- [${ep.title}]${who} ${ep.summary}`;
+        }).join('\n');
+        sections.push(`=== [핵심 과거 기억 · 에피소드] ===\n${epLines}`);
+      }
+    }
+
+    const startParts = [];
+    if (incMemo && (work.quickMemo || '').trim()) {
+      startParts.push(`진행 메모: ${work.quickMemo.trim()}`);
+    }
+    if (customScene) {
+      startParts.push(`첫 장면 지시: ${customScene}`);
+    }
+    if (startParts.length > 0) {
+      sections.push(`=== [직전 상황 · 시작 지점] ===\n${startParts.join('\n')}`);
+    }
+
+    const statusRule = incStatus ? getCleanStatusRuleForBriefing() : '';
+    if (statusRule) {
+      sections.push(`=== [상태창 출력 규칙] ===\n${statusRule}`);
+    }
+
+    if (sections.length === 0) {
+      return '(포함할 항목을 하나 이상 체크하거나 직전 상황을 입력해 주세요)';
+    }
+
+    return `[OOC: 이전 채팅방의 장편 롤플레이를 새 방에서 그대로 이어서 진행합니다. 아래 장기 기억과 직전 상황을 정확히 숙지한 뒤, 별도의 OOC 확인 답변 없이 기존 캐릭터의 말투·호칭·관계·감정선을 그대로 유지하며 즉시 다음 장면을 자연스럽게 시작할 것. (유저의 대사·행동·감정·결정은 대신 쓰지 말고 유저가 반응할 지점에서 멈출 것.)\n\n${sections.join('\n\n')}]`;
+  }
+
+  function renderMoveBriefingUI(rebuildPreview = true) {
+    const work = getActiveWork();
+    const noteLen = (work.currentNote || '').trim().length;
+    const eps = Array.isArray(work.episodes) ? work.episodes : [];
+    const statusRule = getCleanStatusRuleForBriefing();
+    const quickMemo = (work.quickMemo || '').trim();
+
+    const incNote = document.getElementById('mbIncNoteChk').checked;
+    const incEp = document.getElementById('mbIncEpChk').checked;
+    const incStatus = document.getElementById('mbIncStatusChk').checked;
+    const incMemo = document.getElementById('mbIncMemoChk').checked;
+
+    document.getElementById('mbIncNoteLabel').classList.toggle('checked', incNote);
+    document.getElementById('mbIncEpLabel').classList.toggle('checked', incEp);
+    document.getElementById('mbIncStatusLabel').classList.toggle('checked', incStatus);
+    document.getElementById('mbIncMemoLabel').classList.toggle('checked', incMemo);
+
+    document.getElementById('mbIncNoteText').textContent = `📝 STEP 2 유저노트 (${noteLen.toLocaleString()}자)`;
+    const validEpIds = new Set(eps.map((e) => e.id));
+    [...mbSelectedEpIds].forEach((id) => { if (!validEpIds.has(id)) mbSelectedEpIds.delete(id); });
+    document.getElementById('mbIncEpText').textContent = `🎞️ 선택 에피소드 (${mbSelectedEpIds.size}/${eps.length}건)`;
+    document.getElementById('mbIncStatusText').textContent = statusRule ? '📊 세팅실 상태창' : '📊 세팅실 상태창 (없음)';
+    document.getElementById('mbIncMemoText').textContent = quickMemo ? '💬 자유메모 반영' : '💬 자유메모 (비어있음)';
+
+    document.getElementById('mbEpSection').classList.toggle('hidden', !incEp);
+    const epListEl = document.getElementById('mbEpPickerList');
+    if (eps.length === 0) {
+      epListEl.innerHTML = '<div style="text-align:center;font-size:12px;color:var(--text-muted);padding:10px;">보관된 에피소드가 없습니다.</div>';
+    } else {
+      epListEl.innerHTML = eps.map((ep) => {
+        const checked = mbSelectedEpIds.has(ep.id);
+        return `
+          <label class="mb-ep-pick-row ${checked ? 'checked' : ''}">
+            <input type="checkbox" data-mb-ep-id="${ep.id}" ${checked ? 'checked' : ''} />
+            <strong style="white-space:nowrap;">${escapeHtml(ep.title)}</strong>
+            ${ep.whoKnows ? `<span class="badge" style="font-size:11px;padding:1px 6px;">${escapeHtml(ep.whoKnows)}</span>` : ''}
+            <span style="color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(ep.summary)}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    if (rebuildPreview) {
+      const built = buildMoveBriefingText();
+      document.getElementById('mbPreviewOutput').value = built;
+      document.getElementById('mbCharCountBadge').textContent = `${built.length.toLocaleString()}자`;
+    }
+  }
+
+  function openMoveBriefingModal() {
+    const work = getActiveWork();
+    document.getElementById('mbWorkTitle').textContent = work.title;
+    mbSelectedEpIds.clear();
+    const eps = Array.isArray(work.episodes) ? work.episodes : [];
+    eps.slice(0, 3).forEach((ep) => mbSelectedEpIds.add(ep.id));
+
+    document.getElementById('mbIncNoteChk').checked = Boolean((work.currentNote || '').trim());
+    document.getElementById('mbIncEpChk').checked = eps.length > 0;
+    document.getElementById('mbIncStatusChk').checked = Boolean(getCleanStatusRuleForBriefing());
+    document.getElementById('mbIncMemoChk').checked = Boolean((work.quickMemo || '').trim());
+    document.getElementById('mbStartSceneInput').value = '';
+
+    renderMoveBriefingUI(true);
+    openModal('moveBriefingModal');
   }
 
   function openHistoryModal() {
@@ -4840,6 +5157,63 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('renameWorkBtn').addEventListener('click', () => openWorkModal(getActiveWork().id));
     document.getElementById('activeWorkGroupBadge').addEventListener('click', () => openWorkModal(getActiveWork().id));
     document.getElementById('duplicateActiveWorkBtn').addEventListener('click', () => duplicateWorkById(getActiveWork().id));
+    document.getElementById('openMoveBriefingBtn').addEventListener('click', openMoveBriefingModal);
+
+    // Sidebar Work/Group Search
+    document.getElementById('sidebarSearchInput').addEventListener('input', (e) => {
+      sidebarSearchQuery = e.target.value;
+      renderSidebarList();
+    });
+    document.getElementById('sidebarSearchClearBtn').addEventListener('click', () => {
+      sidebarSearchQuery = '';
+      const inp = document.getElementById('sidebarSearchInput');
+      inp.value = '';
+      inp.focus();
+      renderSidebarList();
+    });
+
+    // Move Briefing Modal events
+    const closeMbModal = () => closeModal('moveBriefingModal');
+    document.getElementById('closeMoveBriefingBtn').addEventListener('click', closeMbModal);
+    document.getElementById('closeMoveBriefingFooterBtn').addEventListener('click', closeMbModal);
+    ['mbIncNoteChk', 'mbIncEpChk', 'mbIncStatusChk', 'mbIncMemoChk'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => renderMoveBriefingUI(true));
+    });
+    document.getElementById('mbStartSceneInput').addEventListener('input', () => renderMoveBriefingUI(true));
+    document.getElementById('mbEpPickerList').addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-mb-ep-id]');
+      if (!chk) return;
+      const eid = chk.dataset.mbEpId;
+      if (chk.checked) mbSelectedEpIds.add(eid);
+      else mbSelectedEpIds.delete(eid);
+      renderMoveBriefingUI(true);
+    });
+    document.getElementById('mbSelectRecentEpBtn').addEventListener('click', () => {
+      mbSelectedEpIds.clear();
+      (getActiveWork().episodes || []).slice(0, 3).forEach((ep) => mbSelectedEpIds.add(ep.id));
+      renderMoveBriefingUI(true);
+    });
+    document.getElementById('mbSelectAllEpBtn').addEventListener('click', () => {
+      (getActiveWork().episodes || []).forEach((ep) => mbSelectedEpIds.add(ep.id));
+      renderMoveBriefingUI(true);
+    });
+    document.getElementById('mbClearAllEpBtn').addEventListener('click', () => {
+      mbSelectedEpIds.clear();
+      renderMoveBriefingUI(true);
+    });
+    document.getElementById('mbRebuildBtn').addEventListener('click', () => {
+      renderMoveBriefingUI(true);
+      showToast('선택된 항목으로 새 방 이사 브리핑을 다시 조립했습니다.');
+    });
+    document.getElementById('mbPreviewOutput').addEventListener('input', (e) => {
+      document.getElementById('mbCharCountBadge').textContent = `${e.target.value.length.toLocaleString()}자`;
+    });
+    document.getElementById('mbCopyBriefingBtn').addEventListener('click', async () => {
+      const txt = document.getElementById('mbPreviewOutput').value.trim();
+      if (!txt || txt.startsWith('(포함할 항목을')) return showToast('복사할 브리핑 내용이 비어 있습니다.', 'error');
+      const ok = await copyToClipboard(txt);
+      showToast(ok ? '📦 새 방 이사 브리핑 OOC를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
     document.getElementById('pinActiveWorkBtn').addEventListener('click', () => {
       const w = getActiveWork();
       w.pinned = !w.pinned;
@@ -5820,7 +6194,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('workTargetCharsInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveWorkModal(); });
 
     // Close modals on backdrop or Escape
-    ['settingsModal', 'historyModal', 'groupModal', 'workModal'].forEach((id) => {
+    ['settingsModal', 'historyModal', 'moveBriefingModal', 'groupModal', 'workModal'].forEach((id) => {
       document.getElementById(id).addEventListener('click', (e) => {
         if (e.target.id === id) closeModal(id);
       });
@@ -5935,6 +6309,11 @@ ${bodyOnly}${pinnedContext}`;
       if (sidebarSortMode) {
         sidebarSelectMode = false;
         selectedWorkIds.clear();
+        if (sidebarSearchQuery) {
+          sidebarSearchQuery = '';
+          const sEl = document.getElementById('sidebarSearchInput');
+          if (sEl) sEl.value = '';
+        }
       }
       renderSidebarList();
     });
@@ -6241,7 +6620,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('epRunImportBtn').addEventListener('click', () => {
       const raw = document.getElementById('epImportTextarea').value.trim();
       if (!raw) return showToast('붙여넣은 텍스트가 비어 있습니다.', 'error');
-      const wrapped = /===EPISODE===|\[EP\]/i.test(raw) ? raw : `===EPISODE===\n${raw}`;
+      const wrapped = (EPISODE_SEP_REGEX.test(raw) || EP_OPEN_TAG_REGEX.test(raw)) ? raw : `===EPISODE===\n${raw}`;
       const parsed = parseEpisodeOutput(wrapped);
       if (parsed.episodes.length === 0) {
         return showToast('에피소드 형식(제목: / 내용:)을 찾지 못했습니다.', 'error');
@@ -6286,7 +6665,7 @@ ${bodyOnly}${pinnedContext}`;
       try {
         const promptText = buildStandaloneEpisodePrompt(work, reportText);
         const raw = await callGeminiAPI(promptText, null, { rawOutput: true });
-        const wrapped = /===EPISODE===|\[EP\]/i.test(raw) ? raw : `===EPISODE===\n${raw}`;
+        const wrapped = (EPISODE_SEP_REGEX.test(raw) || EP_OPEN_TAG_REGEX.test(raw)) ? raw : `===EPISODE===\n${raw}`;
         const parsed = parseEpisodeOutput(wrapped);
         const target = appState.works.find((w) => w.id === work.id) || work;
         if (parsed.episodes.length === 0) {
