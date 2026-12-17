@@ -121,7 +121,12 @@
           sharedPersonas: pd.sharedPersonas,
           oocDrawer: pd.oocDrawer,
           rpQnaSets: pd.rpQnaSets,
-          siteList: pd.siteList
+          siteList: pd.siteList,
+          statusPresets: Array.isArray(pd.statusPresets) ? pd.statusPresets : [],
+          cleanerRules: Array.isArray(pd.cleanerRules) ? pd.cleanerRules : [],
+          imgStyle: typeof pd.imgStyle === 'string' ? pd.imgStyle : undefined,
+          imgSuffix: typeof pd.imgSuffix === 'string' ? pd.imgSuffix : undefined,
+          imgAutoTail: typeof pd.imgAutoTail === 'boolean' ? pd.imgAutoTail : undefined
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -133,7 +138,7 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        B.showToast('보관함 데이터(페르소나·서랍·질답·사이트)를 JSON으로 백업했습니다!', 'success');
+        B.showToast('공용 보관함 데이터(페르소나·서랍·질답·사이트·프리셋·규칙)를 JSON으로 백업했습니다!', 'success');
       },
       promptImportArchiveJson(onDone) {
         const input = document.createElement('input');
@@ -151,9 +156,11 @@
             const hasAny = Array.isArray(parsed.sharedPersonas)
               || Array.isArray(parsed.oocDrawer)
               || Array.isArray(parsed.rpQnaSets)
-              || Array.isArray(parsed.siteList);
+              || Array.isArray(parsed.siteList)
+              || Array.isArray(parsed.statusPresets)
+              || Array.isArray(parsed.cleanerRules);
             if (!hasAny) {
-              throw new Error('보관함 데이터 항목(sharedPersonas, oocDrawer, rpQnaSets, siteList)을 찾을 수 없습니다.');
+              throw new Error('보관함 데이터 항목을 찾을 수 없습니다.');
             }
             const pd = ensureGlobalArchiveContainers();
             const summary = [];
@@ -227,6 +234,21 @@
               });
               summary.push(`사이트 ${r.added + r.updated}건`);
             }
+            if (Array.isArray(parsed.statusPresets) && parsed.statusPresets.length > 0) {
+              if (!Array.isArray(pd.statusPresets)) pd.statusPresets = [];
+              const r = mergeById(pd.statusPresets, parsed.statusPresets);
+              pd.statusPresets = r.arr;
+              summary.push(`상태창 프리셋 ${r.added + r.updated}건`);
+            }
+            if (Array.isArray(parsed.cleanerRules) && parsed.cleanerRules.length > 0) {
+              if (!Array.isArray(pd.cleanerRules)) pd.cleanerRules = [];
+              const r = mergeById(pd.cleanerRules, parsed.cleanerRules);
+              pd.cleanerRules = r.arr;
+              summary.push(`클리너 규칙 ${r.added + r.updated}건`);
+            }
+            if (typeof parsed.imgStyle === 'string') pd.imgStyle = parsed.imgStyle;
+            if (typeof parsed.imgSuffix === 'string') pd.imgSuffix = parsed.imgSuffix;
+            if (typeof parsed.imgAutoTail === 'boolean') pd.imgAutoTail = parsed.imgAutoTail;
             B.saveState(false, 'immediate');
             window.dispatchEvent(new CustomEvent('studio-archive-updated'));
             if (typeof onDone === 'function') onDone();
@@ -686,14 +708,23 @@
         border: 1px solid var(--border);
         border-radius: 8px;
         padding: 8px 10px;
-        max-height: 150px;
+        line-height: 1.55;
+        max-height: 180px;
         overflow-y: auto;
       }
       .ps-lore-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
         gap: 10px;
         margin-top: 12px;
+      }
+      .ps-lore-grid .ps-lore-card {
+        display: flex;
+        flex-direction: column;
+      }
+      .ps-lore-grid .ps-lore-card .action-row {
+        margin-top: auto !important;
+        padding-top: 8px;
       }
       .ps-lore-card.starred {
         border-color: var(--warn-border);
@@ -1225,7 +1256,7 @@ ${masterText.trim()}`;
             </div>
 
             <div class="action-row">
-              <button id="psCopyStatusBtn" type="button" class="btn-primary grow">📋 상태창 지시문 복사</button>
+              <button id="psCopyStatusBtn" type="button" class="btn-success grow">📋 상태창 지시문 복사</button>
               <button id="psSendStatusToMemoBtn" type="button" class="btn-soft btn-sm">📝 작품 메모장에 추가</button>
             </div>
 
@@ -1323,6 +1354,7 @@ ${masterText.trim()}`;
               <button id="psToggleDrawerSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="psToggleDrawerFormBtn" type="button" class="btn-primary btn-sm">+ 새 프롬프트 추가</button>
               <button id="psExportArchiveBtn1" type="button" class="btn-sm">📤 보관함 백업</button>
+              <button id="psImportArchiveBtn1" type="button" class="btn-sm">📥 보관함 불러오기</button>
             </div>
           </div>
 
@@ -1331,7 +1363,7 @@ ${masterText.trim()}`;
               <span id="psDrawerFormTitle" class="field-label">➕ 새 OOC·프롬프트 등록</span>
               <button id="psCancelDrawerFormBtn" type="button" class="btn-xs">닫기</button>
             </div>
-            <div style="display:grid;grid-template-columns:165px 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div class="studio-form-grid-3">
               <select id="psDrawerCatInput"></select>
               <input id="psDrawerTitleInput" type="text" placeholder="제목 (예: 집통소 방지, 성관계 스킵 보고서)" />
               <input id="psDrawerNoteInput" type="text" placeholder="짧은 메모 / 사용 시점 (선택)" />
@@ -1351,7 +1383,7 @@ ${masterText.trim()}`;
                 <button id="psDrawerAddCatBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
               </div>
             </div>
-            <input id="psDrawerSearchInput" type="text" placeholder="🔍 제목, 메모, 본문 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+            <input id="psDrawerSearchInput" type="text" class="studio-search-input" placeholder="🔍 제목, 메모, 본문 검색..." />
           </div>
 
           <!-- Drawer Sort Banner -->
@@ -1372,7 +1404,7 @@ ${masterText.trim()}`;
             <div class="ps-bulk-group">
               <select id="psDrawerBulkCatSelect" title="이동할 카테고리"></select>
               <button id="psDrawerBulkMoveBtn" type="button" class="btn-xs btn-primary">카테고리 이동</button>
-              <button id="psDrawerBulkCopyBtn" type="button" class="btn-xs btn-soft">📋 선택 본문 복사</button>
+              <button id="psDrawerBulkCopyBtn" type="button" class="btn-xs btn-success">📋 선택 본문 복사</button>
               <button id="psDrawerBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
             </div>
           </div>
@@ -1397,6 +1429,7 @@ ${masterText.trim()}`;
               <button id="psToggleSpSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="psToggleSpFormBtn" type="button" class="btn-primary btn-sm">+ 새 공용 페르소나 추가</button>
               <button id="psExportArchiveBtn2" type="button" class="btn-sm">📤 보관함 백업</button>
+              <button id="psImportArchiveBtn2" type="button" class="btn-sm">📥 보관함 불러오기</button>
             </div>
           </div>
 
@@ -1405,7 +1438,7 @@ ${masterText.trim()}`;
               <span id="psSpFormTitle" class="field-label">➕ 새 공용 페르소나 등록</span>
               <button id="psCancelSpFormBtn" type="button" class="btn-xs">닫기</button>
             </div>
-            <div style="display:grid;grid-template-columns:165px 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div class="studio-form-grid-3">
               <select id="psSpGroupInput"></select>
               <input id="psSpTitleInput" type="text" placeholder="이름 (예: 원본유지 ⭕ · 출력량 ❌)" />
               <input id="psSpNoteInput" type="text" placeholder="용도/참고 메모 (선택)" />
@@ -1425,7 +1458,7 @@ ${masterText.trim()}`;
                 <button id="psSpAddGroupBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
               </div>
             </div>
-            <input id="psSpSearchInput" type="text" placeholder="🔍 페르소나 제목, 내용 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+            <input id="psSpSearchInput" type="text" class="studio-search-input" placeholder="🔍 페르소나 제목, 내용 검색..." />
           </div>
 
           <!-- Shared Persona Sort Banner -->
@@ -1911,7 +1944,7 @@ ${masterText.trim()}`;
           ${item.note ? `<div class="ps-keywords">💡 ${B.escapeHtml(item.note)}</div>` : ''}
           <div class="ps-lore-body">${B.escapeHtml(item.text)}</div>
           <div class="action-row" style="margin-top:8px;">
-            ${(drawerSelectMode || drawerSortMode) ? '' : `<button type="button" class="btn-xs btn-soft grow" data-ps-drawer-action="copy" data-drawer-id="${item.id}">📋 복사</button>`}
+            ${(drawerSelectMode || drawerSortMode) ? '' : `<button type="button" class="btn-xs btn-success grow" data-ps-drawer-action="copy" data-drawer-id="${item.id}">📋 복사</button>`}
             <span class="badge">${item.text.length.toLocaleString()}자</span>
           </div>
         </div>
@@ -2028,8 +2061,8 @@ ${masterText.trim()}`;
           <div class="ps-lore-body">${B.escapeHtml(item.text)}</div>
           <div class="action-row" style="margin-top:8px;">
             ${(spSelectMode || spSortMode) ? '' : `
-              <button type="button" class="btn-xs btn-soft" data-ps-shared-action="copy" data-shared-id="${item.id}">📋 복사</button>
-              <button type="button" class="btn-xs" data-ps-shared-action="send-conv" data-shared-id="${item.id}">✂️ 변환기로 보내기</button>
+              <button type="button" class="btn-xs btn-success" data-ps-shared-action="copy" data-shared-id="${item.id}">📋 복사</button>
+              <button type="button" class="btn-xs btn-soft" data-ps-shared-action="send-conv" data-shared-id="${item.id}">✂️ 변환기로 보내기</button>
             `}
             <span class="badge">${item.text.length.toLocaleString()}자</span>
           </div>
@@ -2066,6 +2099,7 @@ ${masterText.trim()}`;
 
     window.addEventListener('studio-archive-updated', () => {
       if (rootEl) {
+        renderStatusPresets();
         renderDrawerSection();
         renderSharedPersonaSection();
       }
@@ -2074,6 +2108,8 @@ ${masterText.trim()}`;
     /* --- Archive JSON Export --- */
     rootEl.querySelector('#psExportArchiveBtn1').addEventListener('click', () => window.StudioArchiveIO.exportArchiveJson());
     rootEl.querySelector('#psExportArchiveBtn2').addEventListener('click', () => window.StudioArchiveIO.exportArchiveJson());
+    rootEl.querySelector('#psImportArchiveBtn1').addEventListener('click', () => window.StudioArchiveIO.promptImportArchiveJson());
+    rootEl.querySelector('#psImportArchiveBtn2').addEventListener('click', () => window.StudioArchiveIO.promptImportArchiveJson());
 
     /* --- 1. Status Bar & OOC Builder Events --- */
     const syncStatusFromDom = (syncMode = 'immediate') => {
@@ -2214,6 +2250,7 @@ ${masterText.trim()}`;
       work.memo = work.memo && work.memo.trim() ? `${work.memo.trim()}\n\n${text}` : text;
       const memoEl = document.getElementById('workMemoInput');
       if (memoEl) memoEl.value = work.memo;
+      if (typeof B.renderMemoState === 'function') B.renderMemoState();
       B.saveState(false, 'immediate');
       B.showToast('현재 작품의 보조 메모장에 상태창 양식을 추가했습니다!', 'success');
     });

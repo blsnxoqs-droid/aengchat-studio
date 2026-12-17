@@ -195,8 +195,10 @@
             <div class="cl-btn-row">
               <button id="clPullStep2Btn" type="button" class="btn-xs">📥 STEP 2 불러오기</button>
               <button id="clPullStep3Btn" type="button" class="btn-xs">📥 STEP 3 불러오기</button>
+              <button id="clPushStep3Btn" type="button" class="btn-xs btn-soft" title="정리된 텍스트를 STEP 3 결과창에 바로 적용">📤 STEP 3에 적용</button>
             </div>
             <div class="cl-btn-row">
+              <button type="button" class="btn-xs" data-expand-target="clTextInput">↕️ 넓게 보기</button>
               <button id="clUndoBtn" type="button" class="btn-xs btn-warn-soft" disabled>↩️ 직전 복구</button>
               <button id="clClearBtn" type="button" class="btn-xs">비우기</button>
               <button id="clCopyBtn" type="button" class="btn-xs btn-success">📋 복사</button>
@@ -269,6 +271,21 @@
       textBox.value = src;
       updateStats();
       B.showToast('STEP 3 결과를 불러왔습니다.');
+    });
+
+    modalEl.querySelector('#clPushStep3Btn').addEventListener('click', () => {
+      if (!textBox.value.trim()) return B.showToast('STEP 3에 적용할 내용이 비어 있습니다.', 'error');
+      if (typeof B.applyToStep3 === 'function') {
+        B.applyToStep3(textBox.value);
+      } else {
+        const dst = document.getElementById('resultNoteInput');
+        if (dst) {
+          dst.value = textBox.value;
+          dst.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+      modalEl.classList.add('hidden');
+      B.showToast('정리된 텍스트를 STEP 3 결과창에 적용했습니다!', 'success');
     });
 
     modalEl.querySelector('#clUndoBtn').addEventListener('click', () => {
@@ -401,6 +418,10 @@
       }, `치환 규칙 ${rules.length}개를 일괄 적용했습니다!`);
     });
   }
+
+  window.addEventListener('studio-archive-updated', () => {
+    if (modalEl) renderRules();
+  });
 
   function openCleanerModal() {
     createModal();

@@ -72,6 +72,14 @@
     return `<span class="badge">${B.escapeHtml(tag)}</span>`;
   }
 
+  function normalizeSiteUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(s)) return `https://${s}`;
+    return '';
+  }
+
   function cardAccentClass(tags) {
     if (tags.some((t) => /원본\s*⭕/.test(t))) return 'keep';
     if (tags.some((t) => /원본\s*❌/.test(t))) return 'no';
@@ -87,7 +95,7 @@
       .st-wrap { width: 100%; }
       .st-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
         gap: 10px;
         margin-top: 12px;
       }
@@ -100,10 +108,10 @@
         flex-direction: column;
         gap: 6px;
       }
-      .st-card.keep { border-left: 3.5px solid var(--success, #16a34a); }
-      .st-card.no { border-left: 3.5px solid var(--danger, #dc2626); }
-      .st-card.unknown { border-left: 3.5px solid var(--warn, #d97706); }
-      .st-card.custom { border-left: 3.5px solid var(--primary, #4f46e5); }
+      .st-card.keep { border-left: 3.5px solid var(--success); }
+      .st-card.no { border-left: 3.5px solid var(--danger); }
+      .st-card.unknown { border-left: 3.5px solid var(--warn); }
+      .st-card.custom { border-left: 3.5px solid var(--primary); }
       .st-card.selectable { cursor: pointer; }
       .st-card.selected {
         border-color: var(--primary);
@@ -322,6 +330,7 @@
               <button id="stToggleSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="stToggleFormBtn" type="button" class="btn-primary btn-sm">+ 새 사이트 추가</button>
               <button id="stExportArchiveBtn" type="button" class="btn-sm">📤 보관함 백업</button>
+              <button id="stImportArchiveBtn" type="button" class="btn-sm">📥 보관함 불러오기</button>
             </div>
           </div>
 
@@ -356,7 +365,7 @@
                 <button id="stAddTagBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
               </div>
             </div>
-            <input id="stSearchInput" type="text" placeholder="🔍 사이트 이름, 태그, 메모 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+            <input id="stSearchInput" type="text" class="studio-search-input" placeholder="🔍 사이트 이름, 태그, 메모 검색..." />
           </div>
 
           <!-- Row 2: Custom Site Categories (Add / Delete -> 미분류) -->
@@ -532,8 +541,7 @@
     grid.innerHTML = filtered.map((item, idx) => {
       const itemTags = Array.isArray(item.tags) ? item.tags : [];
       const accent = cardAccentClass(itemTags);
-      const safeUrl = (item.url || '').trim();
-      const validUrl = /^https?:\/\//i.test(safeUrl) ? safeUrl : '';
+      const validUrl = normalizeSiteUrl(item.url);
       const hasCustomCat = item.category && item.category !== '미분류' && catSet.has(item.category);
       const isChecked = siteSelectMode && selectedSiteIds.has(item.id);
       return `
@@ -622,7 +630,8 @@
     rootEl.querySelector('#stSaveBtn').addEventListener('click', () => {
       const name = rootEl.querySelector('#stNameInput').value.trim();
       const category = rootEl.querySelector('#stCatInput').value || '미분류';
-      const url = rootEl.querySelector('#stUrlInput').value.trim();
+      const rawUrl = rootEl.querySelector('#stUrlInput').value.trim();
+      const url = normalizeSiteUrl(rawUrl) || rawUrl;
       const note = rootEl.querySelector('#stNoteInput').value.trim();
       const tags = getSelectedFormTags();
       if (!name) return B.showToast('사이트 이름을 입력해 주세요.', 'error');
@@ -938,6 +947,11 @@
     rootEl.querySelector('#stExportArchiveBtn').addEventListener('click', () => {
       if (window.StudioArchiveIO) {
         window.StudioArchiveIO.exportArchiveJson();
+      }
+    });
+    rootEl.querySelector('#stImportArchiveBtn').addEventListener('click', () => {
+      if (window.StudioArchiveIO) {
+        window.StudioArchiveIO.promptImportArchiveJson();
       }
     });
   }

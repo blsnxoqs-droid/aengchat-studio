@@ -205,14 +205,23 @@
         border: 1px solid var(--border);
         border-radius: 8px;
         padding: 8px 10px;
+        line-height: 1.55;
         max-height: 180px;
         overflow-y: auto;
       }
       .lb-lore-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
         gap: 10px;
         margin-top: 12px;
+      }
+      .lb-lore-grid .lb-lore-card {
+        display: flex;
+        flex-direction: column;
+      }
+      .lb-lore-grid .lb-lore-card .action-row {
+        margin-top: auto !important;
+        padding-top: 8px;
       }
       .lb-lore-card.starred {
         border-color: var(--warn-border);
@@ -721,7 +730,7 @@ ${sourceText.trim()}`;
               </button>
             </div>
             <div class="action-row" style="margin-top:8px;">
-              <button id="lbCopyGachaPromptBtn" type="button" class="btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 돌발 이벤트 생성 프롬프트 복사">📋 수동 생성 프롬프트 복사</button>
+              <button id="lbCopyGachaPromptBtn" type="button" class="btn-sm btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 돌발 이벤트 생성 프롬프트 복사">📋 수동 생성 프롬프트 복사</button>
             </div>
           </section>
 
@@ -770,7 +779,7 @@ ${sourceText.trim()}`;
                 <span id="lbTlSpinner" class="spinner hidden"></span>
                 <span>✨ API 사건 연표 정리</span>
               </button>
-              <button id="lbGenRelationBtn" type="button" class="btn-soft btn-sm">
+              <button id="lbGenRelationBtn" type="button" class="btn-primary btn-sm">
                 <span id="lbRelSpinner" class="spinner hidden"></span>
                 <span>✨ API 관계·감정선 분석</span>
               </button>
@@ -820,6 +829,7 @@ ${sourceText.trim()}`;
             <div class="step-head-right">
               <button id="lbNewQnaSetBtn" type="button" class="btn-primary btn-sm">+ 새 질답 세트 추가</button>
               <button id="lbQnaExportBtn" type="button" class="btn-sm">📤 보관함 백업</button>
+              <button id="lbQnaImportBtn" type="button" class="btn-sm">📥 보관함 불러오기</button>
             </div>
           </div>
 
@@ -838,7 +848,7 @@ ${sourceText.trim()}`;
               <span id="lbQnaSetFormTitle" class="field-label">➕ 새 질답 세트 만들기</span>
               <button id="lbCancelQnaSetBtn" type="button" class="btn-xs">닫기</button>
             </div>
-            <div style="display:grid;grid-template-columns:150px 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div class="studio-form-grid-3">
               <select id="lbQnaSetCatInput"></select>
               <input id="lbQnaSetTitleInput" type="text" placeholder="세트 이름 (예: 관계 단계별 본심 질답)" />
               <input id="lbQnaSetDescInput" type="text" placeholder="간단 설명 / 투입 팁 (선택)" />
@@ -990,7 +1000,7 @@ ${sourceText.trim()}`;
             <div id="lbImgTailPreview" class="lb-tail-preview"></div>
 
             <div class="field-group">
-              <div class="field-header"><span class="field-label">English Scene Prompt (순수 장면 묘사)</span></div>
+              <div class="field-header"><span class="field-label">English Scene Prompt (순수 장면 묘사)</span><button type="button" class="btn-xs" data-expand-target="lbImgPromptOut">↕️ 넓게 보기</button></div>
               <textarea id="lbImgPromptOut" rows="6" placeholder="추출된 순수 영문 장면 프롬프트가 여기에 표시됩니다.&#10;상단 [📋 완성본 복사]를 누르면 왼쪽에 저장해 둔 화풍·비율·꼬리표가 뒤에 자동으로 붙어서 복사됩니다."></textarea>
             </div>
 
@@ -1026,11 +1036,11 @@ ${sourceText.trim()}`;
               <button id="lbToggleLoreSelectBtn" type="button" class="btn-sm">☑️ 일괄 선택</button>
               <button id="lbToggleLoreFormBtn" type="button" class="btn-primary btn-sm">+ 새 카드 추가</button>
               <button id="lbCopyAllLoreBtn" type="button" class="btn-sm">📋 전체 복사</button>
-              <button id="lbSummarizeLoreBtn" type="button" class="btn-soft btn-sm">
+              <button id="lbSummarizeLoreBtn" type="button" class="btn-primary btn-sm">
                 <span id="lbLoreSpinner" class="spinner hidden"></span>
                 <span>✨ API 압축 정리</span>
               </button>
-              <button id="lbCopyLoreManualBtn" type="button" class="btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 로어북 압축 프롬프트 복사">📋 수동 압축 프롬프트 복사</button>
+              <button id="lbCopyLoreManualBtn" type="button" class="btn-soft btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 로어북 압축 프롬프트 복사">📋 수동 압축 프롬프트 복사</button>
             </div>
           </div>
 
@@ -1039,7 +1049,7 @@ ${sourceText.trim()}`;
               <span id="lbLoreFormTitle" class="field-label">➕ 새 로어북 카드 등록</span>
               <button id="lbCancelLoreFormBtn" type="button" class="btn-xs">닫기</button>
             </div>
-            <div style="display:grid;grid-template-columns:160px 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div class="studio-form-grid-3">
               <select id="lbLoreCatInput"></select>
               <input id="lbLoreTitleInput" type="text" placeholder="이름 / 제목 (예: 박 팀장, 은빛 열쇠)" />
               <input id="lbLoreKeywordsInput" type="text" placeholder="키워드/태그 (예: 회사, 의심, 3일차)" />
@@ -1059,6 +1069,7 @@ ${sourceText.trim()}`;
             <div class="field-header">
               <span class="field-label">✨ 압축 로어북 결과</span>
               <div style="display:flex;gap:6px;">
+                <button type="button" class="btn-xs" data-expand-target="lbLoreAiOutput">↕️ 넓게 보기</button>
                 <button id="lbCopyLoreAiBtn" type="button" class="btn-xs btn-success">📋 복사</button>
                 <button id="lbCloseLoreAiBtn" type="button" class="btn-xs">닫기</button>
               </div>
@@ -1074,7 +1085,7 @@ ${sourceText.trim()}`;
                 <button id="lbLoreAddCatBtn" type="button" class="btn-xs btn-soft">+ 추가</button>
               </div>
             </div>
-            <input id="lbLoreSearchInput" type="text" placeholder="🔍 이름, 키워드, 내용 검색..." style="max-width:240px;padding:6px 10px;font-size:13px;" />
+            <input id="lbLoreSearchInput" type="text" class="studio-search-input" placeholder="🔍 이름, 키워드, 내용 검색..." />
           </div>
 
           <!-- Lorebook Sort Banner -->
@@ -1445,7 +1456,7 @@ ${sourceText.trim()}`;
           ${(loreSelectMode || loreSortMode) ? '' : `
             <div class="action-row" style="margin-top:8px;">
               <button type="button" class="btn-xs btn-soft" data-lb-lore-action="copy" data-lore-id="${card.id}">📋 설정 복사</button>
-              <button type="button" class="btn-xs" data-lb-lore-action="copy-ooc" data-lore-id="${card.id}">💬 OOC 투입 복사</button>
+              <button type="button" class="btn-xs btn-success" data-lb-lore-action="copy-ooc" data-lore-id="${card.id}">💬 OOC 투입 복사</button>
             </div>
           `}
         </div>
@@ -1520,7 +1531,7 @@ ${sourceText.trim()}`;
             <strong style="font-size:13px;">${B.escapeHtml(ev.title)}</strong>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button type="button" class="btn-xs btn-soft" data-lb-ev-act="copy-ooc" data-ev-id="${ev.id}">📋 OOC 복사</button>
+            <button type="button" class="btn-xs btn-success" data-lb-ev-act="copy-ooc" data-ev-id="${ev.id}">📋 OOC 복사</button>
             <button type="button" class="btn-xs" data-lb-ev-act="copy" data-ev-id="${ev.id}">📋 전체 복사</button>
             <button type="button" class="btn-xs" data-lb-ev-act="load" data-ev-id="${ev.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-lb-ev-act="delete" data-ev-id="${ev.id}">삭제</button>
@@ -1547,7 +1558,7 @@ ${sourceText.trim()}`;
             <strong style="font-size:13px;">${B.escapeHtml(p.title)}</strong>
           </div>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="btn-xs btn-soft" data-lb-pr-act="copy" data-pr-id="${p.id}">📋 완성본 복사</button>
+            <button type="button" class="btn-xs btn-success" data-lb-pr-act="copy" data-pr-id="${p.id}">📋 완성본 복사</button>
             <button type="button" class="btn-xs" data-lb-pr-act="load" data-pr-id="${p.id}">불러오기</button>
             <button type="button" class="btn-xs btn-danger-soft" data-lb-pr-act="delete" data-pr-id="${p.id}">삭제</button>
           </div>
@@ -1895,6 +1906,9 @@ ${sourceText.trim()}`;
 
     rootEl.querySelector('#lbQnaExportBtn').addEventListener('click', () => {
       if (window.StudioArchiveIO) window.StudioArchiveIO.exportArchiveJson();
+    });
+    rootEl.querySelector('#lbQnaImportBtn').addEventListener('click', () => {
+      if (window.StudioArchiveIO) window.StudioArchiveIO.promptImportArchiveJson();
     });
 
     const openQnaSetForm = (setObj = null) => {
@@ -2646,7 +2660,14 @@ ${sourceText.trim()}`;
     },
     onWorkChange() {
       editingLoreId = null;
+      loreFilterCat = '전체';
+      loreSearchQuery = '';
+      loreSelectMode = false;
+      loreSortMode = false;
+      selectedLoreIds.clear();
       if (rootEl) {
+        const sEl = rootEl.querySelector('#lbLoreSearchInput');
+        if (sEl) sEl.value = '';
         rootEl.querySelector('#lbLoreFormBox')?.classList.add('hidden');
         rootEl.querySelector('#lbLoreAiBox')?.classList.add('hidden');
       }
