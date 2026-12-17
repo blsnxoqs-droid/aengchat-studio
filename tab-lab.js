@@ -76,6 +76,8 @@
 
   let activeSubTab = 'gacha';
   let lastOfflineText = '';
+  let prevTimelineText = '';
+  let prevRelationText = '';
   let qnaFilterCat = '전체';
   let activeQnaSetId = null;
   let editingQnaSetId = null;
@@ -310,6 +312,51 @@
         user-select: none;
       }
       .lb-check-line input { width: auto; margin: 0; accent-color: var(--primary); }
+      .lb-pill-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-sub);
+        color: var(--text-sub);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        user-select: none;
+        transition: border-color 0.12s, background 0.12s, color 0.12s;
+      }
+      .lb-pill-check:hover { background: var(--surface-hover); }
+      .lb-pill-check.checked {
+        background: var(--primary-soft);
+        border-color: var(--primary-border);
+        color: var(--primary);
+      }
+      .lb-pill-check.append-on {
+        background: var(--success-soft);
+        border-color: var(--success-border);
+        color: var(--success);
+      }
+      .lb-pill-check input { width: auto; margin: 0; accent-color: var(--primary); }
+      .lb-pill-check.append-on input { accent-color: var(--success); }
+      .lb-source-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface-sub);
+      }
+      .lb-source-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
       .lb-mini-grid-2 {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -432,7 +479,11 @@
         imgKoSummary: '',
         savedPrompts: [],
         timelineOut: '',
-        relationOut: ''
+        relationOut: '',
+        tlUseEpisodes: true,
+        tlUseNote: true,
+        tlUseHistory: true,
+        tlAppendMode: false
       };
     }
     const lab = work.pluginData.lab;
@@ -440,6 +491,10 @@
     if (typeof lab.charAppearance !== 'string') lab.charAppearance = '';
     if (!Array.isArray(lab.savedEvents)) lab.savedEvents = [];
     if (!Array.isArray(lab.savedPrompts)) lab.savedPrompts = [];
+    if (typeof lab.tlUseEpisodes !== 'boolean') lab.tlUseEpisodes = true;
+    if (typeof lab.tlUseNote !== 'boolean') lab.tlUseNote = true;
+    if (typeof lab.tlUseHistory !== 'boolean') lab.tlUseHistory = true;
+    if (typeof lab.tlAppendMode !== 'boolean') lab.tlAppendMode = false;
     return lab;
   }
 
@@ -569,37 +624,151 @@ ${formatRule}
 ${sceneText.trim()}${appBlock}${noteBlock}`;
   }
 
-  function buildTimelinePrompt(sourceText, mode) {
-    if (mode === 'relation') {
-      return `당신은 장편 롤플레이 서사 분석가입니다.
-아래 유저노트를 바탕으로 등장인물 간의 **관계 구도와 감정선 변화**를 한눈에 보이게 정리하세요. 없는 설정을 창작하지 말고 마크다운(*, **, #, -) 없이 대괄호 제목과 깔끔한 개조식으로 출력하세요.
+  function formatCompactDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
 
-[출력 구성]
-[인물별 관계 요약]
-인물명: 초기 태도 → 현재 태도 (결정적 변화 계기) / 현재 호감·신뢰 방향성
+  function pickPastHistorySnapshots(work) {
+    const rawHist = Array.isArray(work?.history) ? work.history : [];
+    const currTrim = (work?.currentNote || '').trim();
+    const seen = new Set(currTrim ? [currTrim] : []);
+    const unique = [];
+    for (const h of rawHist) {
+      const txt = String(h?.text || '').trim();
+      if (!txt || seen.has(txt)) continue;
+      seen.add(txt);
+      unique.push({ ts: h.ts, reason: h.reason || '저장', text: txt });
+    }
+    if (unique.length === 0) return [];
+    // history는 최신순이므로 오래된 순(시간순)으로 뒤집어 대표 시점 최대 3개 선별
+    const chrono = unique.reverse();
+    if (chrono.length === 1) {
+      return [{ label: '과거 스냅샷', ...chrono[0] }];
+    }
+    if (chrono.length === 2) {
+      return [
+        { label: '초기 스냅샷', ...chrono[0] },
+        { label: '직전 스냅샷', ...chrono[1] }
+      ];
+    }
+    const midIdx = Math.floor((chrono.length - 1) / 2);
+    return [
+      { label: '초기 스냅샷', ...chrono[0] },
+      { label: '중기 스냅샷', ...chrono[midIdx] },
+      { label: '최근 과거 스냅샷', ...chrono[chrono.length - 1] }
+    ];
+  }
 
-[핵심 감정선 & 긴장 포인트]
-현재 관계를 움직이는 핵심 감정, 미해결 갈등, 숨겨진 속마음 대비
+  function gatherArchiveSources(work, lab) {
+    const episodes = Array.isArray(work?.episodes) ? work.episodes : [];
+    const currentNote = (work?.currentNote || '').trim();
+    const pastHistory = pickPastHistorySnapshots(work);
 
-[앞으로의 서사 관전 포인트]
-현재 유저노트 장치(비밀·약속·트리거) 기준으로 터질 만한 포인트 2~3줄
+    const blocks = [];
+    const usedLabels = [];
 
-=== [분석 대상 유저노트] ===
-${sourceText.trim()}`;
+    if (lab.tlUseEpisodes && episodes.length > 0) {
+      let orderedEps = [...episodes];
+      if (orderedEps.length >= 2 && Number(orderedEps[0]?.createdAt || 0) > Number(orderedEps[orderedEps.length - 1]?.createdAt || 0)) {
+        orderedEps.reverse();
+      }
+      const epText = orderedEps.map((ep, idx) => {
+        const meta = [
+          ep.keywords ? `키워드: ${ep.keywords}` : '',
+          ep.whoKnows ? `아는사람: ${ep.whoKnows}` : ''
+        ].filter(Boolean).join(' | ');
+        return `${idx + 1}. [${ep.title}]${meta ? ` (${meta})` : ''}\n내용: ${ep.summary}`;
+      }).join('\n\n');
+      blocks.push(`=== [에피소드 보관함 (${episodes.length}건 · 구체적 핵심 사건 & 정보 비대칭)] ===\n${epText}`);
+      usedLabels.push(`에피소드 ${episodes.length}건`);
     }
 
-    return `당신은 장편 롤플레이 연표 정리 전문가입니다.
-아래 유저노트를 시간순 **에피소드 타임라인**으로 재구성하세요. 없는 날짜나 사건을 날조하지 말고 마크다운(*, **, #, -) 없이 깔끔하게 출력하세요.
+    if (lab.tlUseNote && currentNote) {
+      blocks.push(`=== [현재 STEP 2 유저노트 (최신 상태 · 흐름 · 장치)] ===\n${currentNote}`);
+      usedLabels.push('STEP 2 유저노트');
+    }
+
+    if (lab.tlUseHistory && pastHistory.length > 0) {
+      const histText = pastHistory.map((snap) => {
+        const dt = formatCompactDate(snap.ts);
+        const body = snap.text.length > 4000 ? `${snap.text.slice(0, 4000)}...(생략)` : snap.text;
+        return `--- [${snap.label}${dt ? ` · ${dt}` : ''}] ---\n${body}`;
+      }).join('\n\n');
+      blocks.push(`=== [과거 유저노트 히스토리 (${pastHistory.length}개 시점 · 변화 비교용)] ===\n${histText}`);
+      usedLabels.push(`히스토리 ${pastHistory.length}건`);
+    }
+
+    return {
+      blocksText: blocks.join('\n\n'),
+      usedLabels,
+      hasAnySource: blocks.length > 0,
+      counts: {
+        episodes: episodes.length,
+        noteLen: currentNote.length,
+        pastHistory: pastHistory.length
+      }
+    };
+  }
+
+  function buildTimelinePrompt(work, lab, mode, existingOutput = '') {
+    const src = gatherArchiveSources(work, lab);
+    const existing = lab.tlAppendMode ? String(existingOutput || '').trim() : '';
+
+    if (mode === 'relation') {
+      const appendGuide = existing
+        ? `
+[이어쓰기·갱신 규칙]
+아래 [기존 관계·감정선 정리본]에 담긴 초기 궤적은 유지하되, 새로 추가된 에피소드·최신 유저노트·히스토리 변화를 반영해 각 인물의 현재 태도·본심·관계 역학·정보 비대칭·관전 포인트를 최신 상태로 자연스럽게 갱신하세요.
+
+=== [기존 관계·감정선 정리본] ===
+${existing}
+`
+        : '';
+
+      return `당신은 장편 AI 롤플레이의 캐릭터 심리·관계 역학 분석가입니다.
+아래 제공된 자료(과거 히스토리 스냅샷, 에피소드 보관함의 사건과 아는 사람, 현재 유저노트)를 교차 대조해 단순 현재 상태 나열이 아니라 **관계와 감정선이 어떤 사건을 계기로 어떻게 변해왔는지**를 입체적으로 정리하세요. 없는 설정을 창작하지 말고 마크다운(*, **, #, -)과 줄 끝 마침표 없이 대괄호 제목과 깔끔한 개조식으로만 출력하세요.
+
+[출력 구성]
+[인물별 감정선 변화 궤적]
+인물명: 초기 태도 → 결정적 전환점 사건(계기) → 현재 정착된 태도·호칭·스킨십 거리감
+속마음 대비: 겉으로 드러내는 태도 vs 진짜 본심·욕구·불안 (이미 해소된 경계·갈등과 여전히 남은 감정 구분)
+
+[인물 간 역학 & 정보 비대칭]
+다인챗 시 캐릭터 간 협력·견제·질투 구도와 현재 수위, 에피소드·비밀 기준 누가 알고 누가 모르는지(정보 격차) 정리 (1:1 단인챗이면 비밀·오해 비대칭만 간략 정리)
+
+[앞으로의 서사 관전 포인트]
+현재 남은 비밀·약속·트리거·감정선 기준으로 다음 전개에서 터질 만한 포인트 2~3줄${appendGuide}
+
+${src.blocksText}`;
+    }
+
+    const appendGuide = existing
+      ? `
+[이어쓰기·갱신 규칙]
+아래 [기존 사건 타임라인]에 정리된 과거 사건은 최대한 유지하되, 새로 추가된 에피소드와 유저노트 사건을 시간순에 맞게 덧붙이고 [현재 시점 & 직전 상황]과 [미해결 떡밥 · 약속 · 갈등]을 최신 상태로 갱신하세요.
+
+=== [기존 사건 타임라인] ===
+${existing}
+`
+      : '';
+
+    return `당신은 장편 AI 롤플레이의 사건 연대기를 정리하는 서사 아키비스트입니다.
+아래 제공된 자료에서 **[에피소드 보관함]의 구체적 사건·장면·아는 사람을 중심 뼈대**로 삼고, [STEP 2 유저노트]의 흐름·최근 사건·현재 상황·장치(와 과거 히스토리)로 빈 구간을 보완해 **시간순 전체 연표**로 재구성하세요. 자료 속 날짜·인과를 기준으로 시간순을 맞추고, 없는 날짜나 사건을 날조하지 마세요. 마크다운(*, **, #, -)과 줄 끝 마침표 없이 대괄호 제목과 깔끔한 개조식으로만 출력하세요.
 
 [출력 구성]
 [서사 타임라인]
-시점/단계 | 핵심 사건 제목 — 누가 누구에게 무엇을 했고 어떤 변화가 생겼는지 1~2줄 요약
+시점/단계 | 핵심 사건 제목 — 누가 누구에게 무엇을 했고 어떤 변화가 생겼는지 1~2줄 요약 (동석/미인지 인물이 중요하면 괄호로 병기)
 
-[현재 진행 중인 떡밥 & 과제]
-아직 해소되지 않은 비밀, 약속, 갈등만 체크리스트처럼 한 줄씩 정리
+[현재 시점 & 직전 상황]
+마지막 대화 기준 날짜·장소와 지금 막 이어지고 있는 상황 1~2줄
 
-=== [분석 대상 유저노트] ===
-${sourceText.trim()}`;
+[미해결 떡밥 · 약속 · 갈등]
+아직 해소되지 않은 비밀(누가 알고 누가 모르는지), 유효한 약속, 진행 중인 갈등만 한 줄씩 정리${appendGuide}
+
+${src.blocksText}`;
   }
 
   function parseImageAiOutput(raw, engine = 'niji') {
@@ -763,56 +932,109 @@ ${sourceText.trim()}`;
         </div>
       </div>
 
-      <!-- Sub-tab 2: Timeline & Relation Map (타임라인·감정선 각각 수동 프롬프트 버튼 완비) -->
+      <!-- Sub-tab 2: Timeline & Relation Map (에피소드 보관함 · 유저노트 · 히스토리 교차 분석 + 누적 이어쓰기) -->
       <div id="lbPanel-timeline" class="lb-subpanel hidden">
-        <section class="card">
-          <div class="step-head">
-            <div class="step-head-left">
-              <span class="step-tag">ARCHIVE</span>
-              <div>
-                <h2 class="step-title">유저노트 기반 타임라인 &amp; 감정선 정리기</h2>
-                <p class="step-desc">현재 작품의 STEP 2 유저노트를 읽어 사건 연표와 캐릭터 감정선 변화를 정리합니다. (API 자동 실행 &amp; 수동 프롬프트 모두 지원)</p>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <!-- Source & Mode Selector Card -->
+          <section class="card" style="padding:14px 16px;">
+            <div class="step-head" style="margin-bottom:10px;">
+              <div class="step-head-left">
+                <span class="step-tag">ARCHIVE</span>
+                <div>
+                  <h2 class="step-title">타임라인 &amp; 관계·감정선 분석실</h2>
+                  <p class="step-desc">에피소드 보관함(핵심 사건·아는 사람)·STEP 2 유저노트·과거 히스토리를 조합해 연표와 감정선 변화 궤적을 정리합니다.</p>
+                </div>
+              </div>
+              <span id="lbTlStatusPill" class="badge ok">연동 준비</span>
+            </div>
+
+            <div class="lb-source-controls">
+              <div class="lb-source-group">
+                <span style="font-size:12px;font-weight:700;color:var(--text-muted);">분석 재료:</span>
+                <label class="lb-pill-check" id="lbTlUseEpLabel" title="구체적인 과거 사건·대사·아는 사람(정보 비대칭)을 연표 메인 재료로 포함">
+                  <input id="lbTlUseEpChk" type="checkbox" checked />
+                  <span id="lbTlUseEpText">🎞️ 에피소드 보관함 (0건)</span>
+                </label>
+                <label class="lb-pill-check" id="lbTlUseNoteLabel" title="현재 관계·흐름·최신 시점·장치를 함께 포함">
+                  <input id="lbTlUseNoteChk" type="checkbox" checked />
+                  <span id="lbTlUseNoteText">📝 STEP 2 유저노트 (0자)</span>
+                </label>
+                <label class="lb-pill-check" id="lbTlUseHistLabel" title="과거 저장 히스토리(초기·중기·직전)를 비교해 태도·감정선 변화 궤적 추출">
+                  <input id="lbTlUseHistChk" type="checkbox" checked />
+                  <span id="lbTlUseHistText">🕒 히스토리 비교 (0건)</span>
+                </label>
+              </div>
+              <div class="lb-source-group">
+                <label class="lb-pill-check" id="lbTlAppendLabel" title="켜두면 아래 칸에 이미 적힌 정리본을 유지한 채 새로 추가된 사건·변화만 덧붙여 갱신합니다">
+                  <input id="lbTlAppendChk" type="checkbox" />
+                  <span>➕ 기존 정리본 이어쓰기</span>
+                </label>
               </div>
             </div>
-            <div class="step-head-right">
-              <button id="lbGenTimelineBtn" type="button" class="btn-primary btn-sm">
-                <span id="lbTlSpinner" class="spinner hidden"></span>
-                <span>✨ API 사건 연표 정리</span>
-              </button>
-              <button id="lbGenRelationBtn" type="button" class="btn-primary btn-sm">
-                <span id="lbRelSpinner" class="spinner hidden"></span>
-                <span>✨ API 관계·감정선 분석</span>
-              </button>
-            </div>
-          </div>
+            <div id="lbTlSourceBanner" class="form-help" style="margin-top:8px;"></div>
+          </section>
 
-          <div id="lbTlSourceBanner" class="pinned-budget-bar" style="margin-bottom:12px;"></div>
-
+          <!-- 2-Column Workspace Cards (STEP 2 & STEP 3 동일 비율·버튼 규격) -->
           <div class="lb-grid-2">
-            <div>
-              <div class="field-header">
-                <span class="field-label">📅 사건 타임라인</span>
+            <!-- Left: Event Timeline -->
+            <section class="card">
+              <div class="step-head">
+                <div class="step-head-left">
+                  <span class="step-tag">TIMELINE</span>
+                  <div>
+                    <h2 class="step-title">📅 사건 타임라인</h2>
+                    <p class="step-desc">에피소드 보관함 중심 + 유저노트 시점으로 시간순 연표·떡밥을 정리합니다.</p>
+                  </div>
+                </div>
                 <div class="lb-chip-row">
                   <button type="button" class="btn-xs" data-expand-target="lbTimelineOut">↕️ 넓게 보기</button>
-                  <button id="lbCopyTlManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 연표 정리 프롬프트 복사">📋 연표 수동 프롬프트 복사</button>
-                  <button id="lbCopyTimelineBtn" type="button" class="btn-xs">📋 결과 복사</button>
+                  <button id="lbUndoTlBtn" type="button" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
+                  <button id="lbCopyTimelineBtn" type="button" class="btn-xs btn-success">📋 결과 복사</button>
+                  <button id="lbClearTimelineBtn" type="button" class="btn-xs">비우기</button>
                 </div>
               </div>
-              <textarea id="lbTimelineOut" class="lb-tall-textarea" rows="18" placeholder="[✨ API 사건 연표 정리] 버튼을 누르거나 [📋 연표 수동 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
-            </div>
-            <div>
-              <div class="field-header">
-                <span class="field-label">💞 인물 관계 &amp; 감정선 변화</span>
+
+              <textarea id="lbTimelineOut" class="lb-tall-textarea" rows="16" placeholder="[✨ API 사건 연표 정리] 버튼을 누르거나 [📋 수동 연표 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
+
+              <div class="action-row">
+                <button id="lbGenTimelineBtn" type="button" class="btn-primary grow">
+                  <span id="lbTlSpinner" class="spinner hidden"></span>
+                  <span>✨ API 사건 연표 정리</span>
+                </button>
+                <button id="lbCopyTlManualBtn" type="button" class="btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 연표 정리 프롬프트 복사">📋 수동 연표 프롬프트 복사</button>
+              </div>
+            </section>
+
+            <!-- Right: Relationship & Emotion Arc -->
+            <section class="card">
+              <div class="step-head">
+                <div class="step-head-left">
+                  <span class="step-tag">RELATION</span>
+                  <div>
+                    <h2 class="step-title">💞 인물 관계 &amp; 감정선 변화</h2>
+                    <p class="step-desc">히스토리(과거→현재)와 에피소드(아는 사람)를 교차해 변화 궤적을 분석합니다.</p>
+                  </div>
+                </div>
                 <div class="lb-chip-row">
                   <button type="button" class="btn-xs" data-expand-target="lbRelationOut">↕️ 넓게 보기</button>
-                  <button id="lbCopyRelManualBtn" type="button" class="btn-xs btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 감정선 분석 프롬프트 복사">📋 감정선 수동 프롬프트 복사</button>
-                  <button id="lbCopyRelationBtn" type="button" class="btn-xs">📋 결과 복사</button>
+                  <button id="lbUndoRelBtn" type="button" class="btn-xs btn-warn-soft hidden">↩️ 직전 복구</button>
+                  <button id="lbCopyRelationBtn" type="button" class="btn-xs btn-success">📋 결과 복사</button>
+                  <button id="lbClearRelationBtn" type="button" class="btn-xs">비우기</button>
                 </div>
               </div>
-              <textarea id="lbRelationOut" class="lb-tall-textarea" rows="18" placeholder="[✨ API 관계·감정선 분석] 버튼을 누르거나 [📋 감정선 수동 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
-            </div>
+
+              <textarea id="lbRelationOut" class="lb-tall-textarea" rows="16" placeholder="[✨ API 관계·감정선 분석] 버튼을 누르거나 [📋 수동 감정선 프롬프트 복사]로 외부 웹 AI에서 정리해 보세요."></textarea>
+
+              <div class="action-row">
+                <button id="lbGenRelationBtn" type="button" class="btn-primary grow">
+                  <span id="lbRelSpinner" class="spinner hidden"></span>
+                  <span>✨ API 관계·감정선 분석</span>
+                </button>
+                <button id="lbCopyRelManualBtn" type="button" class="btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 감정선 분석 프롬프트 복사">📋 수동 감정선 프롬프트 복사</button>
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </div>
 
       <!-- Sub-tab 3: Roleplay Q&A Sets (수정 · 새 세트 추가 · 단계 추가 · {유저} 이름 자동 치환) -->
@@ -1464,6 +1686,49 @@ ${sourceText.trim()}`;
     }).join('');
   }
 
+  function renderTimelineSourcesUI(work = B.getActiveWork(), lab = ensureWorkLabData(work)) {
+    if (!rootEl) return;
+    const src = gatherArchiveSources(work, lab);
+    const { episodes, noteLen, pastHistory } = src.counts;
+
+    const epChk = rootEl.querySelector('#lbTlUseEpChk');
+    const noteChk = rootEl.querySelector('#lbTlUseNoteChk');
+    const histChk = rootEl.querySelector('#lbTlUseHistChk');
+    const appChk = rootEl.querySelector('#lbTlAppendChk');
+
+    epChk.checked = lab.tlUseEpisodes;
+    noteChk.checked = lab.tlUseNote;
+    histChk.checked = lab.tlUseHistory;
+    appChk.checked = lab.tlAppendMode;
+
+    rootEl.querySelector('#lbTlUseEpLabel').classList.toggle('checked', lab.tlUseEpisodes);
+    rootEl.querySelector('#lbTlUseNoteLabel').classList.toggle('checked', lab.tlUseNote);
+    rootEl.querySelector('#lbTlUseHistLabel').classList.toggle('checked', lab.tlUseHistory);
+    rootEl.querySelector('#lbTlAppendLabel').classList.toggle('append-on', lab.tlAppendMode);
+
+    rootEl.querySelector('#lbTlUseEpText').textContent = `🎞️ 에피소드 보관함 (${episodes}건)`;
+    rootEl.querySelector('#lbTlUseNoteText').textContent = `📝 STEP 2 유저노트 (${noteLen.toLocaleString()}자)`;
+    rootEl.querySelector('#lbTlUseHistText').textContent = `🕒 히스토리 비교 (${pastHistory}건)`;
+
+    const pill = rootEl.querySelector('#lbTlStatusPill');
+    const banner = rootEl.querySelector('#lbTlSourceBanner');
+    if (src.hasAnySource) {
+      pill.className = 'badge ok';
+      pill.textContent = `✅ ${src.usedLabels.join(' · ')}`;
+      const tips = [];
+      if (lab.tlAppendMode) tips.push('➕ 이어쓰기 켜짐: 기존 칸의 내용을 유지하며 새 사건·변화만 덧붙여 갱신합니다');
+      if (lab.tlUseEpisodes && episodes === 0) tips.push('에피소드 보관함이 비어 있어 현재는 유저노트 기준으로 정리됩니다');
+      if (lab.tlUseHistory && pastHistory === 0) tips.push('비교할 과거 히스토리가 아직 없습니다(STEP 2 저장이 2회 이상 쌓이면 자동 비교)');
+      banner.textContent = tips.length > 0
+        ? `💡 ${tips.join(' / ')}`
+        : `연동 대상: "${work.title}" — 선택한 재료(${src.usedLabels.join(' + ')})를 교차 분석합니다.`;
+    } else {
+      pill.className = 'badge warn';
+      pill.textContent = '⚠️ 분석할 재료 없음';
+      banner.textContent = `⚠️ "${work.title}"에서 체크된 재료가 모두 비어 있습니다. 에피소드나 STEP 2 유저노트를 먼저 채우거나 위 재료를 체크해 주세요.`;
+    }
+  }
+
   function renderAll() {
     if (!rootEl) return;
     const work = B.getActiveWork();
@@ -1483,12 +1748,8 @@ ${sourceText.trim()}`;
     renderOocQuickBar();
     renderSavedEvents();
 
-    // Timeline
-    const banner = rootEl.querySelector('#lbTlSourceBanner');
-    banner.textContent = noteLen > 0
-      ? `연동된 원본: "${work.title}" STEP 2 유저노트 (${noteLen.toLocaleString()}자)`
-      : `⚠️ "${work.title}"의 STEP 2 유저노트가 비어 있습니다. 먼저 유저노트를 저장한 뒤 분석해 주세요.`;
-    banner.className = noteLen > 0 ? 'pinned-budget-bar' : 'pinned-budget-bar warn';
+    // Timeline & Relation
+    renderTimelineSourcesUI(work, lab);
     rootEl.querySelector('#lbTimelineOut').value = lab.timelineOut || '';
     rootEl.querySelector('#lbRelationOut').value = lab.relationOut || '';
 
@@ -1829,29 +2090,67 @@ ${sourceText.trim()}`;
       }
     });
 
-    /* --- 2. Timeline & Relation Events (Both Manual Prompt Buttons!) --- */
+    /* --- 2. Timeline & Relation Events (Multi-source + Append Mode + Undo) --- */
+    const bindTlOption = (id, key) => {
+      rootEl.querySelector(id).addEventListener('change', (e) => {
+        const work = B.getActiveWork();
+        const lab = ensureWorkLabData(work);
+        lab[key] = e.target.checked;
+        B.saveState(false, 'immediate');
+        renderTimelineSourcesUI(work, lab);
+      });
+    };
+    bindTlOption('#lbTlUseEpChk', 'tlUseEpisodes');
+    bindTlOption('#lbTlUseNoteChk', 'tlUseNote');
+    bindTlOption('#lbTlUseHistChk', 'tlUseHistory');
+    bindTlOption('#lbTlAppendChk', 'tlAppendMode');
+
+    const saveArchiveUndo = (isRel, prevText) => {
+      if (!prevText || !prevText.trim()) return;
+      if (isRel) {
+        prevRelationText = prevText;
+        rootEl.querySelector('#lbUndoRelBtn')?.classList.remove('hidden');
+      } else {
+        prevTimelineText = prevText;
+        rootEl.querySelector('#lbUndoTlBtn')?.classList.remove('hidden');
+      }
+    };
+
     const runArchiveAnalysis = async (mode) => {
       const work = B.getActiveWork();
-      const source = (work.currentNote || '').trim();
-      if (!source) return B.showToast('현재 작품의 STEP 2 유저노트가 비어 있습니다.', 'error');
+      const lab = ensureWorkLabData(work);
+      const src = gatherArchiveSources(work, lab);
+      if (!src.hasAnySource) {
+        return B.showToast('선택된 분석 재료가 비어 있습니다. 에피소드 보관함이나 STEP 2 유저노트를 채워 주세요.', 'error');
+      }
 
       const isRel = mode === 'relation';
+      const outEl = rootEl.querySelector(isRel ? '#lbRelationOut' : '#lbTimelineOut');
+      const existingText = outEl.value;
       const btn = rootEl.querySelector(isRel ? '#lbGenRelationBtn' : '#lbGenTimelineBtn');
       const spinner = rootEl.querySelector(isRel ? '#lbRelSpinner' : '#lbTlSpinner');
       btn.disabled = true;
       spinner.classList.remove('hidden');
       try {
-        const raw = await B.callGeminiAPI(buildTimelinePrompt(source, mode), null, { rawOutput: true });
+        const promptText = buildTimelinePrompt(work, lab, mode, existingText);
+        const raw = await B.callGeminiAPI(promptText, null, { rawOutput: true });
         const cleaned = B.cleanForbiddenSymbols(raw);
         const targetWork = B.getState().works.find((w) => w.id === work.id) || work;
         const tLab = ensureWorkLabData(targetWork);
+        if (B.getActiveWork().id === work.id && existingText.trim()) {
+          saveArchiveUndo(isRel, existingText);
+        }
         if (isRel) tLab.relationOut = cleaned;
         else tLab.timelineOut = cleaned;
         B.saveState(false, 'immediate');
         if (B.getActiveWork().id === work.id) {
-          rootEl.querySelector(isRel ? '#lbRelationOut' : '#lbTimelineOut').value = cleaned;
+          outEl.value = cleaned;
         }
-        B.showToast(isRel ? '💞 관계·감정선 분석 완료!' : '📅 사건 연표 정리 완료!', 'success');
+        const tag = lab.tlAppendMode && existingText.trim() ? ' (이어쓰기 갱신)' : '';
+        B.showToast(
+          isRel ? `💞 관계·감정선 분석 완료!${tag} [${src.usedLabels.join('·')}]` : `📅 사건 연표 정리 완료!${tag} [${src.usedLabels.join('·')}]`,
+          'success'
+        );
       } catch (err) {
         B.showToast(`분석 실패: ${err.message}`, 'error');
       } finally {
@@ -1864,17 +2163,69 @@ ${sourceText.trim()}`;
     rootEl.querySelector('#lbGenRelationBtn').addEventListener('click', () => runArchiveAnalysis('relation'));
 
     rootEl.querySelector('#lbCopyTlManualBtn').addEventListener('click', async () => {
-      const source = (B.getActiveWork().currentNote || '').trim();
-      if (!source) return B.showToast('현재 작품의 STEP 2 유저노트가 비어 있습니다.', 'error');
-      const ok = await B.copyToClipboard(buildTimelinePrompt(source, 'timeline'));
-      B.showToast(ok ? '📅 사건 연표 정리용 수동 프롬프트를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      const work = B.getActiveWork();
+      const lab = ensureWorkLabData(work);
+      const src = gatherArchiveSources(work, lab);
+      if (!src.hasAnySource) {
+        return B.showToast('선택된 분석 재료가 비어 있습니다. 에피소드 보관함이나 STEP 2 유저노트를 채워 주세요.', 'error');
+      }
+      const existing = rootEl.querySelector('#lbTimelineOut').value;
+      const ok = await B.copyToClipboard(buildTimelinePrompt(work, lab, 'timeline', existing));
+      B.showToast(ok ? `📅 연표 수동 프롬프트 복사 완료! (${src.usedLabels.join(' · ')})` : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
     rootEl.querySelector('#lbCopyRelManualBtn').addEventListener('click', async () => {
-      const source = (B.getActiveWork().currentNote || '').trim();
-      if (!source) return B.showToast('현재 작품의 STEP 2 유저노트가 비어 있습니다.', 'error');
-      const ok = await B.copyToClipboard(buildTimelinePrompt(source, 'relation'));
-      B.showToast(ok ? '💞 관계·감정선 분석용 수동 프롬프트를 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      const work = B.getActiveWork();
+      const lab = ensureWorkLabData(work);
+      const src = gatherArchiveSources(work, lab);
+      if (!src.hasAnySource) {
+        return B.showToast('선택된 분석 재료가 비어 있습니다. 에피소드 보관함이나 STEP 2 유저노트를 채워 주세요.', 'error');
+      }
+      const existing = rootEl.querySelector('#lbRelationOut').value;
+      const ok = await B.copyToClipboard(buildTimelinePrompt(work, lab, 'relation', existing));
+      B.showToast(ok ? `💞 감정선 수동 프롬프트 복사 완료! (${src.usedLabels.join(' · ')})` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    rootEl.querySelector('#lbUndoTlBtn').addEventListener('click', () => {
+      if (!prevTimelineText) return;
+      const box = rootEl.querySelector('#lbTimelineOut');
+      const curr = box.value;
+      box.value = prevTimelineText;
+      prevTimelineText = curr;
+      ensureWorkLabData().timelineOut = box.value;
+      B.saveState(false, 'immediate');
+      B.showToast('직전 사건 타임라인으로 되돌렸습니다.');
+    });
+
+    rootEl.querySelector('#lbUndoRelBtn').addEventListener('click', () => {
+      if (!prevRelationText) return;
+      const box = rootEl.querySelector('#lbRelationOut');
+      const curr = box.value;
+      box.value = prevRelationText;
+      prevRelationText = curr;
+      ensureWorkLabData().relationOut = box.value;
+      B.saveState(false, 'immediate');
+      B.showToast('직전 관계·감정선 분석으로 되돌렸습니다.');
+    });
+
+    rootEl.querySelector('#lbClearTimelineBtn').addEventListener('click', () => {
+      const box = rootEl.querySelector('#lbTimelineOut');
+      if (!box.value.trim()) return;
+      saveArchiveUndo(false, box.value);
+      box.value = '';
+      ensureWorkLabData().timelineOut = '';
+      B.saveState(false, 'immediate');
+      B.showToast('사건 타임라인을 비웠습니다. (직전 복구 가능)');
+    });
+
+    rootEl.querySelector('#lbClearRelationBtn').addEventListener('click', () => {
+      const box = rootEl.querySelector('#lbRelationOut');
+      if (!box.value.trim()) return;
+      saveArchiveUndo(true, box.value);
+      box.value = '';
+      ensureWorkLabData().relationOut = '';
+      B.saveState(false, 'immediate');
+      B.showToast('관계·감정선 분석을 비웠습니다. (직전 복구 가능)');
     });
 
     rootEl.querySelector('#lbTimelineOut').addEventListener('input', (e) => {
@@ -2665,15 +3016,25 @@ ${sourceText.trim()}`;
       loreSelectMode = false;
       loreSortMode = false;
       selectedLoreIds.clear();
+      prevTimelineText = '';
+      prevRelationText = '';
       if (rootEl) {
         const sEl = rootEl.querySelector('#lbLoreSearchInput');
         if (sEl) sEl.value = '';
         rootEl.querySelector('#lbLoreFormBox')?.classList.add('hidden');
         rootEl.querySelector('#lbLoreAiBox')?.classList.add('hidden');
+        rootEl.querySelector('#lbUndoTlBtn')?.classList.add('hidden');
+        rootEl.querySelector('#lbUndoRelBtn')?.classList.add('hidden');
       }
       renderAll();
     },
     onStateReload() {
+      prevTimelineText = '';
+      prevRelationText = '';
+      if (rootEl) {
+        rootEl.querySelector('#lbUndoTlBtn')?.classList.add('hidden');
+        rootEl.querySelector('#lbUndoRelBtn')?.classList.add('hidden');
+      }
       renderAll();
     }
   });
