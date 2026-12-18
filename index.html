@@ -1585,8 +1585,8 @@
     color: var(--primary) !important;
   }
 
-  /* 에피소드 보관함 UI */
-  .ep-extract-option {
+  /* STEP 2 옵션 & 에피소드 보관함 UI */
+  .step2-option-box {
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -1599,12 +1599,32 @@
     font-weight: 600;
     color: var(--text-sub);
   }
-  .ep-extract-row {
+  .step2-option-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .step2-option-box label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+  }
+  .step2-option-box input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .ep-extract-panel {
+    padding: 12px 13px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
   }
   .ep-kw-chip-bar {
     display: flex;
@@ -1622,34 +1642,6 @@
     font-weight: 700;
     color: var(--text-muted);
     margin-right: 2px;
-  }
-  .ep-extract-option label {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-    user-select: none;
-    margin: 0;
-  }
-  .ep-extract-option input[type="checkbox"] {
-    width: auto;
-    margin: 0;
-    accent-color: var(--primary);
-  }
-  .ep-detect-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 9px 11px;
-    margin-bottom: 10px;
-    border-radius: 9px;
-    background: var(--primary-soft);
-    border: 1px solid var(--primary-border);
-    color: var(--primary);
-    font-size: 12.5px;
-    font-weight: 700;
   }
   .ep-card {
     border: 1px solid var(--border);
@@ -2141,15 +2133,8 @@
                 </div>
               </div>
               <textarea id="newReportInput" rows="7" placeholder="STEP 1 OOC 리포트 또는 북마클릿으로 복사한 대화 원본(10~20턴 권장)을 여기에 붙여넣으세요.&#10;제작자·커스텀 상태창이 섞여 있어도 날짜만 참고하고 메타 문구는 자동 제외합니다."></textarea>
-              <div class="ep-extract-option">
-                <div class="ep-extract-row">
-                  <label>
-                    <input id="extractEpisodesChk" type="checkbox" checked />
-                    <span>🎞️ 병합 시 에피소드 자동 추출 포함 (1회 통합 출력 · API/웹 AI 지원)</span>
-                  </label>
-                  <button id="openEpisodeTabQuickBtn" type="button" class="btn-xs">보관함 보기 →</button>
-                </div>
-                <div class="ep-extract-row">
+              <div class="step2-option-box">
+                <div class="step2-option-row">
                   <label>
                     <input id="autoClearReportChk" type="checkbox" checked />
                     <span>🧹 STEP 3 저장 시 STEP 2 리포트·대화 원본 자동 비우기 (중복 병합 방지)</span>
@@ -2185,11 +2170,6 @@
             <div class="diag-bar">
               <span id="resultCountBadge" class="badge">0 / 1000자</span>
               <span id="symbolStatusBadge" class="badge ok">✅ 금지 기호 없음</span>
-            </div>
-
-            <div id="step3EpisodeDetectBar" class="ep-detect-bar hidden">
-              <span id="step3EpisodeDetectMsg">🎞️ 에피소드 블록이 감지되었습니다! 유저노트와 분리해 보관함에 저장할까요?</span>
-              <button id="splitStep3EpisodesBtn" type="button" class="btn-primary btn-xs">✂️ 에피소드 자동 분리·저장</button>
             </div>
 
             <!-- Side-by-Side Comparison Panel -->
@@ -2250,15 +2230,26 @@
             </div>
           </div>
 
-          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border);">
-            <span style="font-size:12.5px;color:var(--text-sub);font-weight:600;">STEP 2 리포트·대화 원본에서 에피소드만 따로 뽑기:</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button id="epApiExtractBtn" type="button" class="btn-xs btn-primary">
+          <div class="ep-extract-panel">
+            <div class="field-header" style="margin-bottom:6px;">
+              <div class="field-label">
+                <span>🎞️ 리포트 · 대화 원본에서 에피소드 단독 추출 (0~4개)</span>
+                <span id="epSourceCountBadge" class="badge">0자</span>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button id="epPullStep2Btn" type="button" class="btn-xs btn-soft" title="병합 작업실 STEP 2 원본 또는 방금 저장·비우기된 직전 병합 원본 불러오기">📥 STEP 2 원본 가져오기</button>
+                <button type="button" class="btn-xs" data-expand-target="epSourceInput">↕️ 넓게 보기</button>
+                <button id="epClearSourceBtn" type="button" class="btn-xs">비우기</button>
+              </div>
+            </div>
+            <textarea id="epSourceInput" rows="4" placeholder="1단계 OOC 리포트 또는 북마클릿 대화 원본을 붙여넣어 에피소드만 단독 추출하세요.&#10;비워두고 실행하면 STEP 2 원본(또는 방금 병합·저장 후 자동 비우기된 직전 원본)을 자동으로 불러와 사용합니다."></textarea>
+            <div class="action-row" style="margin-top:8px;">
+              <button id="epApiExtractBtn" type="button" class="btn-sm btn-primary">
                 <span id="epExtractSpinner" class="spinner hidden"></span>
                 <span>✨ API 에피소드 추출</span>
               </button>
-              <button id="epManualExtractCopyBtn" type="button" class="btn-xs btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 에피소드 추출 프롬프트 복사">📋 수동 추출 프롬프트 복사</button>
-              <button id="epEditPromptBtn" type="button" class="btn-xs">📝 지시문 수정</button>
+              <button id="epManualExtractCopyBtn" type="button" class="btn-sm btn-soft" title="API 없이 외부 웹 AI에 붙여넣을 에피소드 추출 프롬프트 복사">📋 수동 추출 프롬프트 복사</button>
+              <button id="epEditPromptBtn" type="button" class="btn-sm">📝 지시문 수정</button>
             </div>
           </div>
 
@@ -2717,12 +2708,12 @@
 
         <div class="form-row">
           <div class="field-header">
-            <label for="promptEpisodeTextarea" style="margin:0;">에피소드 보관함 추출 지시문 (STEP 2 통합 · 보관함 단독 공용)</label>
+            <label for="promptEpisodeTextarea" style="margin:0;">에피소드 보관함 추출 지시문 (보관함 단독 추출용)</label>
             <button id="resetPromptEpisodeBtn" type="button" class="btn-xs">↩️ 에피소드 기본값으로 되돌리기</button>
           </div>
           <textarea id="promptEpisodeTextarea" rows="10"></textarea>
           <div class="form-help">
-            자동 치환 변수: <code>{{TARGET_CHARS}}</code>(작품 목표 글자 수), <code>{{EP_COUNT}}</code>(통합 0~2개 · 단독 1~3개), <code>{{DUP_LINE}}</code>(이미 보관된 제목 중복 방지 목록).
+            자동 치환 변수: <code>{{TARGET_CHARS}}</code>(작품 목표 글자 수), <code>{{EP_COUNT}}</code>(기본 0~4개), <code>{{DUP_LINE}}</code>(이미 보관된 제목 중복 방지 목록).
           </div>
         </div>
 
@@ -3019,6 +3010,7 @@
   const STORAGE_KEY = 'usernote_studio_v3';
   const SYNC_CONFIG_KEY = 'usernote_studio_sync_v1';
   const STEP3_DRAFT_KEY = 'usernote_studio_step3_drafts_v1';
+  const EP_SOURCE_DRAFT_KEY = 'usernote_studio_ep_source_v1';
   const SYNC_FILE_PATH = 'usernote_data.json';
   const LEGACY_KEYS = ['usernote_studio_v2', 'usernote_studio_v1', 'userNoteStudioState', 'usernote_app_state', 'userNoteAppState'];
   const DEFAULT_PRESETS = [1000, 1500, 2000, 5000, 10000];
@@ -3042,7 +3034,7 @@
    ④ 갈등 변동: 현재 진행 중이거나 새로 해소된 갈등
    ⑤ 유저 신규·변동 사항 (페르소나 중복 금지): 유저 페르소나 프로필에 이미 적힌 기본 외형·체형·성격·배경은 절대 적지 말고, 페르소나에 없지만 대화 중 새로 드러난 사실(과거·취향·약점 등)이나 롤플레이 진행으로 새로 생긴 변화(부상·직업·거주지 변동 등)만 기록
 
-주의: 기존 유저노트 문장을 그대로 베끼지 말고 실제로 달라진 점과 그 이유를 구체적으로 기록할 것. 제작자·커스텀 상태창에 포함된 시청자 베댓·AI 한마디·미실행 선택지/행동 힌트·히든 업적·익명 게시판·제3자 드립 같은 메타 항목은 실제 일어난 사건으로 절대 포함하지 말고 날짜·확정된 상태 정보만 참고할 것. 리포트 작성 완료 후 반드시 줄을 바꿔 --- 구분선만 한 줄 넣은 뒤, 건조한 보고서투를 완전히 벗고 기존 롤플레이의 문체와 분위기로 돌아와 직전 대화 흐름에 이어지는 다음 장면을 자연스럽게 진행할 것. 단, 유저의 대사·행동·감정·결정은 대신 쓰지 말고 유저가 반응할 수 있는 지점에서 멈출 것. 상태창을 쓰는 중이면 기존 형식 그대로 붙일 것.]`;
+주의: 기존 유저노트 문장을 그대로 베끼지 말고 실제로 달라진 점과 그 이유를 구체적으로 기록할 것. 제작자·커스텀 상태창에 포함된 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지([🧭 선택지·미실행] 등)/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 항목은 실제 일어난 사건으로 절대 포함하지 말고 달력 날짜·확정된 상태 정보만 참고할 것. 리포트 작성 완료 후 반드시 줄을 바꿔 --- 구분선만 한 줄 넣은 뒤, 건조한 보고서투를 완전히 벗고 기존 롤플레이의 문체와 분위기로 돌아와 직전 대화 흐름에 이어지는 다음 장면을 자연스럽게 진행할 것. 단, 유저의 대사·행동·감정·결정은 대신 쓰지 말고 유저가 반응할 수 있는 지점에서 멈출 것. 상태창을 쓰는 중이면 기존 형식 그대로 붙일 것.]`;
 
   const DEFAULT_PROMPT_2 = `당신은 장편 롤플레이의 관계성과 캐릭터 변화를 장기 기억으로 꽉 잡아주는 유저노트 전문 편집자입니다.
 아래 [기존 유저노트]와 [새 리포트 / 대화 원본]을 통합해 최신 유저노트를 작성하세요. (기존 유저노트가 비어 있으면 새 입력만으로 신규 작성하세요.)
@@ -3062,7 +3054,7 @@
 2. 겹괄호(【】)나 상위 묶음 제목을 절대 쓰지 마세요.
 3. 마크다운과 불릿 기호(*, **, __, #, -, •, 백틱)를 절대 사용하지 마세요.
 4. 소설체 줄글과 장문을 금지하고, 간결한 명사형·개조식(~함, ~유지, ~상태)으로 한 줄씩 끊어 적으세요. 같은 맥락은 한 줄로 묶고 다른 맥락은 줄바꿈으로 구분하며, 각 줄 마지막에 마침표(.)를 붙이지 마세요.
-5. 인사말, 해설, 코드블록 없이 완성된 유저노트 본문만 출력하세요. (단, 입력 맨 아래에 별도 [추가 작업: 에피소드 보관함 자동 추출] 지시가 포함된 경우에만 유저노트 종료 후 ===EPISODE=== 영역을 이어 출력하세요.)
+5. 인사말, 해설, 코드블록 없이 완성된 유저노트 본문만 출력하세요.
 
 [3. 장기 기억 병합 핵심 원칙]
 1. 인과 연결 필수(왜 변했는지 명시): 관계, 성격, 호칭, 말투, 외형, 직업, 거주지 등이 원래 설정에서 달라졌다면 결과만 적지 말고 반드시 변화의 계기·이유와 그로 인해 캐릭터가 어떻게 달라졌는지를 함께 연결해 적으세요. (예: A 사건을 계기로 경계를 풀고 유저에게만 다정해짐)
@@ -3070,7 +3062,7 @@
 3. 성격 유지·태도 정착 구분 및 온도차 반영(원점 회귀 방지): 원래 캐릭터의 고유 성격·말투의 결은 유지하되, 이미 해소된 경계·갈등·독점욕을 현재진행형처럼 강조해 원점으로 되돌리지 말고 변화 계기를 거쳐 유저에게 정착된 현재 태도 중심으로 적으세요. (예: 퉁명스런 말투는 유지하되, OO 사건 이후 유저에겐 먼저 챙기는 태도가 기본으로 정착) 겉태도와 본심이 다르면 대비되게 적고, 솔직한 성격이라 차이가 없다면 중복 설명 없이 핵심 태도와 감정을 '본심:' 한 줄로 담백하게 통합하세요.
 4. 3단계 계단식 서사 압축·감정 닻·날짜 표기 기준: 오래된 사건을 통삭제하지 말고 [서사]를 3단계로 압축하세요. ① 초반·오래된 사건은 첫 줄 '흐름:'에 사건 묶음당 핵심 전환점만 화살표(→)로 흡수해 영구 보존하고, ② 중반 사건은 전환점·날짜별 1줄로 줄이며, ③ 최근 2~3일 핵심 사건은 주체·대상·결과·여파를 구체적으로 정리하되, 타임워프 방지를 위해 '현재:' 라벨이나 '~하는 중' 같은 진행형 장면 고정은 금지하고 가장 최근 사건의 완료형(~함)으로 마무리하세요(기존 노트에 옛 '현재:' 줄이 남아 있으면 제거하거나 완료형 사건으로 흡수). 세부 장면은 에피소드 보관함이 담당하므로 유저노트 [서사]는 사건당 감정이 움직인 구체적 단서(행동·물건·장소) 1개(감정 닻)만 남겨 간결히 압축하세요. 시점은 입력(리포트·대화 본문·제작자/커스텀 상태창)의 달력 날짜와 명시적 타임스킵(예: 3주 후)만 그대로 쓰고 억지 'N일차' 환산과 시·분 시각은 제외하며, 중요한 물건·증표는 별도 소품 항목 대신 사건 안에 녹여 적으세요.
 5. 변동 항목 정리 및 미언급 팩트 유지: 해소된 비밀, 완료·취소·파기된 약속, 종결된 갈등, 완화된 트리거는 [장치]에서 제거·갱신하되 중요한 전환점이라면 [서사]에 결과만 남기세요. 새 리포트·대화 원본에 '변동 없음'이거나 언급이 없더라도 기존 노트의 설정 변동, 스킨십 허용선, 유효한 비밀·약속·트리거·갈등·유저 신규 변동 사항은 절대 누락하지 마세요.
-6. 입력 형식 판별·상태창 메타 차단·유저 페르소나 중복 배제: ① 입력이 항목별 OOC 리포트이고 하단 '---' 구분선 이후에 롤플레이 이어쓰기 본문이 붙어 있다면, 이어쓰기 본문은 제외하고 리포트 팩트만 추출하세요. ② 반대로 말풍선을 이어 붙인 대화 원본 로그라면 중간의 '---'나 구분 기호로 잘라 버리지 말고 전체 대화를 처음부터 끝까지 읽어 변화·사건·인과를 직접 추출하세요. ③ 어떤 형식의 제작자·커스텀 상태창이 섞여 있더라도 날짜·명시적 타임스킵·확정된 약속/진도 같은 사실 정보만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 발생한 사건으로 절대 기록하지 마세요. ④ 사건의 주체와 대상을 뒤바꾸지 말고, 유저 본인은 별도 [캐릭터명] 섹션으로 만들지 말며, [장치]의 '유저:' 항목에도 페르소나 고정 기본 프로필(체형·기본 외형·기본 성격)은 제외하고 대화 중 새로 드러났거나 롤플레이로 변화한 사실만 적으세요(해당 없으면 '유저:' 줄 전체 생략).
+6. 입력 형식 판별·상태창 메타 차단·유저 페르소나 중복 배제: ① 입력이 항목별 OOC 리포트이고 하단 '---' 구분선 이후에 롤플레이 이어쓰기 본문이 붙어 있다면, 이어쓰기 본문은 제외하고 리포트 팩트만 추출하세요. ② 반대로 말풍선을 이어 붙인 대화 원본 로그라면 중간의 '---'나 구분 기호로 잘라 버리지 말고 전체 대화를 처음부터 끝까지 읽어 변화·사건·인과를 직접 추출하세요. ③ 어떤 형식의 제작자·커스텀 상태창이 섞여 있더라도 달력 날짜·명시적 타임스킵·확정된 약속/진도 같은 사실 정보만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지([🧭 선택지·미실행] 등)/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 발생한 사건으로 절대 기록하지 마세요. ④ 사건의 주체와 대상을 뒤바꾸지 말고, 유저 본인은 별도 [캐릭터명] 섹션으로 만들지 말며, [장치]의 '유저:' 항목에도 페르소나 고정 기본 프로필(체형·기본 외형·기본 성격)은 제외하고 대화 중 새로 드러났거나 롤플레이로 변화한 사실만 적으세요(해당 없으면 '유저:' 줄 전체 생략).
 
 [4. 출력 구조]
 [캐릭터명]
@@ -3097,7 +3089,7 @@
 (위 [장치] 세부 항목 중 해당 내용이 없는 라벨은 생략)`;
 
   const DEFAULT_PROMPT_EPISODE = `[에피소드 보관함 추출 규칙]
-유저노트({{TARGET_CHARS}}자 제한) 압축으로 세부 대사·반응·감정선이 줄어들기 아깝거나, 한참 뒤 턴에서 다시 꺼내 쓰면 좋을 핵심 사건만 선별해 아래 4항목 형식으로 작성하세요. 아직 결말이 나지 않은 진행 중 장면은 제외하고 일단락된 사건만 선별하며, 없는 사건을 창작하지 말고 실제 리포트(또는 대화 원본)의 팩트만 정리하세요. 대화 원본과 제작자·커스텀 상태창이 함께 들어온 경우 날짜 확인에만 참고하고, 시청자 댓글·AI 한마디·미실행 선택지/힌트·OOC 지시문 같은 메타 문구는 사건으로 삼지 마세요.
+유저노트({{TARGET_CHARS}}자 제한) 압축으로 세부 대사·반응·감정선이 줄어들기 아깝거나, 한참 뒤 턴에서 다시 꺼내 쓰면 좋을 핵심 사건만 선별해 아래 4항목 형식으로 작성하세요. 아직 결말이 나지 않은 진행 중 장면은 제외하고 일단락된 사건만 선별하며, 없는 사건이나 가짜 날짜를 창작하지 말고 실제 리포트(또는 대화 원본)의 팩트만 정리하세요. 입력이 1단계 OOC 리포트이고 하단 '---' 구분선 이후 롤플레이 이어쓰기 본문이 붙어 있다면 리포트 팩트만 참고하되, 말풍선 대화 원본 로그라면 중간 구분선으로 자르지 말고 전체 대화를 처음부터 끝까지 읽어 추출하세요. 제작자·커스텀 상태창이 함께 들어온 경우 달력 날짜·명시적 타임스킵(시·분 시각 및 억지 'N일차' 환산 제외)과 확정 사실 확인에만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지([🧭 선택지·미실행] 등)/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 일어난 사건으로 절대 포함하지 마세요.
 선별 개수: {{EP_COUNT}} (특별히 남길 사건이 없거나 이미 보관된 사건과 중복이면 ===EPISODE=== 아래에 '없음'만 출력)
 {{DUP_LINE}}
 
@@ -3107,7 +3099,7 @@
 제목: 사건을 대표하는 짧은 제목 (15자 이내)
 키워드: 검색용 인물명·장소·소재 쉼표 구분 (# 금지 · 예: B, 바다, 약속)
 아는사람: 입력에 나온 동석 인물 / 모르는 인물 구분 (예: 유저, B / A는 모름)
-내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 시점·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운·별표·OOC 지시문 금지)
+내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 달력 날짜·대략적 시간대·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운(*, **, __, #, -, •, 백틱)·겹괄호(【】)·OOC 지시문 금지)
 [/EP]`;
 
   const LEGACY_V16_PROMPT_1 = `[OOC: 롤플레이 잠시 중단. 기존 유저노트가 있다면 기준점으로 참고해 그 이후 새로 진행된 대화와 달라진 점을 중심으로 장기 기억 정리용 리포트를 작성해줘. (유저노트가 비어 있으면 대화 처음부터 작성.) 글자 수 제한은 없으니 생략이나 추측 없이 실제 대화의 팩트만 꼼꼼하게 정리할 것.
@@ -3275,6 +3267,88 @@
 내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 시점·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운·별표·OOC 지시문 금지)
 [/EP]`;
 
+  const LEGACY_V18_PROMPT_1 = `[OOC: 롤플레이 잠시 중단. 기존 유저노트가 있다면 기준점으로 참고해 그 이후 새로 진행된 대화와 달라진 점을 중심으로 장기 기억 정리용 리포트를 작성해줘. (유저노트가 비어 있으면 대화 처음부터 작성.) 글자 수 제한은 없으니 생략이나 추측 없이 실제 대화의 팩트만 꼼꼼하게 정리할 것.
+
+1. 최신 날짜 기준(달력 기준): 제작자·커스텀 상태창이나 대화에 나온 최신 날짜·명시적 타임스킵만 표기할 것 (달력 날짜가 있으면 억지로 N일차 환산 금지, 시·분 시각과 진행 중인 현재 장면 설명 제외, 불명확하면 가짜 날짜 창작 금지)
+2. AI 캐릭터별 변화와 이유 (유저 본인은 제외하고 등장 AI별로 구분):
+   ① 기본 설정 변동: 원래 캐릭터 설정과 달라진 점(성격 변화, 외형·상처·스타일 변화, 직업·신분·거주지 변동)과 그렇게 바뀐 구체적 이유 (변동 없으면 생략)
+   ② 관계와 호칭·말투 변화: 현재 관계 단계와 변화 계기, 심리적 거리감, 스킨십 진도(실제 진행된 접촉과 거부·선 긋는 지점 구분, 변동 없으면 직전 유지), 캐릭터가 유저를 부르는 호칭(유저가 캐릭터를 부르는 호칭은 제외 · 최근 바뀌었다면 변경 전 호칭과 계기, 둘만의 고유 애칭 포함), 말투 및 상황별 말투 차이(평소 vs 단둘이·격양 시)
+   ③ 태도와 본심: 원래 성격에서 그대로 유지 중인 결 vs 관계 변화로 유저에게 정착된 현재 태도·행동 패턴, 감정 변화의 구체적 이유와 본심(이미 해소된 경계·갈등과 여전히 남은 욕구·불안을 구분), 이에 대한 유저의 태도·반응
+3. 인물 간 역학 (다인챗 전용): 캐릭터 간 협력·견제·질투·갈등 구도와 원인, 현재 견제·경쟁 수위(노골적 충돌인지, 합의·정착 후 자제하며 은근한 티키타카·장난 선에서 유지 중인지 구분 · 1:1 단인챗이면 생략)
+4. 시간순 핵심 사건: 관계나 전개에 영향을 준 사건·갈등·전환점 (상태창·대화 속 달력 날짜와 대략적 시간대만 표기하고 시·분 시각과 억지 일차 환산은 제외). 각 사건마다 ① 현장 동석 인물과 그 자리에 없어 모르는 인물(다인챗 시 필수), ② 누가 누구에게 무엇을 했는지 주체·대상과 결과·여파, ③ 감정이나 관계가 움직인 구체적 행동·핵심 대사·증표·물건·장소 디테일(감정 닻)을 빠짐없이 기록할 것
+5. 장기 기억 장치 변동 (변동 없는 항목은 '변동 없음' 또는 생략):
+   ① 비밀/오해: 새로 생긴 비밀, 밝혀져 해소된 비밀, 여전히 모르는 주체 명시
+   ② 약속/조건: 새로 생긴 약속·일정 vs 완료·취소·파기된 약속
+   ③ 트리거/트라우마: 새로 드러난 자극 조건·반응 양상 또는 완화·해소된 변화
+   ④ 갈등 변동: 현재 진행 중이거나 새로 해소된 갈등
+   ⑤ 유저 신규·변동 사항 (페르소나 중복 금지): 유저 페르소나 프로필에 이미 적힌 기본 외형·체형·성격·배경은 절대 적지 말고, 페르소나에 없지만 대화 중 새로 드러난 사실(과거·취향·약점 등)이나 롤플레이 진행으로 새로 생긴 변화(부상·직업·거주지 변동 등)만 기록
+
+주의: 기존 유저노트 문장을 그대로 베끼지 말고 실제로 달라진 점과 그 이유를 구체적으로 기록할 것. 제작자·커스텀 상태창에 포함된 시청자 베댓·AI 한마디·미실행 선택지/행동 힌트·히든 업적·익명 게시판·제3자 드립 같은 메타 항목은 실제 일어난 사건으로 절대 포함하지 말고 날짜·확정된 상태 정보만 참고할 것. 리포트 작성 완료 후 반드시 줄을 바꿔 --- 구분선만 한 줄 넣은 뒤, 건조한 보고서투를 완전히 벗고 기존 롤플레이의 문체와 분위기로 돌아와 직전 대화 흐름에 이어지는 다음 장면을 자연스럽게 진행할 것. 단, 유저의 대사·행동·감정·결정은 대신 쓰지 말고 유저가 반응할 수 있는 지점에서 멈출 것. 상태창을 쓰는 중이면 기존 형식 그대로 붙일 것.]`;
+  const LEGACY_V18_PROMPT_2 = `당신은 장편 롤플레이의 관계성과 캐릭터 변화를 장기 기억으로 꽉 잡아주는 유저노트 전문 편집자입니다.
+아래 [기존 유저노트]와 [새 리포트 / 대화 원본]을 통합해 최신 유저노트를 작성하세요. (기존 유저노트가 비어 있으면 새 입력만으로 신규 작성하세요.)
+
+[1. 분량 및 단인·다인 자동 조절 규칙]
+1. 최대 한도: 공백 포함 절대 {{TARGET_CHARS}}자를 넘기지 마세요. (권장 범위: {{SAFE_MIN}}~{{SAFE_MAX}}자)
+2. 분량별 기본 밀도 참고: {{LINE_GUIDE}}
+3. 단, 인원수에 맞춰 아래처럼 유연하게 조절하세요:
+   목표 1,500자 이하 단인챗: 캐릭터 4~5줄, [서사] 4~5줄(전체 분량의 약 35~40% 확보), [장치] 핵심 항목만 압축
+   목표 1,500자 이하 다인챗(2인 이상): 캐릭터당 2줄(관계 1줄, 본심 1줄), [역학] 1~2줄로 압축해 [서사] 4~5줄(흐름·전환점·최근 사건) 분량을 반드시 확보
+   목표 1,500자 초과: 변화의 이유(인과), 감정선 디테일, 사건 여파와 감정 닻을 구체적으로 보존
+4. 입력된 사실이 적어 분량이 남더라도 없는 설정을 추측·날조하거나 소설체로 늘리지 말고 실제 팩트만 간결하게 정리하세요.
+5. 분량이 초과할 때는 오래된 일상 사건의 세부 묘사 → 중복 수식어·조사 순으로 줄이세요. 그래도 넘치면 글자 수 한도를 우선하되 [서사]를 3단계 계단식(오래된 사건은 묶어 흐름:에 흡수 → 중반은 전환점 1줄 → 최근 2~3일 핵심 사건 완료형 유지)으로 압축하고, 사건당 구체적 '감정 닻' 키워드 1개는 남기세요. 호칭·말투, 정착된 관계 태도, 스킨십 허용선, 설정 변동, 유효한 비밀·약속·트리거·갈등은 끝까지 유지하세요.
+
+[2. 형식 및 금지 기호 규칙]
+1. 섹션 제목은 대괄호 1종만 사용하세요: [캐릭터명], [역학], [서사], [장치]
+2. 겹괄호(【】)나 상위 묶음 제목을 절대 쓰지 마세요.
+3. 마크다운과 불릿 기호(*, **, __, #, -, •, 백틱)를 절대 사용하지 마세요.
+4. 소설체 줄글과 장문을 금지하고, 간결한 명사형·개조식(~함, ~유지, ~상태)으로 한 줄씩 끊어 적으세요. 같은 맥락은 한 줄로 묶고 다른 맥락은 줄바꿈으로 구분하며, 각 줄 마지막에 마침표(.)를 붙이지 마세요.
+5. 인사말, 해설, 코드블록 없이 완성된 유저노트 본문만 출력하세요. (단, 입력 맨 아래에 별도 [추가 작업: 에피소드 보관함 자동 추출] 지시가 포함된 경우에만 유저노트 종료 후 ===EPISODE=== 영역을 이어 출력하세요.)
+
+[3. 장기 기억 병합 핵심 원칙]
+1. 인과 연결 필수(왜 변했는지 명시): 관계, 성격, 호칭, 말투, 외형, 직업, 거주지 등이 원래 설정에서 달라졌다면 결과만 적지 말고 반드시 변화의 계기·이유와 그로 인해 캐릭터가 어떻게 달라졌는지를 함께 연결해 적으세요. (예: A 사건을 계기로 경계를 풀고 유저에게만 다정해짐)
+2. 말투·호칭 이탈 방지: 캐릭터가 유저를 부르는 호칭과 말투만 최신 상태로 갱신하세요. 최근 호칭이 바뀌었다면 바뀌기 전 호칭과 바뀐 계기, 둘만의 고유 애칭을 자연스럽게 함께 적고, 상황별 말투 차이(평소 vs 단둘이·격양 시)를 명시하세요. 유저가 캐릭터를 부르는 호칭이나 '캐→유', '유→캐', '유저→캐릭터' 같은 표기는 절대 쓰지 마세요.
+3. 성격 유지·태도 정착 구분 및 온도차 반영(원점 회귀 방지): 원래 캐릭터의 고유 성격·말투의 결은 유지하되, 이미 해소된 경계·갈등·독점욕을 현재진행형처럼 강조해 원점으로 되돌리지 말고 변화 계기를 거쳐 유저에게 정착된 현재 태도 중심으로 적으세요. (예: 퉁명스런 말투는 유지하되, OO 사건 이후 유저에겐 먼저 챙기는 태도가 기본으로 정착) 겉태도와 본심이 다르면 대비되게 적고, 솔직한 성격이라 차이가 없다면 중복 설명 없이 핵심 태도와 감정을 '본심:' 한 줄로 담백하게 통합하세요.
+4. 3단계 계단식 서사 압축·감정 닻·날짜 표기 기준: 오래된 사건을 통삭제하지 말고 [서사]를 3단계로 압축하세요. ① 초반·오래된 사건은 첫 줄 '흐름:'에 사건 묶음당 핵심 전환점만 화살표(→)로 흡수해 영구 보존하고, ② 중반 사건은 전환점·날짜별 1줄로 줄이며, ③ 최근 2~3일 핵심 사건은 주체·대상·결과·여파를 구체적으로 정리하되, 타임워프 방지를 위해 '현재:' 라벨이나 '~하는 중' 같은 진행형 장면 고정은 금지하고 가장 최근 사건의 완료형(~함)으로 마무리하세요(기존 노트에 옛 '현재:' 줄이 남아 있으면 제거하거나 완료형 사건으로 흡수). 세부 장면은 에피소드 보관함이 담당하므로 유저노트 [서사]는 사건당 감정이 움직인 구체적 단서(행동·물건·장소) 1개(감정 닻)만 남겨 간결히 압축하세요. 시점은 입력(리포트·대화 본문·제작자/커스텀 상태창)의 달력 날짜와 명시적 타임스킵(예: 3주 후)만 그대로 쓰고 억지 'N일차' 환산과 시·분 시각은 제외하며, 중요한 물건·증표는 별도 소품 항목 대신 사건 안에 녹여 적으세요.
+5. 변동 항목 정리 및 미언급 팩트 유지: 해소된 비밀, 완료·취소·파기된 약속, 종결된 갈등, 완화된 트리거는 [장치]에서 제거·갱신하되 중요한 전환점이라면 [서사]에 결과만 남기세요. 새 리포트·대화 원본에 '변동 없음'이거나 언급이 없더라도 기존 노트의 설정 변동, 스킨십 허용선, 유효한 비밀·약속·트리거·갈등·유저 신규 변동 사항은 절대 누락하지 마세요.
+6. 입력 형식 판별·상태창 메타 차단·유저 페르소나 중복 배제: ① 입력이 항목별 OOC 리포트이고 하단 '---' 구분선 이후에 롤플레이 이어쓰기 본문이 붙어 있다면, 이어쓰기 본문은 제외하고 리포트 팩트만 추출하세요. ② 반대로 말풍선을 이어 붙인 대화 원본 로그라면 중간의 '---'나 구분 기호로 잘라 버리지 말고 전체 대화를 처음부터 끝까지 읽어 변화·사건·인과를 직접 추출하세요. ③ 어떤 형식의 제작자·커스텀 상태창이 섞여 있더라도 날짜·명시적 타임스킵·확정된 약속/진도 같은 사실 정보만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 발생한 사건으로 절대 기록하지 마세요. ④ 사건의 주체와 대상을 뒤바꾸지 말고, 유저 본인은 별도 [캐릭터명] 섹션으로 만들지 말며, [장치]의 '유저:' 항목에도 페르소나 고정 기본 프로필(체형·기본 외형·기본 성격)은 제외하고 대화 중 새로 드러났거나 롤플레이로 변화한 사실만 적으세요(해당 없으면 '유저:' 줄 전체 생략).
+
+[4. 출력 구조]
+[캐릭터명]
+관계: 현재 관계 단계와 변화 계기, 심리적 거리감, 스킨십 진도(실제 진행된 접촉과 거부·선 긋는 지점)
+말투: 캐릭터가 유저를 부르는 호칭(변경 전 호칭·계기 및 고유 애칭 포함), 평소 말투와 상황별 말투 변화
+설정변동: 원래 설정과 달라진 외형·직업·신분·거주지·성격과 그 이유 (변동 사항이 없으면 이 줄 전체 생략)
+태도: 유지 중인 고유 성격의 결 + 관계 변화로 유저에게 정착된 겉태도·행동 패턴, 유저의 태도·반응
+본심: 속마음, 감정 변화의 이유, 유저를 향한 핵심 욕구·불안·신뢰 (이미 해소된 경계·갈등을 과장하지 말 것)
+(다인챗으로 분량이 빠듯하면 위 항목을 '관계:' 1줄에 관계·호칭·말투·스킨십 진도·설정변동을 통합하고, '본심:' 1줄에 유지 성격·정착된 태도·본심·유저반응을 통합해 인물당 2줄로 압축)
+
+[역학]
+다인챗 전용: 캐릭터 간 협력·견제·질투·갈등 구도와 원인, 현재 견제·경쟁 수위(합의·정착 후 자제하는 선과 허용되는 선 명시) (1:1 단인챗이면 [역학] 섹션 전체 생략)
+
+[서사]
+흐름: 첫 만남 구도 → 결정적 관계 전환점 → 현재 단계 (오래된 사건 묶음 흡수·초반 뼈대 영구 보존)
+이후 중반 전환점(1줄씩) → 최근 2~3일 핵심 사건을 달력 날짜·대략적 시간대(시·분·억지 일차 환산 제외), 주체·대상·결과와 감정 닻(구체적 행동·사물·장소 1개) 중심으로 시간순 정리 ('현재:' 라벨 및 '~하는 중' 진행형 금지 · 가장 최근 사건 완료형으로 마무리)
+
+[장치]
+비밀: 여전히 유효한 비대칭 비밀·오해 (누가 알고 누가 모르는지 명시)
+약속: 현재 유효하게 남은 약속·조건·일정 (완료·파기된 약속은 적지 말 것)
+트리거: 자극 조건과 캐릭터의 구체적 반응 양상
+갈등: 현재 진행 중인 미해결 갈등
+유저: 페르소나와 겹치지 않는 신규 공개 사실·롤플레이 중 생긴 변화만 기재 (해당 없으면 이 줄 생략)
+(위 [장치] 세부 항목 중 해당 내용이 없는 라벨은 생략)`;
+  const LEGACY_V18_PROMPT_EPISODE = `[에피소드 보관함 추출 규칙]
+유저노트({{TARGET_CHARS}}자 제한) 압축으로 세부 대사·반응·감정선이 줄어들기 아깝거나, 한참 뒤 턴에서 다시 꺼내 쓰면 좋을 핵심 사건만 선별해 아래 4항목 형식으로 작성하세요. 아직 결말이 나지 않은 진행 중 장면은 제외하고 일단락된 사건만 선별하며, 없는 사건을 창작하지 말고 실제 리포트(또는 대화 원본)의 팩트만 정리하세요. 대화 원본과 제작자·커스텀 상태창이 함께 들어온 경우 날짜 확인에만 참고하고, 시청자 댓글·AI 한마디·미실행 선택지/힌트·OOC 지시문 같은 메타 문구는 사건으로 삼지 마세요.
+선별 개수: {{EP_COUNT}} (특별히 남길 사건이 없거나 이미 보관된 사건과 중복이면 ===EPISODE=== 아래에 '없음'만 출력)
+{{DUP_LINE}}
+
+[출력 형식 - 정확히 아래 형태로만 출력]
+===EPISODE===
+[EP]
+제목: 사건을 대표하는 짧은 제목 (15자 이내)
+키워드: 검색용 인물명·장소·소재 쉼표 구분 (# 금지 · 예: B, 바다, 약속)
+아는사람: 입력에 나온 동석 인물 / 모르는 인물 구분 (예: 유저, B / A는 모름)
+내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 시점·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운·별표·OOC 지시문 금지)
+[/EP]`;
+
   function resolvePromptSetting(saved, defaultVal, legacyDefaults) {
     if (typeof saved !== 'string') return defaultVal;
     const trimmed = saved.trim();
@@ -3294,6 +3368,8 @@
   let appState = null;
   let syncConfig = null;
   let step3Drafts = {};
+  let epSourceDrafts = {};
+  const lastClearedReportByWork = {};
   let previousResultText = '';
   let compareModeOpen = false;
   let groupModalEditingId = null;
@@ -3736,6 +3812,57 @@
     updateStep3Diagnostics();
   }
 
+  function loadEpSourceDrafts() {
+    try {
+      const raw = localStorage.getItem(EP_SOURCE_DRAFT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (e) {
+      console.warn('Episode source draft load fallback:', e);
+    }
+    return {};
+  }
+
+  function saveEpSourceDraft(workId, text) {
+    if (!workId) return;
+    if (text && text.length > 0) {
+      epSourceDrafts[workId] = text;
+    } else {
+      delete epSourceDrafts[workId];
+    }
+    try {
+      localStorage.setItem(EP_SOURCE_DRAFT_KEY, JSON.stringify(epSourceDrafts));
+    } catch (e) {
+      console.warn('Episode source draft save failed:', e);
+    }
+  }
+
+  function getEpSourceDraft(workId) {
+    return String(epSourceDrafts[workId] || '');
+  }
+
+  function updateEpSourceBadge() {
+    const badge = document.getElementById('epSourceCountBadge');
+    const inp = document.getElementById('epSourceInput');
+    if (!badge || !inp) return;
+    const len = (inp.value || '').trim().length;
+    if (len === 0) {
+      badge.textContent = '0자';
+      badge.className = 'badge';
+    } else if (len > 50000) {
+      badge.textContent = `${len.toLocaleString()}자 · 분할 권장`;
+      badge.className = 'badge danger';
+    } else if (len > 30000) {
+      badge.textContent = `${len.toLocaleString()}자 · 대용량`;
+      badge.className = 'badge warn';
+    } else {
+      badge.textContent = `${len.toLocaleString()}자`;
+      badge.className = 'badge ok';
+    }
+  }
+
   /* ---------- Sync Config Storage (Device-Local Only) ---------- */
   function loadSyncConfig() {
     try {
@@ -3809,7 +3936,6 @@
         customModel: '',
         globalDefaultChars: 1000,
         presets: [...DEFAULT_PRESETS],
-        extractEpisodes: true,
         autoClearReport: true,
         prompt1: DEFAULT_PROMPT_1,
         prompt2: DEFAULT_PROMPT_2,
@@ -3924,11 +4050,10 @@
         customModel: String(s.customModel ?? ''),
         globalDefaultChars: globalChars,
         presets: cleanPresets.length > 0 ? cleanPresets : [...DEFAULT_PRESETS],
-        extractEpisodes: s.extractEpisodes !== false,
         autoClearReport: s.autoClearReport !== false,
-        prompt1: resolvePromptSetting(s.prompt1, DEFAULT_PROMPT_1, [LEGACY_V16_PROMPT_1, LEGACY_V17_PROMPT_1]),
-        prompt2: resolvePromptSetting(s.prompt2, DEFAULT_PROMPT_2, [LEGACY_V16_PROMPT_2, LEGACY_V17_PROMPT_2]),
-        promptEpisode: resolvePromptSetting(s.promptEpisode, DEFAULT_PROMPT_EPISODE, [LEGACY_V16_PROMPT_EPISODE, LEGACY_V17_PROMPT_EPISODE])
+        prompt1: resolvePromptSetting(s.prompt1, DEFAULT_PROMPT_1, [LEGACY_V16_PROMPT_1, LEGACY_V17_PROMPT_1, LEGACY_V18_PROMPT_1]),
+        prompt2: resolvePromptSetting(s.prompt2, DEFAULT_PROMPT_2, [LEGACY_V16_PROMPT_2, LEGACY_V17_PROMPT_2, LEGACY_V18_PROMPT_2]),
+        promptEpisode: resolvePromptSetting(s.promptEpisode, DEFAULT_PROMPT_EPISODE, [LEGACY_V16_PROMPT_EPISODE, LEGACY_V17_PROMPT_EPISODE, LEGACY_V18_PROMPT_EPISODE])
       }
     };
 
@@ -4745,9 +4870,12 @@
     document.getElementById('turnStatusInput').value = work.turnStatus || '';
     document.getElementById('turnQuickMemoInput').value = work.quickMemo || '';
     document.getElementById('resultNoteInput').value = getStep3Draft(work.id);
+    const epSrcEl = document.getElementById('epSourceInput');
+    if (epSrcEl) {
+      epSrcEl.value = getEpSourceDraft(work.id);
+      updateEpSourceBadge();
+    }
 
-    const epChk = document.getElementById('extractEpisodesChk');
-    if (epChk) epChk.checked = appState.settings.extractEpisodes !== false;
     const acChk = document.getElementById('autoClearReportChk');
     if (acChk) acChk.checked = appState.settings.autoClearReport !== false;
     editingEpisodeId = null;
@@ -4817,29 +4945,12 @@
 
   function updateStep3Diagnostics() {
     const work = getActiveWork();
-    const rawText = document.getElementById('resultNoteInput').value || '';
-    const epParsed = parseEpisodeOutput(rawText);
-    const detectBar = document.getElementById('step3EpisodeDetectBar');
-    if (detectBar) {
-      if (epParsed.hasEpisodeBlock) {
-        detectBar.classList.remove('hidden');
-        const msgEl = document.getElementById('step3EpisodeDetectMsg');
-        if (msgEl) {
-          msgEl.textContent = epParsed.episodes.length > 0
-            ? `🎞️ 에피소드 ${epParsed.episodes.length}건 감지됨! 유저노트와 분리해 보관함에 저장하세요.`
-            : '🎞️ ===EPISODE=== 영역이 감지됨! 클릭해 유저노트 본문만 깔끔히 남기세요.';
-        }
-      } else {
-        detectBar.classList.add('hidden');
-      }
-    }
-
-    const text = epParsed.hasEpisodeBlock ? epParsed.noteBody : rawText;
+    const text = document.getElementById('resultNoteInput').value || '';
     const len = text.length;
     const b = getBudgetInfo(work);
 
     const countBadge = document.getElementById('resultCountBadge');
-    countBadge.textContent = `${len.toLocaleString()} / ${work.targetChars.toLocaleString()}자${epParsed.hasEpisodeBlock ? ' (에피소드 제외)' : ''}`;
+    countBadge.textContent = `${len.toLocaleString()} / ${work.targetChars.toLocaleString()}자`;
     if (len === 0) {
       countBadge.className = 'badge';
     } else if (len > work.targetChars) {
@@ -4966,34 +5077,24 @@
     document.getElementById('unUndoRelBtn')?.classList.add('hidden');
   }
 
-  /* ---------- Episode Archive Helpers (Free 1-Pass Auto-Split & Modal) ---------- */
-  function renderEpisodePromptTemplate(work, { mode = 'merged' } = {}) {
+  /* ---------- Episode Archive Helpers (Standalone Extraction & Import) ---------- */
+  function renderEpisodePromptTemplate(work) {
     const existingTitles = (work.episodes || []).slice(0, 30).map((e) => e.title).filter(Boolean);
     const dupLine = existingTitles.length > 0
       ? `이미 보관된 에피소드 제목(중복 추출 금지): ${existingTitles.join(', ')}`
       : '';
     const targetChars = clampChars(work.targetChars, 1000).toLocaleString();
-    const epCount = mode === 'standalone' ? '1~3개' : '0~2개';
     const rawTemplate = appState.settings.promptEpisode || DEFAULT_PROMPT_EPISODE;
     return rawTemplate
       .replace(/\{\{TARGET_CHARS\}\}/g, targetChars)
-      .replace(/\{\{EP_COUNT\}\}/g, epCount)
+      .replace(/\{\{EP_COUNT\}\}/g, '0~4개')
       .replace(/\{\{DUP_LINE\}\}/g, dupLine)
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
 
-  function buildEpisodePromptAppendix(work) {
-    const body = renderEpisodePromptTemplate(work, { mode: 'merged' });
-    return `\n\n=== [추가 작업: 에피소드 보관함 자동 추출 (유저노트 글자 수 제한 외 별도 출력)] ===
-위 유저노트 본문 작성이 완전히 끝난 뒤, 한 줄 띄우고 반드시 ===EPISODE=== 구분선 아래에 아래 규칙대로 에피소드를 이어 출력하세요.
-중요: 위 유저노트의 '개조식·줄글 금지' 규칙은 ===EPISODE=== 이전까지만 적용됩니다. 구분선 아래 [EP]의 '내용:'은 대화 원문이나 상태창 문구를 그대로 베끼지 말고, 채팅 소설 지문에 바로 붙여 넣을 자연스러운 2~4문장 소설체 상세 회상 지문으로 전환해 작성하세요.
-
-${body}`;
-  }
-
   function buildStandaloneEpisodePrompt(work, reportText) {
-    const body = renderEpisodePromptTemplate(work, { mode: 'standalone' });
+    const body = renderEpisodePromptTemplate(work);
     return `당신은 장편 AI 롤플레이의 과거 사건을 기억 카드로 아카이빙하는 전문가입니다.
 아래 [OOC 리포트 / 대화 원본]의 사건 중 나중에 다시 꺼내 쓰기 좋은 핵심 에피소드를 다음 규칙에 따라 추출하세요.
 
@@ -5042,7 +5143,7 @@ ${(reportText || '').trim()}`;
 
   function parseEpisodeOutput(rawText) {
     let text = String(rawText || '').replace(/\r\n/g, '\n').trim();
-    const outerFenceMatch = text.match(new RegExp('^\x60{3}[a-zA-Z0-9_-]*\n([\s\S]*?)\n\x60{3}$'));
+    const outerFenceMatch = text.match(new RegExp('^\\x60{3}[a-zA-Z0-9_-]*\\r?\\n([\\s\\S]*?)\\r?\\n?\\x60{3}$'));
     if (outerFenceMatch && outerFenceMatch[1]) {
       text = outerFenceMatch[1].trim();
     }
@@ -5233,7 +5334,7 @@ ${(reportText || '').trim()}`;
 
     if (filtered.length === 0) {
       container.innerHTML = list.length === 0
-        ? '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px 12px;font-size:13px;border:1px dashed var(--border-strong);border-radius:10px;">아직 보관된 에피소드가 없습니다.<br>병합 작업실 STEP 2에서 <b>에피소드 자동 추출 포함</b>을 켜고 병합하거나, 위 [+ 새 에피소드 추가]·[📥 텍스트 가져오기]로 등록해 보세요.</div>'
+        ? '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px 12px;font-size:13px;border:1px dashed var(--border-strong);border-radius:10px;">아직 보관된 에피소드가 없습니다.<br>위 입력칸에 리포트·대화 원본을 넣어 <b>에피소드 단독 추출</b>하거나, [+ 새 에피소드 추가]·[📥 텍스트 가져오기]로 등록해 보세요.</div>'
         : '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:24px 12px;font-size:13px;">검색 결과가 없습니다.</div>';
       return;
     }
@@ -5283,33 +5384,6 @@ ${(reportText || '').trim()}`;
     document.getElementById('epFormBox').classList.remove('hidden');
     document.getElementById('epTitleInput').focus();
   }
-
-  function separateStep3Episodes(silentIfNone = false) {
-    const box = document.getElementById('resultNoteInput');
-    const parsed = parseEpisodeOutput(box.value);
-    if (!parsed.hasEpisodeBlock) {
-      if (!silentIfNone) showToast('분리할 에피소드 블록(===EPISODE===)이 없습니다.');
-      return { separated: false, added: 0, updated: 0 };
-    }
-    const work = getActiveWork();
-    saveUndoSnapshot(box.value);
-    const cleanNote = extractCleanAIOutput(parsed.noteBody);
-    const finalNote = work.pinnedEvents.trim() ? attachPinnedSection(cleanNote, work) : cleanNote;
-    setResultNoteValue(finalNote);
-    const res = mergeParsedEpisodes(work, parsed.episodes);
-    if (res.added > 0 || res.updated > 0) {
-      saveState(false, 'immediate');
-      renderEpisodeList();
-    }
-    if (!silentIfNone) {
-      const msg = (res.added + res.updated) > 0
-        ? `유저노트와 분리 완료! 에피소드 ${res.added}건 추가${res.updated ? ` · ${res.updated}건 갱신` : ''}됨`
-        : '===EPISODE=== 영역을 정리했습니다. (새로 저장할 에피소드 없음)';
-      showToast(msg, 'success');
-    }
-    return { separated: true, added: res.added, updated: res.updated };
-  }
-
 
 
   /* ---------- Timeline & Relation Analysis Helpers (기억관리소 통합 · work.pluginData.lab 100% 호환) ---------- */
@@ -5854,14 +5928,13 @@ ${src.blocksText}`;
       ? `\n\n=== [핵심 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 병합 완료 후 프로그램이 최종 유저노트 하단에 [핵심] 섹션으로 원문 그대로 자동 부착합니다. 맥락 파악용으로만 참고하고, 출력 본문에 [핵심] 섹션을 직접 쓰거나 아래 사건을 [서사] 등에 중복 반복하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
       : '';
 
-    const epAppendix = appState.settings.extractEpisodes !== false ? buildEpisodePromptAppendix(work) : '';
     return `${template}
 
 === [기존 유저노트] ===
 ${cleanExisting || '(없음 - 신규 작성)'}
 
 === [새 리포트 / 대화 원본] ===
-${(newReport || '').trim()}${pinnedContext}${epAppendix}`;
+${(newReport || '').trim()}${pinnedContext}`;
   }
 
   function buildRecompressPrompt(work, currentText) {
@@ -5968,6 +6041,9 @@ ${bodyOnly}${pinnedContext}`;
     pushHistory(work, resultText, reason);
     document.getElementById('currentNoteInput').value = resultText;
     if (appState.settings.autoClearReport !== false && work.newReport) {
+      if (work.newReport.trim()) {
+        lastClearedReportByWork[work.id] = work.newReport;
+      }
       work.newReport = '';
       document.getElementById('newReportInput').value = '';
     }
@@ -6346,7 +6422,8 @@ ${bodyOnly}${pinnedContext}`;
       appState.settings.apiKey = existingApiKey;
     }
     step3Drafts = {};
-    try { localStorage.removeItem(STEP3_DRAFT_KEY); } catch {}
+    epSourceDrafts = {};
+    try { localStorage.removeItem(STEP3_DRAFT_KEY); localStorage.removeItem(EP_SOURCE_DRAFT_KEY); } catch {}
     saveState(false, 'immediate');
     resetUndoSnapshot();
     applyTheme();
@@ -6560,6 +6637,8 @@ ${bodyOnly}${pinnedContext}`;
         );
         if (!ok) return;
         saveStep3Draft(workId, '');
+        saveEpSourceDraft(workId, '');
+        delete lastClearedReportByWork[workId];
         appState.works = appState.works.filter((item) => item.id !== workId);
         if (appState.works.length === 0) {
           const defGroup = getGroupById(DEFAULT_GROUP_ID);
@@ -6820,9 +6899,7 @@ ${bodyOnly}${pinnedContext}`;
       spinner.classList.remove('hidden');
       try {
         const promptText = buildStage2Prompt(work, currentNote, newReport);
-        const rawOutput = await callGeminiAPI(promptText, null, { rawOutput: true });
-        const parsed = parseEpisodeOutput(rawOutput);
-        const cleanNote = extractCleanAIOutput(parsed.noteBody);
+        const cleanNote = await callGeminiAPI(promptText);
         const target = appState.works.find((w) => w.id === work.id) || work;
         const finalOutput = attachPinnedSection(cleanNote, target);
         if (appState.activeWorkId === work.id) {
@@ -6832,17 +6909,8 @@ ${bodyOnly}${pinnedContext}`;
         } else {
           saveStep3Draft(work.id, finalOutput);
         }
-        let epMsg = '';
-        if (parsed.hasEpisodeBlock && parsed.episodes.length > 0) {
-          const epRes = mergeParsedEpisodes(target, parsed.episodes);
-          if (epRes.added > 0 || epRes.updated > 0) {
-            saveState(false, 'immediate');
-            if (appState.activeWorkId === work.id) renderEpisodeList();
-            epMsg = ` · 에피소드 ${epRes.added + epRes.updated}건 자동 보관`;
-          }
-        }
         const suffix = b.pinnedBlock ? ' · [핵심] 자동 부착' : '';
-        showToast(`병합 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix}${epMsg})`, 'success');
+        showToast(`병합 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix})`, 'success');
       } catch (err) {
         showToast(`병합 실패: ${err.message}`, 'error');
       } finally {
@@ -6896,7 +6964,6 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('oneClickFinishBtn').addEventListener('click', async () => {
       const box = document.getElementById('resultNoteInput');
       if (!box.value.trim()) return showToast('STEP 3 결과가 비어 있습니다.', 'error');
-      const epSplit = separateStep3Episodes(true);
       const work = getActiveWork();
       let cleaned = cleanForbiddenSymbols(box.value);
       if (work.pinnedEvents.trim()) cleaned = attachPinnedSection(cleaned, work);
@@ -6910,12 +6977,10 @@ ${bodyOnly}${pinnedContext}`;
       const saved = saveStep3ToStep2('원클릭 세탁·저장');
       if (!saved) return;
       const ok = await copyToClipboard(box.value);
-      const epTag = (epSplit.added + epSplit.updated) > 0 ? ` (에피소드 ${epSplit.added + epSplit.updated}건 자동 보관)` : '';
-      showToast(ok ? `세탁 → STEP 2 저장 → 클립보드 복사 완료!${epTag}` : `세탁·저장 완료${epTag}`, 'success');
+      showToast(ok ? '세탁 → STEP 2 저장 → 클립보드 복사 완료!' : '세탁·저장 완료', 'success');
     });
 
     document.getElementById('saveToStep2Btn').addEventListener('click', async () => {
-      separateStep3Episodes(true);
       const work = getActiveWork();
       const over = document.getElementById('resultNoteInput').value.trim().length - work.targetChars;
       if (over > 0 && !(await showConfirm(`STEP 3이 글자 수를 ${over}자 넘었어요. 그래도 저장할까요?`))) return;
@@ -7664,7 +7729,7 @@ ${bodyOnly}${pinnedContext}`;
           { title: '작품 일괄 삭제', okText: `${count}개 삭제`, danger: true }
         );
         if (!ok) return;
-        selectedWorkIds.forEach((id) => saveStep3Draft(id, ''));
+        selectedWorkIds.forEach((id) => { saveStep3Draft(id, ''); saveEpSourceDraft(id, ''); delete lastClearedReportByWork[id]; });
         appState.works = appState.works.filter((w) => !selectedWorkIds.has(w.id));
         selectedWorkIds.clear();
         if (appState.works.length === 0) {
@@ -7807,17 +7872,45 @@ ${bodyOnly}${pinnedContext}`;
       if (expanded) ta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
-    // Episode Archive & Auto-Extract Events
-    document.getElementById('extractEpisodesChk').addEventListener('change', (e) => {
-      appState.settings.extractEpisodes = e.target.checked;
-      saveState(false, 'immediate');
-    });
+    // STEP 2 Auto-Clear & Episode Archive Events
     document.getElementById('autoClearReportChk').addEventListener('change', (e) => {
       appState.settings.autoClearReport = e.target.checked;
       saveState(false, 'immediate');
     });
-    document.getElementById('openEpisodeTabQuickBtn').addEventListener('click', () => switchUserNoteSubTab('episodes'));
-    document.getElementById('splitStep3EpisodesBtn').addEventListener('click', () => separateStep3Episodes(false));
+
+    document.getElementById('epSourceInput').addEventListener('input', (e) => {
+      saveEpSourceDraft(getActiveWork().id, e.target.value);
+      updateEpSourceBadge();
+    });
+
+    document.getElementById('epClearSourceBtn').addEventListener('click', () => {
+      const inp = document.getElementById('epSourceInput');
+      if (!inp.value.trim()) return;
+      inp.value = '';
+      saveEpSourceDraft(getActiveWork().id, '');
+      updateEpSourceBadge();
+      showToast('에피소드 추출 입력칸을 비웠습니다.');
+    });
+
+    document.getElementById('epPullStep2Btn').addEventListener('click', () => {
+      const work = getActiveWork();
+      const step2Val = (document.getElementById('newReportInput').value || '').trim();
+      const cachedVal = String(lastClearedReportByWork[work.id] || '').trim();
+      const picked = step2Val || cachedVal;
+      if (!picked) {
+        return showToast('가져올 STEP 2 리포트·대화 원본이 없습니다. 아래 칸에 직접 붙여넣어 주세요.', 'error');
+      }
+      const inp = document.getElementById('epSourceInput');
+      inp.value = picked;
+      saveEpSourceDraft(work.id, picked);
+      updateEpSourceBadge();
+      showToast(
+        step2Val
+          ? `STEP 2 원본(${picked.length.toLocaleString()}자)을 가져왔습니다!`
+          : `방금 병합·저장 후 비워진 직전 원본(${picked.length.toLocaleString()}자)을 복원했습니다!`,
+        'success'
+      );
+    });
 
     document.getElementById('epAddNewBtn').addEventListener('click', () => {
       const box = document.getElementById('epFormBox');
@@ -7896,10 +7989,24 @@ ${bodyOnly}${pinnedContext}`;
       }, 60);
     });
 
+    const resolveEpisodeSourceText = (work) => {
+      const epSrcEl = document.getElementById('epSourceInput');
+      const direct = (epSrcEl?.value || '').trim();
+      if (direct) return direct;
+      const step2Val = (document.getElementById('newReportInput')?.value || '').trim();
+      const fallback = step2Val || String(lastClearedReportByWork[work.id] || '').trim();
+      if (fallback && epSrcEl) {
+        epSrcEl.value = fallback;
+        saveEpSourceDraft(work.id, fallback);
+        updateEpSourceBadge();
+      }
+      return fallback;
+    };
+
     document.getElementById('epManualExtractCopyBtn').addEventListener('click', async () => {
       const work = getActiveWork();
-      const reportText = (document.getElementById('newReportInput').value || '').trim();
-      if (!reportText) return showToast('먼저 STEP 2 아래 칸에 OOC 리포트나 대화 원본을 붙여넣어 주세요.', 'error');
+      const reportText = resolveEpisodeSourceText(work);
+      if (!reportText) return showToast('먼저 위 입력칸에 OOC 리포트나 대화 원본을 붙여넣어 주세요.', 'error');
       const promptText = buildStandaloneEpisodePrompt(work, reportText);
       const ok = await copyToClipboard(promptText);
       showToast(ok ? '수동 추출 프롬프트 복사 완료! 외부 웹 AI 답변은 [📥 텍스트 가져오기]에 붙여넣으세요.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
@@ -7907,8 +8014,8 @@ ${bodyOnly}${pinnedContext}`;
 
     document.getElementById('epApiExtractBtn').addEventListener('click', async () => {
       const work = getActiveWork();
-      const reportText = (document.getElementById('newReportInput').value || '').trim();
-      if (!reportText) return showToast('먼저 STEP 2 아래 칸에 OOC 리포트나 대화 원본을 붙여넣어 주세요.', 'error');
+      const reportText = resolveEpisodeSourceText(work);
+      if (!reportText) return showToast('먼저 위 입력칸에 OOC 리포트나 대화 원본을 붙여넣어 주세요.', 'error');
       const btn = document.getElementById('epApiExtractBtn');
       const spinner = document.getElementById('epExtractSpinner');
       btn.disabled = true;
@@ -8869,6 +8976,7 @@ ${bodyOnly}${pinnedContext}`;
     appState = loadState();
     syncConfig = loadSyncConfig();
     step3Drafts = loadStep3Drafts();
+    epSourceDrafts = loadEpSourceDrafts();
     applyTheme();
     applySidebarState();
     renderApiStatus();

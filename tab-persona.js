@@ -393,8 +393,8 @@
         {
           id: 'atmosphere',
           label: '🎬 현장 기류',
-          desc: '현재 분위기·긴장도·핵심 상황 1줄',
-          build: () => '[🎬 현장 기류] (현재 분위기·긴장도·핵심 상황을 1줄 30자 이내 단문으로 작성)'
+          desc: '현재 분위기·긴장도·핵심 상황 1문장',
+          build: () => '[🎬 현장 기류 · 1문장] (현재 분위기·긴장도·핵심 상황을 짧은 1문장으로 작성)'
         },
         {
           id: 'mindContrast',
@@ -411,8 +411,8 @@
         {
           id: 'promise',
           label: '📌 남은 약속',
-          desc: '현재 유효한 약속·일정·조건',
-          build: () => "[📌 남은 약속] (유효한 약속·일정·조건 단문 / 완료·파기 제외·없으면 '없음')"
+          desc: '현재 유효한 미완료 약속·일정·조건',
+          build: () => "[📌 남은 약속 · 미완료만] (유효한 약속·일정·조건 단문 / 완료·파기 제외·없으면 '없음')"
         },
         {
           id: 'offscreen',
@@ -440,8 +440,8 @@
         {
           id: 'intimacyLine',
           label: '🫶 스킨십 진도',
-          desc: '실제 진행된 접촉과 아직 거부·불가한 행동 (계기 없으면 직전 유지)',
-          build: (cfg) => `[🫶 스킨십 진도] (${cfg.optExcludeUser ? '유저 제외·' : ''}실제 접촉과 아직 거부·불가한 행동 병기·계기 없으면 직전 유지) 이름: (실제 접촉 / 거부·불가)`
+          desc: '실제 허용된 접촉과 거부·금지선 (계기 없으면 직전 유지)',
+          build: (cfg) => `[🫶 스킨십 진도 · 허용·금지선] (${cfg.optExcludeUser ? '유저 제외·' : ''}실제 허용된 접촉과 거부·금지선 병기·계기 없으면 직전 유지) 이름: (허용 / 금지선)`
         }
       ]
     },
@@ -458,13 +458,13 @@
           id: 'viewer',
           label: '📺 시청자 베댓',
           desc: '드라마로 보는 익명 시청자 실시간 댓글 1줄',
-          build: () => '[📺 시청자 베댓] (이 장면을 드라마로 보는 시청자 댓글 1줄 / 본편 개입·스포X)'
+          build: () => '[📺 시청자 베댓 · 1줄] (이 장면을 드라마로 보는 시청자 댓글 1줄 / 본편 개입·스포X)'
         },
         {
           id: 'aiCookie',
           label: '🍪 AI 한마디',
-          desc: 'AI의 위트 있는 엔딩 쿠키 코멘트 1줄',
-          build: () => '[🍪 AI 한마디] (위트 있는 한 줄 평 / 진지·무거운 장면에선 개그 금지·여운으로)'
+          desc: 'AI의 위트 있는 엔딩 쿠키 코멘트 1문장',
+          build: () => '[🍪 AI 한마디 · 1문장] (위트 있는 1문장 평 / 진지·무거운 장면에선 개그 금지·여운으로)'
         },
         {
           id: 'hiddenAch',
@@ -480,9 +480,9 @@
         },
         {
           id: 'nextHint',
-          label: '🧭 다음 행동 힌트',
-          desc: '유저가 고를 만한 다음 반응 3가지 힌트',
-          build: () => '[🧭 다음 행동 힌트] (유저 다음 반응 3택·각 10자·강요X) 1. (선택1) / 2. (선택2) / 3. (선택3)'
+          label: '🧭 선택지·미실행',
+          desc: '유저가 고를 만한 다음 행동 제안 3택 (어미 ~기)',
+          build: () => "[🧭 선택지·미실행 · 각 1줄] (유저 다음 행동 제안 3택·반드시 '~기' 어미 제안형·과거 실행처럼 서술X·강요X) 1. (~기) / 2. (~기) / 3. (~기)"
         }
       ]
     },
@@ -1080,17 +1080,17 @@ ${masterText.trim()}`;
     const hasPlace = stArr.includes('place');
     const count = Number(hasDate) + Number(hasTime) + Number(hasPlace);
     if (count === 0) return '';
-    if (count === 3) return '[🕰️ 시공간] (날짜·직전 이어 표기·점프X / 시각·흐름 반영 / 장소)';
+    if (count === 3) return '[🕰️ 시공간 · 1줄] (날짜·직전 이어 표기·점프X / 시각·흐름 반영 / 장소)';
     if (count === 1) {
-      if (hasTime) return '[🕰️ 시각] (현재 시각·흐름 반영)';
-      if (hasDate) return '[🕰️ 날짜] (날짜·직전 이어 표기·점프X)';
-      return '[📍 장소] (현재 장소)';
+      if (hasTime) return '[🕰️ 시각 · 1줄] (현재 시각·흐름 반영)';
+      if (hasDate) return '[🕰️ 날짜 · 1줄] (날짜·직전 이어 표기·점프X)';
+      return '[📍 장소 · 1줄] (현재 장소)';
     }
     const parts = [];
     if (hasDate) parts.push('날짜·직전 이어 표기·점프X');
     if (hasTime) parts.push('시각·흐름 반영');
     if (hasPlace) parts.push('장소');
-    return `[🕰️ 시공간] (${parts.join(' / ')})`;
+    return `[🕰️ 시공간 · 1줄] (${parts.join(' / ')})`;
   }
 
   function getStatusBlockStats(cfg) {
@@ -1115,7 +1115,8 @@ ${masterText.trim()}`;
     // 2. 현장 기류 (항상 인물 위 배치)
     const extras = cfg.extraBlocks || [];
     if (extras.includes('atmosphere')) {
-      lines.push('[🎬 현장 기류] (현재 분위기·긴장도·핵심 상황을 1줄 30자 이내 단문으로 작성)');
+      const atmBlock = ALL_EXTRA_BLOCKS.find((b) => b.id === 'atmosphere');
+      if (atmBlock) lines.push(atmBlock.build(cfg));
     }
 
     // 3. 인물 동향 / 인물 상태 (이모지+2글자 라벨고정 · 항목별 힌트 · 1줄형 / 2줄 카드형 스마트 분할)
@@ -1135,8 +1136,8 @@ ${masterText.trim()}`;
 
     if (allCharEntries.length > 0) {
       const charTitle = cfg.mode === 'standalone'
-        ? `[👤 인물 상태 · ${cfg.optConcise ? '라벨고정·각 12자' : '라벨고정'}]`
-        : `[🎯 인물 동향 · ${cfg.optConcise ? '라벨고정·각 12자' : '라벨고정'}]`;
+        ? `[👤 인물 상태 · ${cfg.optConcise ? '항목별 초압축' : '라벨고정'}]`
+        : `[🎯 인물 동향 · ${cfg.optConcise ? '항목별 초압축' : '라벨고정'}]`;
 
       const scopeParts = [];
       if (cfg.optExcludeUser) scopeParts.push('유저 제외');
@@ -1191,7 +1192,7 @@ ${masterText.trim()}`;
     const hasCreativeBlock = extras.some((id) => creativeIds.includes(id));
 
     const rules = ['본문을 먼저 충분히 쓰고 상태창은 짧게 유지'];
-    rules.push(cfg.optConcise ? '실제 대화 기준 단문 갱신' : '실제 대화 기준 갱신');
+    rules.push(cfg.optConcise ? '실제 대화 기준 항목별 초압축 갱신' : '실제 대화 기준 갱신');
     rules.push('괄호 안은 작성 설명(출력X)');
     if (allCharEntries.length > 0) {
       rules.push(`'${allCharEntries[0].label}: 내용'처럼 라벨·콜론 생략 금지`);
@@ -2041,7 +2042,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     const safetyDefs = [
       { id: 'optExcludeUser', label: '유저 제외' },
       { id: 'optSceneOnly', label: '현재 장면 캐릭터만' },
-      { id: 'optConcise', label: '단문(각 12자) 최신화' }
+      { id: 'optConcise', label: '항목별 초압축 최신화' }
     ];
     rootEl.querySelector('#psSafetyOptionsRow').innerHTML = safetyDefs.map((s) => {
       const checked = Boolean(cfg[s.id]);
