@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Aengchat Studio v20 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -1667,6 +1668,10 @@
   }
   .ep-card-who {
     margin-bottom: 6px;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
   }
   .ep-card-who .badge {
     max-width: 100%;
@@ -2207,6 +2212,13 @@
               <button id="saveToStep2Btn" class="btn-sm">💾 STEP 2 저장</button>
               <button id="copyResultBtn" class="btn-sm">📋 복사</button>
             </div>
+            <div class="action-row" style="margin-top:8px;">
+              <button id="chapterCloseBtn" class="btn-soft grow" title="큰 사건(챕터)이 끝났을 때 최근 [서사]를 흐름:으로 승격하고 해소된 [장치]를 정리해 다음 챕터 공간을 확보합니다">
+                <span id="chapterCloseSpinner" class="spinner hidden"></span>
+                <span>🗜️ 챕터 마감 압축 (단기→흐름:)</span>
+              </button>
+              <button id="copyChapterClosePromptBtn" class="btn-sm" title="API 없이 외부 웹 AI에 붙여넣을 챕터 마감 압축 프롬프트 복사">📋 마감 프롬프트</button>
+            </div>
           </section>
         </div>
       </div>
@@ -2274,10 +2286,11 @@
             </div>
             <div class="ep-form-grid">
               <input id="epTitleInput" type="text" placeholder="제목 (예: 바다의 약속)" />
-              <input id="epKeywordsInput" type="text" placeholder="키워드 (쉼표 구분 · 예: B, 바다, 약속)" />
+              <input id="epWhenInput" type="text" placeholder="시점/날짜 (선택 · 예: 7/28 밤)" />
             </div>
-            <div style="margin-bottom:8px;">
+            <div class="ep-form-grid">
               <input id="epWhoKnowsInput" type="text" placeholder="아는 사람 (예: 유저, B / A는 모름)" />
+              <input id="epKeywordsInput" type="text" placeholder="키워드 (쉼표 구분 · 예: B, 바다, 약속)" />
             </div>
             <textarea id="epSummaryInput" rows="4" placeholder="상세 회상 지문 (2~4문장 소설체 · '~던 기억이 떠올랐다' 회상 표현 포함 · 모르는 인물이 있으면 비밀임을 자연스럽게 녹여 작성)"></textarea>
             <div class="action-row" style="margin-top:8px;">
@@ -2317,7 +2330,13 @@
               <input id="epBulkKwInput" type="text" placeholder="키워드 입력 (예: 바다)" />
               <button id="epBulkAddKwBtn" type="button" class="btn-xs btn-soft">+ 키워드 추가</button>
               <button id="epBulkRemoveKwBtn" type="button" class="btn-xs">- 키워드 제거</button>
-              <button id="epBulkCopyOocBtn" type="button" class="btn-xs btn-success">📖 선택 상세 지문 복사</button>
+              <button id="epBulkCopyOocBtn" type="button" class="btn-xs btn-success">📖 상세 지문 복사</button>
+              <button id="epBulkCopyBriefingBtn" type="button" class="btn-xs btn-soft" title="선택한 에피소드를 짧은 OOC 기억 브리핑으로 묶어 복사">💬 OOC 브리핑 복사</button>
+              <button id="epBulkChapterApiBtn" type="button" class="btn-xs btn-primary" title="선택한 에피소드 여러 개를 1개의 장기 챕터 카드로 압축">
+                <span id="epChapterSpinner" class="spinner hidden"></span>
+                <span>📦 챕터 장기압축 (API)</span>
+              </button>
+              <button id="epBulkChapterManualBtn" type="button" class="btn-xs" title="API 없이 외부 웹 AI용 챕터 장기압축 프롬프트 복사">📋 챕터 프롬프트</button>
               <button id="epBulkDeleteBtn" type="button" class="btn-xs btn-danger-soft">🗑️ 선택 삭제</button>
             </div>
           </div>
@@ -3089,14 +3108,15 @@
 (위 [장치] 세부 항목 중 해당 내용이 없는 라벨은 생략)`;
 
   const DEFAULT_PROMPT_EPISODE = `[에피소드 보관함 추출 규칙]
-유저노트({{TARGET_CHARS}}자 제한) 압축으로 세부 대사·반응·감정선이 줄어들기 아깝거나, 한참 뒤 턴에서 다시 꺼내 쓰면 좋을 핵심 사건만 선별해 아래 4항목 형식으로 작성하세요. 아직 결말이 나지 않은 진행 중 장면은 제외하고 일단락된 사건만 선별하며, 없는 사건이나 가짜 날짜를 창작하지 말고 실제 리포트(또는 대화 원본)의 팩트만 정리하세요. 입력이 1단계 OOC 리포트이고 하단 '---' 구분선 이후 롤플레이 이어쓰기 본문이 붙어 있다면 리포트 팩트만 참고하되, 말풍선 대화 원본 로그라면 중간 구분선으로 자르지 말고 전체 대화를 처음부터 끝까지 읽어 추출하세요. 제작자·커스텀 상태창이 함께 들어온 경우 달력 날짜·명시적 타임스킵(시·분 시각 및 억지 'N일차' 환산 제외)과 확정 사실 확인에만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지([🧭 선택지·미실행] 등)/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 일어난 사건으로 절대 포함하지 마세요.
+유저노트({{TARGET_CHARS}}자 제한) 압축으로 세부 대사·반응·감정선이 줄어들기 아깝거나, 한참 뒤 턴에서 다시 꺼내 쓰면 좋을 핵심 사건만 선별해 아래 5항목 형식으로 작성하세요. 아직 결말이 나지 않은 진행 중 장면은 제외하고 일단락된 사건만 선별하며, 없는 사건이나 가짜 날짜를 창작하지 말고 실제 리포트(또는 대화 원본)의 팩트만 정리하세요. 입력이 1단계 OOC 리포트이고 하단 '---' 구분선 이후 롤플레이 이어쓰기 본문이 붙어 있다면 리포트 팩트만 참고하되, 말풍선 대화 원본 로그라면 중간 구분선으로 자르지 말고 전체 대화를 처음부터 끝까지 읽어 추출하세요. 제작자·커스텀 상태창이 함께 들어온 경우 달력 날짜·명시적 타임스킵(시·분 시각 및 억지 'N일차' 환산 제외)과 확정 사실 확인에만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지([🧭 선택지·미실행] 등)/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 일어난 사건으로 절대 포함하지 마세요.
 선별 개수: {{EP_COUNT}} (특별히 남길 사건이 없거나 이미 보관된 사건과 중복이면 ===EPISODE=== 아래에 '없음'만 출력)
 {{DUP_LINE}}
 
-[출력 형식 - 정확히 아래 형태로만 출력]
+[출력 형식 - 정확히 아래 형태로만 출력 (시간순: 오래된 사건 → 최근 사건 순)]
 ===EPISODE===
 [EP]
 제목: 사건을 대표하는 짧은 제목 (15자 이내)
+시점: 입력에 나온 달력 날짜·대략적 시간대 (시·분 시각 및 억지 'N일차' 환산 금지 · 예: 7/28 밤 · 불명확하면 '미상')
 키워드: 검색용 인물명·장소·소재 쉼표 구분 (# 금지 · 예: B, 바다, 약속)
 아는사람: 입력에 나온 동석 인물 / 모르는 인물 구분 (예: 유저, B / A는 모름)
 내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 달력 날짜·대략적 시간대·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운(*, **, __, #, -, •, 백틱)·겹괄호(【】)·OOC 지시문 금지)
@@ -3347,6 +3367,20 @@
 키워드: 검색용 인물명·장소·소재 쉼표 구분 (# 금지 · 예: B, 바다, 약속)
 아는사람: 입력에 나온 동석 인물 / 모르는 인물 구분 (예: 유저, B / A는 모름)
 내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 시점·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운·별표·OOC 지시문 금지)
+[/EP]`;
+
+  const LEGACY_V19_PROMPT_EPISODE = `[에피소드 보관함 추출 규칙]
+유저노트({{TARGET_CHARS}}자 제한) 압축으로 세부 대사·반응·감정선이 줄어들기 아깝거나, 한참 뒤 턴에서 다시 꺼내 쓰면 좋을 핵심 사건만 선별해 아래 4항목 형식으로 작성하세요. 아직 결말이 나지 않은 진행 중 장면은 제외하고 일단락된 사건만 선별하며, 없는 사건이나 가짜 날짜를 창작하지 말고 실제 리포트(또는 대화 원본)의 팩트만 정리하세요. 입력이 1단계 OOC 리포트이고 하단 '---' 구분선 이후 롤플레이 이어쓰기 본문이 붙어 있다면 리포트 팩트만 참고하되, 말풍선 대화 원본 로그라면 중간 구분선으로 자르지 말고 전체 대화를 처음부터 끝까지 읽어 추출하세요. 제작자·커스텀 상태창이 함께 들어온 경우 달력 날짜·명시적 타임스킵(시·분 시각 및 억지 'N일차' 환산 제외)과 확정 사실 확인에만 참고하고, 시청자 베댓·댓글·AI 한마디·엔딩 코멘트·미실행 선택지([🧭 선택지·미실행] 등)/행동 힌트·히든 업적·익명 게시판·주변 목격자 드립·조연 참고용 태그([👥 조연] 등)·OOC 지시문 같은 메타·제안 문구는 실제 일어난 사건으로 절대 포함하지 마세요.
+선별 개수: {{EP_COUNT}} (특별히 남길 사건이 없거나 이미 보관된 사건과 중복이면 ===EPISODE=== 아래에 '없음'만 출력)
+{{DUP_LINE}}
+
+[출력 형식 - 정확히 아래 형태로만 출력]
+===EPISODE===
+[EP]
+제목: 사건을 대표하는 짧은 제목 (15자 이내)
+키워드: 검색용 인물명·장소·소재 쉼표 구분 (# 금지 · 예: B, 바다, 약속)
+아는사람: 입력에 나온 동석 인물 / 모르는 인물 구분 (예: 유저, B / A는 모름)
+내용: 채팅 소설 지문에 바로 붙여 쓸 자연스러운 소설체 상세 회상 지문 (2~4문장). 현재 시점이 과거 장면으로 전환된 것으로 오해되지 않도록 첫 문장(권장) 또는 마지막 문장에 반드시 '~던 기억이 선명하게 떠올랐다', '~던 밤이 문득 떠올랐다' 같은 회상 표현을 명시할 것. 달력 날짜·대략적 시간대·장소·인물의 핵심 행동·대사·반응과 결과를 생생하게 담되 내 캐릭터 주어('나는', '유저는' 등)는 생략해 어떤 시점에도 녹아들게 작성. 모르는 인물이 있다면 '그 자리에 있던 인물들 외에는 알 리 없는 비밀이었다' 식으로 자연스럽게 녹여 정보 비대칭 유지 (개조식·마크다운(*, **, __, #, -, •, 백틱)·겹괄호(【】)·OOC 지시문 금지)
 [/EP]`;
 
   function resolvePromptSetting(saved, defaultVal, legacyDefaults) {
@@ -4018,6 +4052,7 @@
         episodes: Array.isArray(w.episodes) ? w.episodes.map((ep) => ({
           id: String(ep.id || uid('ep')),
           title: String(ep.title || '').trim() || '이름 없는 에피소드',
+          when: String(ep.when || '').trim(),
           keywords: String(ep.keywords || '').trim(),
           whoKnows: String(ep.whoKnows || '').trim(),
           summary: String(ep.summary || '').trim(),
@@ -4053,7 +4088,7 @@
         autoClearReport: s.autoClearReport !== false,
         prompt1: resolvePromptSetting(s.prompt1, DEFAULT_PROMPT_1, [LEGACY_V16_PROMPT_1, LEGACY_V17_PROMPT_1, LEGACY_V18_PROMPT_1]),
         prompt2: resolvePromptSetting(s.prompt2, DEFAULT_PROMPT_2, [LEGACY_V16_PROMPT_2, LEGACY_V17_PROMPT_2, LEGACY_V18_PROMPT_2]),
-        promptEpisode: resolvePromptSetting(s.promptEpisode, DEFAULT_PROMPT_EPISODE, [LEGACY_V16_PROMPT_EPISODE, LEGACY_V17_PROMPT_EPISODE, LEGACY_V18_PROMPT_EPISODE])
+        promptEpisode: resolvePromptSetting(s.promptEpisode, DEFAULT_PROMPT_EPISODE, [LEGACY_V16_PROMPT_EPISODE, LEGACY_V17_PROMPT_EPISODE, LEGACY_V18_PROMPT_EPISODE, LEGACY_V19_PROMPT_EPISODE])
       }
     };
 
@@ -5079,7 +5114,7 @@
 
   /* ---------- Episode Archive Helpers (Standalone Extraction & Import) ---------- */
   function renderEpisodePromptTemplate(work) {
-    const existingTitles = (work.episodes || []).slice(0, 30).map((e) => e.title).filter(Boolean);
+    const existingTitles = (work.episodes || []).slice(-30).map((e) => e.title).filter(Boolean);
     const dupLine = existingTitles.length > 0
       ? `이미 보관된 에피소드 제목(중복 추출 금지): ${existingTitles.join(', ')}`
       : '';
@@ -5104,12 +5139,40 @@ ${body}
 ${(reportText || '').trim()}`;
   }
 
+  function buildEpisodeChapterPrompt(work, episodes) {
+    const epBlocks = (episodes || []).map((ep, idx) => {
+      const meta = [
+        ep.when ? `시점: ${ep.when}` : '',
+        ep.whoKnows ? `아는사람: ${ep.whoKnows}` : '',
+        ep.keywords ? `키워드: ${ep.keywords}` : ''
+      ].filter(Boolean).join(' | ');
+      return `${idx + 1}. [${ep.title}]${meta ? ` (${meta})` : ''}
+${ep.summary}`;
+    }).join('\n\n');
+
+    return `당신은 장편 AI 롤플레이의 단기 에피소드 여러 개를 하나의 장기 챕터 기억 카드로 압축하는 전문가입니다.
+아래 [${episodes.length}개의 과거 에피소드 (시간순)]를 하나의 통합 **장기 챕터 카드**로 압축하세요. 없는 사건이나 가짜 날짜를 창작하지 말고, 실제 포함된 사건들의 흐름·전환점·감정 닻·정보 비대칭(누가 알고 누가 모르는지)을 핵심만 유지해 압축하세요.
+
+[출력 형식 - 정확히 아래 형태로만 출력]
+===EPISODE===
+[EP]
+제목: [챕터] 이 구간을 대표하는 짧은 제목 (18자 이내)
+시점: 시작~종료 달력 날짜 범위 (예: 7/24~7/28 · 불명확하면 '미상')
+키워드: 챕터, 핵심 인물명·장소·소재 쉼표 구분 (# 금지)
+아는사람: 이 챕터 핵심 사건의 동석·인지 인물 / 모르는 인물 구분
+내용: 채팅 소설 지문에 바로 붙여 쓸 수 있는 자연스러운 소설체 통합 회상 지문 (3~5문장). 첫 문장 또는 마지막 문장에 '~던 시절이 떠올랐다', '~던 나날의 기억이 스쳤다' 같은 회상 표현을 명시하고, 내 캐릭터 주어('나는', '유저는' 등)는 생략할 것. 모르는 인물이 있다면 비밀·정보 비대칭을 자연스럽게 녹여 작성 (개조식·마크다운(*, **, __, #, -, •, 백틱)·겹괄호(【】)·OOC 지시문 금지)
+[/EP]
+
+=== [압축 대상 에피소드 (${episodes.length}건)] ===
+${epBlocks}`;
+  }
+
   function parseSingleEpisodeChunk(chunk) {
     const cleaned = String(chunk || '')
       .replace(/^\s*(?:\*{1,2}|#{1,6}\s*)?\[\/?EP(?:\s*\d+)?\](?:\*{1,2})?\s*$/gim, '')
       .trim();
     if (!cleaned || /^없음\.?$/.test(cleaned)) return null;
-    const fields = { title: '', keywords: '', whoKnows: '', summary: '', recallLine: '' };
+    const fields = { title: '', when: '', keywords: '', whoKnows: '', summary: '', recallLine: '' };
     const lines = cleaned.split(/\r?\n/);
     let lastKey = '';
     for (const rawLine of lines) {
@@ -5120,11 +5183,12 @@ ${(reportText || '').trim()}`;
         .replace(/^\[\/?EP(?:\s*\d+)?\]\s*/i, '')
         .trim();
       if (!line) continue;
-      const m = line.match(/^(?:[-•*]\s*)?(제목|키워드|아는\s*사람|내용|불러오기)\s*[:：]\s*(.*)$/);
+      const m = line.match(/^(?:[-•*]\s*)?(제목|시점|날짜|키워드|아는\s*사람|내용|불러오기)\s*[:：]\s*(.*)$/);
       if (m) {
         const k = m[1].replace(/\s+/g, '');
         const v = m[2].trim();
         if (k === '제목') { fields.title = v; lastKey = 'title'; }
+        else if (k === '시점' || k === '날짜') { fields.when = /^미상\.?$/.test(v) ? '' : v; lastKey = 'when'; }
         else if (k === '키워드') { fields.keywords = v; lastKey = 'keywords'; }
         else if (k === '아는사람') { fields.whoKnows = v; lastKey = 'whoKnows'; }
         else if (k === '내용') { fields.summary = v; lastKey = 'summary'; }
@@ -5209,15 +5273,17 @@ ${(reportText || '').trim()}`;
       const normTitle = String(item.title || '').trim().toLowerCase();
       const existing = work.episodes.find((e) => String(e.title || '').trim().toLowerCase() === normTitle);
       if (existing) {
+        existing.when = item.when || existing.when || '';
         existing.keywords = item.keywords || existing.keywords;
         existing.whoKnows = item.whoKnows || existing.whoKnows;
         existing.summary = item.summary || existing.summary;
         existing.recallLine = item.recallLine || existing.recallLine;
         updated += 1;
       } else {
-        work.episodes.unshift({
+        work.episodes.push({
           id: uid('ep'),
           title: item.title,
+          when: item.when || '',
           keywords: item.keywords || '',
           whoKnows: item.whoKnows || '',
           summary: item.summary || '',
@@ -5288,7 +5354,7 @@ ${(reportText || '').trim()}`;
         const epKws = extractEpisodeKeywords(ep).map((k) => k.toLowerCase());
         if (!epKws.includes(kwTarget)) return false;
       }
-      if (q && !`${ep.title} ${ep.keywords} ${ep.whoKnows} ${ep.summary} ${ep.recallLine}`.toLowerCase().includes(q)) {
+      if (q && !`${ep.title} ${ep.when || ''} ${ep.keywords} ${ep.whoKnows} ${ep.summary} ${ep.recallLine}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
@@ -5361,7 +5427,7 @@ ${(reportText || '').trim()}`;
               </div>
             `)}
           </div>
-          ${ep.whoKnows ? `<div class="ep-card-who"><span class="badge">👁️ ${escapeHtml(ep.whoKnows)}</span></div>` : ''}
+          ${(ep.when || ep.whoKnows) ? `<div class="ep-card-who">${ep.when ? `<span class="badge ok">🗓️ ${escapeHtml(ep.when)}</span>` : ''}${ep.whoKnows ? `<span class="badge">👁️ ${escapeHtml(ep.whoKnows)}</span>` : ''}</div>` : ''}
           ${ep.keywords ? `<div class="ep-card-keywords"># ${escapeHtml(ep.keywords)}</div>` : ''}
           <div class="ep-card-summary">${escapeHtml(ep.summary)}</div>
           ${(epSelectMode || epSortMode) ? '' : `
@@ -5378,6 +5444,7 @@ ${(reportText || '').trim()}`;
     editingEpisodeId = ep ? ep.id : null;
     document.getElementById('epFormTitle').textContent = ep ? '✏️ 에피소드 카드 수정' : '➕ 새 에피소드 카드';
     document.getElementById('epTitleInput').value = ep ? ep.title : '';
+    document.getElementById('epWhenInput').value = ep ? (ep.when || '') : '';
     document.getElementById('epKeywordsInput').value = ep ? (ep.keywords || '') : '';
     document.getElementById('epWhoKnowsInput').value = ep ? (ep.whoKnows || '') : '';
     document.getElementById('epSummaryInput').value = ep ? (ep.summary || '') : '';
@@ -5462,6 +5529,7 @@ ${(reportText || '').trim()}`;
       }
       const epText = orderedEps.map((ep, idx) => {
         const meta = [
+          ep.when ? `시점: ${ep.when}` : '',
           ep.keywords ? `키워드: ${ep.keywords}` : '',
           ep.whoKnows ? `아는사람: ${ep.whoKnows}` : ''
         ].filter(Boolean).join(' | ');
@@ -5969,6 +6037,35 @@ ${reduceGuide}
 ${bodyOnly}${pinnedContext}`;
   }
 
+  function buildChapterClosePrompt(work, currentText) {
+    const b = getBudgetInfo(work);
+    const bodyOnly = stripPinnedSection(currentText || '');
+    const { safeMin, safeMax } = b.aiRange;
+    const targetLow = Math.max(200, Math.round(safeMin * 0.72));
+    const targetHigh = Math.max(targetLow + 50, Math.round(safeMax * 0.85));
+
+    const pinnedContext = b.pinnedBlock
+      ? `\n\n=== [핵심 이벤트 (프로그램 자동 부착 예정 · 출력 금지 · 중복 작성 금지)] ===\n아래 내용은 챕터 마감 압축 완료 후 프로그램이 하단에 [핵심] 섹션으로 원문 그대로 자동 부착합니다. 출력 본문에 [핵심] 섹션을 직접 쓰거나 아래 사건을 중복 작성하지 마세요.\n${cleanForbiddenSymbols(work.pinnedEvents)}`
+      : '';
+
+    return `당신은 장편 롤플레이의 한 챕터(큰 사건·구간)가 끝났을 때 단기 서사를 장기 뼈대로 승격하고 다음 챕터 공간을 확보하는 유저노트 전문 편집자입니다.
+아래 유저노트의 현재 챕터를 깔끔하게 마감 압축하세요.
+
+[챕터 마감 압축 목표]
+1. 목표 분량: 다음 챕터 사건이 들어올 여유를 확보하도록 공백 포함 ${targetLow}~${targetHigh}자 안팎(절대 최대 ${b.aiTarget}자 이하)으로 깔끔하게 다이어트하세요.
+2. [서사] 단기→장기 승격: 최근 2~3일 단기 사건들을 개별 나열해 두지 말고, 첫 줄 '흐름:'에 핵심 전환점과 사건당 감정 닻(행동·물건·장소 1개) 중심으로 화살표(→) 연결해 흡수·승격시키세요. 가장 마지막 전환점 1줄만 완료형(~함)으로 남겨 직전 맥락을 잇되, '현재:' 라벨과 '~하는 중' 진행형은 금지합니다.
+3. [장치] 마감 정리: 이미 해소된 비밀·오해, 완료·파기된 약속, 종결된 갈등은 과감히 제거하고, 다음 챕터까지 유효하게 이어지는 미해결 비밀(누가 알고 누가 모르는지)·남은 약속·트리거·갈등·유저 변동만 남기세요.
+4. [캐릭터명]·[역학] 보존: 인과관계가 반영된 현재 관계 단계, 캐릭터가 유저를 부르는 최신 호칭·말투, 정착된 태도·본심(해소된 경계·갈등 과장 금지), 스킨십 허용선, 설정 변동, 다인챗 [역학]의 현재 견제 수위는 반드시 유지하세요. 유저가 캐릭터를 부르는 호칭이나 '캐→유', '유→캐' 표기는 절대 쓰지 마세요.
+
+[양식 및 금지 기호 규칙]
+1. 섹션 제목은 대괄호 1종만 사용: [캐릭터명], [역학], [서사], [장치]
+2. 겹괄호(【】), 마크다운·불릿 기호(*, **, __, #, -, •, 백틱), 줄 끝 마침표(.) 절대 금지.
+3. 소설체 줄글 금지, 명사형·개조식(~함, ~유지, ~상태)으로 한 줄씩 작성. 인사말·해설·코드블록 없이 완성된 유저노트 본문만 출력하세요.
+
+=== [챕터 마감 대상 유저노트] ===
+${bodyOnly}${pinnedContext}`;
+  }
+
   async function callGeminiAPI(promptText, overrideModel = null, { rawOutput = false } = {}) {
     const apiKey = (appState.settings.apiKey || '').trim();
     if (!apiKey) {
@@ -6210,8 +6307,9 @@ ${bodyOnly}${pinnedContext}`;
           ordered.reverse();
         }
         const epLines = ordered.map((ep) => {
-          const who = ep.whoKnows ? ` (${ep.whoKnows})` : '';
-          return `- [${ep.title}]${who} ${ep.summary}`;
+          const meta = [ep.when, ep.whoKnows].filter(Boolean).join(' · ');
+          const tag = meta ? ` (${meta})` : '';
+          return `- [${ep.title}]${tag} ${ep.summary}`;
         }).join('\n');
         sections.push(`=== [핵심 과거 기억 · 에피소드] ===\n${epLines}`);
       }
@@ -6275,6 +6373,7 @@ ${bodyOnly}${pinnedContext}`;
           <label class="mb-ep-pick-row ${checked ? 'checked' : ''}">
             <input type="checkbox" data-mb-ep-id="${ep.id}" ${checked ? 'checked' : ''} />
             <strong style="white-space:nowrap;">${escapeHtml(ep.title)}</strong>
+            ${ep.when ? `<span class="badge ok" style="font-size:11px;padding:1px 6px;">🗓️ ${escapeHtml(ep.when)}</span>` : ''}
             ${ep.whoKnows ? `<span class="badge" style="font-size:11px;padding:1px 6px;">${escapeHtml(ep.whoKnows)}</span>` : ''}
             <span style="color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(ep.summary)}</span>
           </label>
@@ -6294,7 +6393,7 @@ ${bodyOnly}${pinnedContext}`;
     document.getElementById('mbWorkTitle').textContent = work.title;
     mbSelectedEpIds.clear();
     const eps = Array.isArray(work.episodes) ? work.episodes : [];
-    eps.slice(0, 3).forEach((ep) => mbSelectedEpIds.add(ep.id));
+    eps.slice(-3).forEach((ep) => mbSelectedEpIds.add(ep.id));
 
     document.getElementById('mbIncNoteChk').checked = Boolean((work.currentNote || '').trim());
     document.getElementById('mbIncEpChk').checked = eps.length > 0;
@@ -6516,7 +6615,7 @@ ${bodyOnly}${pinnedContext}`;
     });
     document.getElementById('mbSelectRecentEpBtn').addEventListener('click', () => {
       mbSelectedEpIds.clear();
-      (getActiveWork().episodes || []).slice(0, 3).forEach((ep) => mbSelectedEpIds.add(ep.id));
+      (getActiveWork().episodes || []).slice(-3).forEach((ep) => mbSelectedEpIds.add(ep.id));
       renderMoveBriefingUI(true);
     });
     document.getElementById('mbSelectAllEpBtn').addEventListener('click', () => {
@@ -7029,6 +7128,60 @@ ${bodyOnly}${pinnedContext}`;
       }
     });
 
+    const getChapterCloseSource = () => {
+      const s3 = (document.getElementById('resultNoteInput').value || '').trim();
+      if (s3) return { text: s3, fromStep2: false };
+      const s2 = (document.getElementById('currentNoteInput').value || '').trim();
+      if (s2) return { text: s2, fromStep2: true };
+      return { text: '', fromStep2: false };
+    };
+
+    document.getElementById('copyChapterClosePromptBtn').addEventListener('click', async () => {
+      const work = getActiveWork();
+      const src = getChapterCloseSource();
+      if (!src.text) return showToast('챕터 마감할 유저노트가 STEP 2나 STEP 3에 없습니다.', 'error');
+      const b = getBudgetInfo(work);
+      if (b.tooLarge) {
+        return showToast('핵심 이벤트가 너무 길어 AI가 정리할 분량(최소 250자)이 부족합니다.', 'error');
+      }
+      const promptText = buildChapterClosePrompt(work, src.text);
+      const ok = await copyToClipboard(promptText);
+      showToast(
+        ok ? `🗜️ 챕터 마감 압축 프롬프트 복사 완료! (${src.fromStep2 ? 'STEP 2 기준' : 'STEP 3 기준'})` : '복사에 실패했습니다.',
+        ok ? 'success' : 'error'
+      );
+    });
+
+    document.getElementById('chapterCloseBtn').addEventListener('click', async () => {
+      const work = getActiveWork();
+      const box = document.getElementById('resultNoteInput');
+      const src = getChapterCloseSource();
+      if (!src.text) return showToast('챕터 마감할 유저노트가 STEP 2나 STEP 3에 없습니다.', 'error');
+      const b = getBudgetInfo(work);
+      if (b.tooLarge) {
+        return showToast('핵심 이벤트가 너무 길어 AI가 정리할 분량(최소 250자)이 부족합니다.', 'error');
+      }
+      const btn = document.getElementById('chapterCloseBtn');
+      const spinner = document.getElementById('chapterCloseSpinner');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      try {
+        if (box.value.trim()) saveUndoSnapshot(box.value);
+        const promptText = buildChapterClosePrompt(work, src.text);
+        const output = await callGeminiAPI(promptText);
+        const finalOutput = attachPinnedSection(output, work);
+        if (appState.activeWorkId === work.id) setResultNoteValue(finalOutput);
+        else saveStep3Draft(work.id, finalOutput);
+        const suffix = b.pinnedBlock ? ' · [핵심] 유지' : '';
+        showToast(`🗜️ 챕터 마감 압축 완료! (${finalOutput.length.toLocaleString()} / ${work.targetChars.toLocaleString()}자${suffix})`, 'success');
+      } catch (err) {
+        showToast(`챕터 마감 압축 실패: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    });
+
     // Settings Modal
     document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
     document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
@@ -7491,7 +7644,7 @@ ${bodyOnly}${pinnedContext}`;
           episodes: [],
           pluginData: {}
         };
-        appState.works.unshift(newWork);
+        appState.works.push(newWork);
         appState.activeWorkId = newWork.id;
         getGroupById(groupId).collapsed = false;
         resetEpisodeTransientUI();
@@ -7927,6 +8080,7 @@ ${bodyOnly}${pinnedContext}`;
     });
     document.getElementById('epSaveFormBtn').addEventListener('click', () => {
       const title = document.getElementById('epTitleInput').value.trim();
+      const when = document.getElementById('epWhenInput').value.trim();
       const keywords = document.getElementById('epKeywordsInput').value.trim();
       const whoKnows = document.getElementById('epWhoKnowsInput').value.trim();
       const summary = document.getElementById('epSummaryInput').value.trim();
@@ -7937,13 +8091,14 @@ ${bodyOnly}${pinnedContext}`;
         const target = work.episodes.find((e) => e.id === editingEpisodeId);
         if (target) {
           target.title = title;
+          target.when = when;
           target.keywords = keywords;
           target.whoKnows = whoKnows;
           target.summary = summary;
         }
         showToast(`"${title}" 에피소드를 수정했습니다.`, 'success');
       } else {
-        work.episodes.unshift({ id: uid('ep'), title, keywords, whoKnows, summary, recallLine: '', createdAt: Date.now() });
+        work.episodes.push({ id: uid('ep'), title, when, keywords, whoKnows, summary, recallLine: '', createdAt: Date.now() });
         showToast(`"${title}" 에피소드를 보관함에 저장했습니다!`, 'success');
       }
       editingEpisodeId = null;
@@ -8165,6 +8320,98 @@ ${bodyOnly}${pinnedContext}`;
       if (!paragraphs) return showToast('선택한 에피소드에 복사할 상세 회상 지문이 없습니다.', 'error');
       const ok = await copyToClipboard(paragraphs);
       showToast(ok ? `📖 선택한 ${picked.length}개 에피소드의 상세 회상 지문을 문단별로 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    document.getElementById('epBulkCopyBriefingBtn').addEventListener('click', async () => {
+      if (selectedEpisodeIds.size === 0) return showToast('먼저 브리핑으로 묶을 에피소드를 체크해 주세요.', 'error');
+      const work = getActiveWork();
+      const picked = (work.episodes || []).filter((ep) => selectedEpisodeIds.has(ep.id));
+      const lines = picked.map((ep) => {
+        const meta = [ep.when, ep.whoKnows].filter(Boolean).join(' · ');
+        const tag = meta ? ` (${meta})` : '';
+        return `- [${ep.title}]${tag} ${String(ep.summary || '').replace(/\s*\n+\s*/g, ' ').trim()}`;
+      }).join('\n');
+      const ooc = `[OOC: 아래 과거 사건 기억을 정확히 상기해 현재 대화와 감정선에 자연스럽게 반영할 것. 각 사건의 아는 사람·모르는 사람 구분(정보 비대칭)을 엄수하며, 별도의 OOC 확인 답변 없이 즉시 롤플레잉을 이어갈 것.\n${lines}]`;
+      const ok = await copyToClipboard(ooc);
+      showToast(ok ? `💬 선택한 ${picked.length}개 에피소드를 OOC 기억 브리핑으로 복사했습니다!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
+    });
+
+    document.getElementById('epBulkChapterManualBtn').addEventListener('click', async () => {
+      if (selectedEpisodeIds.size < 2) return showToast('챕터로 장기압축할 에피소드를 2개 이상 선택해 주세요.', 'error');
+      const work = getActiveWork();
+      const picked = (work.episodes || []).filter((ep) => selectedEpisodeIds.has(ep.id));
+      const promptText = buildEpisodeChapterPrompt(work, picked);
+      const ok = await copyToClipboard(promptText);
+      if (ok) {
+        document.getElementById('epFormBox').classList.add('hidden');
+        document.getElementById('epImportBox').classList.remove('hidden');
+        showToast(`📋 ${picked.length}개 에피소드 챕터 압축 프롬프트 복사 완료! 외부 웹 AI 답변은 [📥 텍스트 가져오기]에 붙여넣으세요.`, 'success');
+      } else {
+        showToast('복사에 실패했습니다.', 'error');
+      }
+    });
+
+    document.getElementById('epBulkChapterApiBtn').addEventListener('click', async () => {
+      if (selectedEpisodeIds.size < 2) return showToast('챕터로 장기압축할 에피소드를 2개 이상 선택해 주세요.', 'error');
+      const work = getActiveWork();
+      const picked = (work.episodes || []).filter((ep) => selectedEpisodeIds.has(ep.id));
+      const pickedIds = new Set(picked.map((ep) => ep.id));
+      const btn = document.getElementById('epBulkChapterApiBtn');
+      const spinner = document.getElementById('epChapterSpinner');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      try {
+        const promptText = buildEpisodeChapterPrompt(work, picked);
+        const raw = await callGeminiAPI(promptText, null, { rawOutput: true });
+        const wrapped = (EPISODE_SEP_REGEX.test(raw) || EP_OPEN_TAG_REGEX.test(raw)) ? raw : `===EPISODE===\n${raw}`;
+        const parsed = parseEpisodeOutput(wrapped);
+        if (parsed.episodes.length === 0) {
+          showToast('챕터 카드 형식을 파싱하지 못했습니다. 다시 시도해 주세요.', 'error');
+          return;
+        }
+        const target = appState.works.find((w) => w.id === work.id) || work;
+        const chapterEp = parsed.episodes[0];
+        const newCard = {
+          id: uid('ep'),
+          title: chapterEp.title,
+          when: chapterEp.when || '',
+          keywords: chapterEp.keywords || '챕터',
+          whoKnows: chapterEp.whoKnows || '',
+          summary: chapterEp.summary || '',
+          recallLine: '',
+          createdAt: Date.now()
+        };
+        const firstIdx = target.episodes.findIndex((e) => pickedIds.has(e.id));
+        const removeOriginals = await showConfirm(
+          `📦 "${newCard.title}" 챕터 카드가 완성되었습니다!\n\n압축에 사용한 원본 에피소드 ${picked.length}개를 삭제하고 챕터 카드로 대체할까요?\n([유지하고 추가]를 누르면 원본을 보존한 채 챕터 카드만 추가됩니다)`,
+          { title: '챕터 장기압축 완료', okText: '원본 삭제 후 대체', cancelText: '원본 유지하고 추가' }
+        );
+        if (removeOriginals === null) {
+          showToast('챕터 카드 저장을 취소했습니다.');
+          return;
+        }
+        if (removeOriginals) {
+          target.episodes = target.episodes.filter((e) => !pickedIds.has(e.id));
+          const insertAt = firstIdx >= 0 && firstIdx <= target.episodes.length ? firstIdx : target.episodes.length;
+          target.episodes.splice(insertAt, 0, newCard);
+          pickedIds.forEach((id) => selectedEpisodeIds.delete(id));
+        } else {
+          target.episodes.push(newCard);
+        }
+        saveState(false, 'immediate');
+        if (appState.activeWorkId === work.id) renderEpisodeList();
+        showToast(
+          removeOriginals
+            ? `📦 ${picked.length}개 에피소드를 "${newCard.title}" 챕터 카드로 대체했습니다!`
+            : `📦 "${newCard.title}" 챕터 카드를 추가했습니다! (원본 유지)`,
+          'success'
+        );
+      } catch (err) {
+        showToast(`챕터 장기압축 실패: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+      }
     });
 
     document.getElementById('epBulkDeleteBtn').addEventListener('click', async () => {
@@ -8431,7 +8678,7 @@ ${bodyOnly}${pinnedContext}`;
         }
         showToast(`"${title}" 카드를 수정했습니다.`, 'success');
       } else {
-        cards.unshift({ id: uid('lore'), category, title, keywords, content, statusSummary, starred });
+        cards.push({ id: uid('lore'), category, title, keywords, content, statusSummary, starred });
         showToast(`"${title}" 카드를 추가했습니다!`, 'success');
       }
       editingLoreId = null;

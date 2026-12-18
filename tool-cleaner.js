@@ -1,3 +1,4 @@
+/* Aengchat Studio v20 */
 (() => {
   'use strict';
 
@@ -631,7 +632,7 @@
         try { new RegExp(find, 'g'); } catch (err) { return B.showToast(`정규식 오류: ${err.message}`, 'error'); }
       }
       const rules = ensureRules();
-      rules.unshift({ id: B.uid('cr'), find, replace, regex, enabled: true });
+      rules.push({ id: B.uid('cr'), find, replace, regex, enabled: true });
       B.saveState(false, 'immediate');
       renderRules();
       modalEl.querySelector('#clFindInput').value = '';

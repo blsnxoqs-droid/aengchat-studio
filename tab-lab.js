@@ -61,21 +61,6 @@
         flex-wrap: wrap;
         align-items: center;
       }
-      .lb-mood-chip {
-        padding: 5px 11px;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        background: var(--surface-sub);
-        color: var(--text-sub);
-        font-size: 12.5px;
-        font-weight: 700;
-      }
-      .lb-mood-chip:hover { background: var(--surface-hover); }
-      .lb-mood-chip.active {
-        background: var(--primary-soft);
-        border-color: var(--primary);
-        color: var(--primary);
-      }
       .lb-ooc-bar {
         display: flex;
         gap: 6px;
@@ -108,13 +93,13 @@
         gap: 8px;
         margin-top: 10px;
       }
-      .lb-item-card, .lb-lore-card, .lb-qna-step {
+      .lb-item-card, .lb-qna-step {
         border: 1px solid var(--border);
         border-radius: 10px;
         background: var(--surface-sub);
         padding: 11px 12px;
       }
-      .lb-item-head, .lb-lore-head {
+      .lb-item-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -122,7 +107,7 @@
         flex-wrap: wrap;
         margin-bottom: 6px;
       }
-      .lb-item-body, .lb-lore-body {
+      .lb-item-body {
         font-size: 12.5px;
         white-space: pre-wrap;
         word-break: break-word;
@@ -134,69 +119,6 @@
         line-height: 1.55;
         max-height: 180px;
         overflow-y: auto;
-      }
-      .lb-lore-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-        gap: 10px;
-        margin-top: 12px;
-      }
-      .lb-lore-grid .lb-lore-card {
-        display: flex;
-        flex-direction: column;
-      }
-      .lb-lore-grid .lb-lore-card .action-row {
-        margin-top: auto !important;
-        padding-top: 8px;
-      }
-      .lb-lore-card.starred {
-        border-color: var(--warn-border);
-        background: var(--warn-soft);
-      }
-      .lb-lore-card.selectable { cursor: pointer; }
-      .lb-lore-card.selected {
-        border-color: var(--primary);
-        background: var(--primary-soft);
-        box-shadow: 0 0 0 1.5px var(--primary-border);
-      }
-      .lb-bulk-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-top: 10px;
-        padding: 9px 12px;
-        border-radius: 10px;
-        background: var(--primary-soft);
-        border: 1px solid var(--primary-border);
-      }
-      .lb-bulk-group {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        flex-wrap: wrap;
-      }
-      .lb-bulk-bar select {
-        width: auto;
-        min-width: 115px;
-        padding: 4px 8px;
-        font-size: 12px;
-        height: 28px;
-      }
-      .lb-card-chk {
-        width: 16px;
-        height: 16px;
-        margin: 0;
-        accent-color: var(--primary);
-        cursor: pointer;
-        flex-shrink: 0;
-      }
-      .lb-keywords {
-        font-size: 11.5px;
-        color: var(--primary);
-        font-weight: 600;
-        margin-bottom: 6px;
       }
       .lb-qna-bar {
         display: flex;
@@ -236,51 +158,6 @@
         user-select: none;
       }
       .lb-check-line input { width: auto; margin: 0; accent-color: var(--primary); }
-      .lb-pill-check {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 10px;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: var(--surface-sub);
-        color: var(--text-sub);
-        cursor: pointer;
-        font-size: 12px;
-        font-weight: 600;
-        user-select: none;
-        transition: border-color 0.12s, background 0.12s, color 0.12s;
-      }
-      .lb-pill-check:hover { background: var(--surface-hover); }
-      .lb-pill-check.checked {
-        background: var(--primary-soft);
-        border-color: var(--primary-border);
-        color: var(--primary);
-      }
-      .lb-pill-check.append-on {
-        background: var(--success-soft);
-        border-color: var(--success-border);
-        color: var(--success);
-      }
-      .lb-pill-check input { width: auto; margin: 0; accent-color: var(--primary); }
-      .lb-pill-check.append-on input { accent-color: var(--success); }
-      .lb-source-controls {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-        padding: 9px 11px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--surface-sub);
-      }
-      .lb-source-group {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
       .lb-mini-grid-2 {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -348,14 +225,6 @@
       }
       @media (max-width: 1024px) {
         .lb-grid-2 { grid-template-columns: 1fr; }
-      }
-      .lb-tall-textarea {
-        min-height: 460px;
-      }
-      @media (max-width: 960px), (max-height: 620px) {
-        .lb-tall-textarea {
-          min-height: 260px;
-        }
       }
       @media (max-width: 640px) {
         .lb-mini-grid-2 { grid-template-columns: 1fr; }
@@ -2024,7 +1893,7 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
       const titleSource = summary || rootEl.querySelector('#lbSceneInput').value.trim() || pure;
       const title = titleSource.split('\n')[0].slice(0, 26);
       const lab = ensureWorkLabData();
-      lab.savedPrompts.unshift({ id: B.uid('ip'), engine, title, prompt: pure, negative, summary });
+      lab.savedPrompts.push({ id: B.uid('ip'), engine, title, prompt: pure, negative, summary });
       B.saveState(false, 'immediate');
       renderSavedPrompts();
       B.showToast('명장면 프롬프트 보관함에 저장했습니다!', 'success');

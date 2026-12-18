@@ -111,7 +111,7 @@
         const id = item.id || B.uid('drw');
         if (existingIds.has(id)) return;
         existingIds.add(id);
-        st.pluginData.oocDrawer.unshift({
+        st.pluginData.oocDrawer.push({
           id,
           category: fallbackCat,
           title: item.label || '저장한 OOC',
@@ -133,7 +133,7 @@
         const targetCat = st.pluginData.oocDrawerCats.includes('장기기억·타임라인')
           ? '장기기억·타임라인'
           : (st.pluginData.oocDrawerCats[0] || '미분류');
-        st.pluginData.oocDrawer.unshift({
+        st.pluginData.oocDrawer.push({
           id: 'builtin_melting_backup_v1',
           category: targetCat,
           title: '멜팅 전체 대화 백업 스크립트 (F12)',
@@ -764,7 +764,7 @@
         gap: 8px;
         margin-top: 10px;
       }
-      .ps-slot-card, .ps-lore-card, .ps-ooc-saved-item {
+      .ps-slot-card, .ps-lore-card {
         border: 1px solid var(--border);
         border-radius: 10px;
         background: var(--surface-sub);
@@ -804,10 +804,6 @@
       .ps-lore-grid .ps-lore-card .action-row {
         margin-top: auto !important;
         padding-top: 8px;
-      }
-      .ps-lore-card.starred {
-        border-color: var(--warn-border);
-        background: var(--warn-soft);
       }
       .ps-lore-card.selectable { cursor: pointer; }
       .ps-lore-card.selected {
@@ -2676,7 +2672,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       const label = customName || autoLabel;
 
       const list = ensureGlobalStatusPresets();
-      list.unshift({
+      list.push({
         id: B.uid('sp'),
         label,
         cfg: JSON.parse(JSON.stringify(cfg)),
@@ -2766,7 +2762,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       const title = customTitle || autoTitle;
 
       const drawer = ensureOocDrawer();
-      drawer.unshift({
+      drawer.push({
         id: B.uid('drw'),
         category,
         title,
@@ -2836,7 +2832,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         }
         B.showToast(`"${title}" 항목을 수정했습니다.`, 'success');
       } else {
-        list.unshift({ id: B.uid('drw'), category, title, note, text });
+        list.push({ id: B.uid('drw'), category, title, note, text });
         B.showToast(`"${title}" 항목을 서랍에 추가했습니다!`, 'success');
       }
       editingDrawerId = null;
@@ -3237,7 +3233,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       const lines = txt.split('\n').map((l) => l.trim()).filter(Boolean);
       const summaryLine = lines.find((l) => l.startsWith('상황:')) || lines[0] || '저장된 이벤트';
       const title = summaryLine.replace(/^(상황:\s*|\[.*?\]\s*)/, '').slice(0, 28) || '저장된 이벤트';
-      lab.savedEvents.unshift({ id: B.uid('ev'), tag, title, text: txt });
+      lab.savedEvents.push({ id: B.uid('ev'), tag, title, text: txt });
       B.saveState(false, 'immediate');
       renderSavedGachaEvents();
       B.showToast('전개 보관함에 저장했습니다!', 'success');
@@ -3319,7 +3315,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         }
         B.showToast(`"${title}" 페르소나를 수정했습니다.`, 'success');
       } else {
-        list.unshift({ id: B.uid('spn'), group, title, note, text });
+        list.push({ id: B.uid('spn'), group, title, note, text });
         B.showToast(`"${title}" 공용 페르소나를 저장했습니다!`, 'success');
       }
       editingSpId = null;
@@ -3618,7 +3614,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       const label = `${text.length}자 ${modeLabel}`;
       const pd = ensureWorkPluginData().persona;
       if (!Array.isArray(pd.slots)) pd.slots = [];
-      pd.slots.unshift({ id: B.uid('ps'), label, text });
+      pd.slots.push({ id: B.uid('ps'), label, text });
       B.saveState(false, 'immediate');
       renderPersonaSlots();
       B.showToast(`"${label}" 슬롯으로 저장했습니다!`, 'success');

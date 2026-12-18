@@ -1,3 +1,4 @@
+/* Aengchat Studio v20 */
 (() => {
   'use strict';
 
@@ -675,7 +676,7 @@
         }
         B.showToast(`"${name}" 정보를 수정했습니다.`, 'success');
       } else {
-        list.unshift({
+        list.push({
           id: B.uid('site'),
           name,
           tags,
