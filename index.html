@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<!-- Aengchat Studio v21 (Core Shell + Modular tab-memory.js) -->
+<!-- Aengchat Studio v21.1 (Core Shell + Modular tab-memory.js · Verified) -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>앵챗 스튜디오 (Aengchat Studio)</title>
-<style>
 <style>
   /* Design Tokens & Theme Variables */
   :root {
@@ -1253,7 +1252,6 @@
       </header>
 
     <!-- Main Modular Tab Bar -->
-    <nav id="mainTabBar" class="main-tabbar" aria-label="스튜디오 기능 탭">
     <nav id="mainTabBar" class="main-tabbar" aria-label="스튜디오 기능 탭"></nav>
 
     <!-- Modular Plugin Tab Panels Container (tab-memory.js가 기본 첫 탭으로 마운트) -->
@@ -2094,13 +2092,6 @@
   const selectedWorkIds = new Set();
   const mbSelectedEpIds = new Set();
   let memoryApi = null;
-
-  let editingLoreId = null;
-  let loreSelectMode = false;
-  let loreSortMode = false;
-  const selectedLoreIds = new Set();
-  let prevTimelineText = '';
-  let prevRelationText = '';
 
   const DEFAULT_CUSTOM_THEME = {
     enabled: false,
