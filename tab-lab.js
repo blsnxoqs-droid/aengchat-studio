@@ -234,6 +234,7 @@
   }
 
   /* ---------- Helpers ---------- */
+  const DEFAULT_NIJI_NO = '--no text, letters, watermark, signature, logo, extra fingers, deformed hands, duplicate, extra limbs, border, beard';
   const DEFAULT_PIXAI_NEG = 'lowres, bad anatomy, bad hands, text, error, missing fingers, extra digit, fewer digits, cropped, worst quality, low quality, jpeg artifacts, signature, watermark, blurry';
   const DEFAULT_NAI_STYLE = 'best quality, amazing quality, very aesthetic, absurdres';
   const DEFAULT_NAI_UC = 'nsfw, lowres, {bad}, error, fewer, extra, missing, worst quality, jpeg artifacts, bad quality, watermark, unfinished, displeasing, chromatic aberration, signature, extra digits, artistic error, username, scan, [abstract]';
@@ -275,6 +276,7 @@
         imgLighting: '자동 추출',
         imgShot: '자동 추출',
         imgNaiV4Split: false,
+        imgNijiNo: DEFAULT_NIJI_NO,
         imgPromptOut: '',
         imgNegOut: '',
         imgKoSummary: '',
@@ -310,6 +312,7 @@
       };
     }
     if (typeof lab.imgNaiV4Split !== 'boolean') lab.imgNaiV4Split = false;
+    if (typeof lab.imgNijiNo !== 'string') lab.imgNijiNo = DEFAULT_NIJI_NO;
     if (typeof lab.loreCompressed !== 'string') lab.loreCompressed = '';
     if (!Array.isArray(lab.savedEvents)) lab.savedEvents = [];
     if (!Array.isArray(lab.savedPrompts)) lab.savedPrompts = [];
@@ -405,6 +408,13 @@
     return blocks;
   }
 
+  function normalizeNijiNo(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const body = s.replace(/^--no\b\s*/i, '').trim();
+    return body ? `--no ${body}` : '';
+  }
+
   /* 엔진별 공용 화풍/품질 + 비율 + 꼬리표 중복 없이 자동 결합 */
   function assembleFinalImagePrompt(purePrompt, opts) {
     const engine = normalizeImgEngine(opts.engine);
@@ -416,12 +426,13 @@
       const cleanStyle = String(opts.style || '').trim().replace(/^,+|,+$/g, '').trim();
       const cleanRatio = opts.ratio && opts.ratio !== 'none' ? String(opts.ratio).trim() : '';
       const cleanSuffix = String(opts.suffix || '').trim();
+      const cleanNijiNo = /--no\b/i.test(cleanSuffix) ? '' : normalizeNijiNo(opts.nijiNo);
       base = base.replace(/\s+--(?:ar|niji|v|p|sref|s|stylize|q|chaos|iw|no)\b[\s\S]*$/i, '').trim();
       base = base.replace(/,+$/g, '').trim();
       if (cleanStyle && !base.toLowerCase().includes(cleanStyle.toLowerCase())) {
         base = `${base}, ${cleanStyle}`;
       }
-      const tailParams = [cleanRatio, cleanSuffix].filter(Boolean).join(' ');
+      const tailParams = [cleanRatio, cleanSuffix, cleanNijiNo].filter(Boolean).join(' ');
       return tailParams ? `${base} ${tailParams}` : base;
     }
 
@@ -485,7 +496,7 @@
       formatRule = `엔진: Niji Journey / Midjourney용 영문 순수 장면 프롬프트.
 1) 인원수·피사체 외형·의상·표정·포즈 → 주변 인물 외형·배치 → 배경·소품 → 조명·색감 → 구도·분위기 순으로, 자연스러운 영어 구문과 쉼표로 이어진 **단일 문단(한 덩어리)**으로 작성하세요.
 2) "(Subject: ...)", "Setting:", "Lighting:", "Style:", "Camera:" 같은 섹션 라벨, 괄호(), 줄바꿈 목록, 마크다운 기호를 절대 넣지 마세요.
-3) 중요: "--ar", "--niji", "--p", "--sref" 같은 꼬리 파라미터는 프로그램이 복사 시 자동으로 붙이므로 프롬프트 끝에 절대 적지 마세요.`;
+3) 중요: "--ar", "--niji", "--p", "--sref", "--no" 같은 꼬리 파라미터는 프로그램이 복사 시 자동으로 붙이므로 프롬프트 끝에 절대 적지 마세요.`;
     } else if (eng === 'pixai') {
       formatRule = `엔진: PixAI 일반 애니/SD 모델용 Danbooru 쉼표 태그형.
 1) ===PROMPT=== 영역: 영문 소문자 쉼표 태그 1줄로 작성 (인원수 예: 1boy, 1girl → 인물 외형·의상·표정·포즈 → 배경·소품 → 조명·구도 순). "masterpiece, best quality" 같은 공용 품질 태그는 프로그램이 자동 결합하므로 생략하고 장면 묘사 태그만 적으세요. 강조가 꼭 필요할 때만 PixAI 문법 (keyword:1.2)를 제한적으로 사용하세요.
@@ -966,6 +977,17 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
               <textarea id="lbImgPromptOut" rows="6" placeholder="API 추출 결과 또는 외부 웹 AI 답변을 여기에 바로 붙여넣으세요.&#10;(===PROMPT=== / ===SUMMARY=== 전체 답변을 그대로 붙여넣어도 자동으로 분리됩니다!)"></textarea>
             </div>
 
+            <div id="lbImgNijiNoGroup" class="field-group">
+              <div class="field-header">
+                <span class="field-label">Niji 제외 파라미터 (--no · 완성본 복사 시 자동 결합)</span>
+                <div class="lb-chip-row">
+                  <button id="lbResetNijiNoBtn" type="button" class="btn-xs" title="기본 --no 제외 목록으로 복원">↩️ 기본값</button>
+                  <button id="lbClearNijiNoBtn" type="button" class="btn-xs">비우기</button>
+                </div>
+              </div>
+              <textarea id="lbImgNijiNoOut" rows="2" placeholder="예: --no text, letters, watermark, ... (비워두면 --no 없이 복사됩니다)"></textarea>
+            </div>
+
             <div id="lbImgNegGroup" class="field-group hidden">
               <div class="field-header">
                 <span id="lbImgNegOutLabel" class="field-label">Negative Prompt (장면 추가 제외 요소)</span>
@@ -1017,6 +1039,7 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
     copyOutBtn.textContent = hasNeg ? '📋 긍정 복사' : '📋 완성본 복사';
     copyNegBtn.classList.toggle('hidden', !hasNeg);
     copyNegBtn.textContent = isNai ? '📋 UC 복사' : '📋 부정 복사';
+    rootEl.querySelector('#lbImgNijiNoGroup').classList.toggle('hidden', !isNiji);
     negGroup.classList.toggle('hidden', !hasNeg);
 
     if (isNai) {
@@ -1078,6 +1101,8 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
       if (style) parts.push(style);
       if (ratio && ratio !== 'none') parts.push(ratio);
       if (suffix) parts.push(suffix);
+      const cleanNo = /--no\b/i.test(suffix) ? '' : normalizeNijiNo(rootEl.querySelector('#lbImgNijiNoOut').value);
+      if (cleanNo) parts.push(cleanNo.length > 44 ? `${cleanNo.slice(0, 44)}…` : cleanNo);
       box.innerHTML = parts.length === 0
         ? '📎 Niji 자동 결합할 화풍·꼬리표가 비어 있습니다. 왼쪽에서 입력해 두면 복사 시 자동 부착됩니다.'
         : `✨ [완성본 복사] 시 자동 부착 (Niji): <code>${B.escapeHtml(parts.join('  '))}</code>`;
@@ -1286,6 +1311,7 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
     lab.imgNegOut = activeImgDraft.negative;
     lab.imgKoSummary = activeImgDraft.summary;
     rootEl.querySelector('#lbImgPromptOut').value = activeImgDraft.prompt;
+    rootEl.querySelector('#lbImgNijiNoOut').value = lab.imgNijiNo;
     rootEl.querySelector('#lbImgNegOut').value = activeImgDraft.negative;
     rootEl.querySelector('#lbImgKoSummary').value = activeImgDraft.summary;
     renderImgEngineUI();
@@ -1716,6 +1742,24 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
       renderImgV4QuickBar();
       B.saveState(false, 'debounce');
     });
+    rootEl.querySelector('#lbImgNijiNoOut').addEventListener('input', (e) => {
+      ensureWorkLabData().imgNijiNo = e.target.value;
+      renderImgTailPreview();
+      B.saveState(false, 'debounce');
+    });
+    rootEl.querySelector('#lbResetNijiNoBtn').addEventListener('click', () => {
+      ensureWorkLabData().imgNijiNo = DEFAULT_NIJI_NO;
+      rootEl.querySelector('#lbImgNijiNoOut').value = DEFAULT_NIJI_NO;
+      renderImgTailPreview();
+      B.saveState(false, 'immediate');
+      B.showToast('Niji 기본 --no 제외 목록으로 복원했습니다.');
+    });
+    rootEl.querySelector('#lbClearNijiNoBtn').addEventListener('click', () => {
+      ensureWorkLabData().imgNijiNo = '';
+      rootEl.querySelector('#lbImgNijiNoOut').value = '';
+      renderImgTailPreview();
+      B.saveState(false, 'immediate');
+    });
     rootEl.querySelector('#lbImgNegOut').addEventListener('input', (e) => {
       const lab = ensureWorkLabData();
       setImgEngineDraft(lab, lab.imgEngine, { negative: e.target.value });
@@ -1793,11 +1837,12 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
       currentNote: B.getActiveWork().currentNote || ''
     });
 
-    const getTailOpts = (overrideEngine = null) => ({
+    const getTailOpts = (overrideEngine = null, overrideNijiNo = undefined) => ({
       engine: normalizeImgEngine(overrideEngine || rootEl.querySelector('#lbImgEngine').value),
       style: rootEl.querySelector('#lbImgStyleInput').value,
       ratio: rootEl.querySelector('#lbImgRatio').value,
       suffix: rootEl.querySelector('#lbImgSuffixInput').value,
+      nijiNo: typeof overrideNijiNo === 'string' ? overrideNijiNo : rootEl.querySelector('#lbImgNijiNoOut').value,
       pixaiStyle: rootEl.querySelector('#lbPixaiStyleInput').value,
       pixaiNegative: rootEl.querySelector('#lbPixaiNegInput').value,
       naiStyle: rootEl.querySelector('#lbNaiStyleInput').value,
@@ -1890,10 +1935,11 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
       const negative = rootEl.querySelector('#lbImgNegOut').value.trim();
       const summary = rootEl.querySelector('#lbImgKoSummary').value.trim();
       const engine = normalizeImgEngine(rootEl.querySelector('#lbImgEngine').value);
+      const nijiNo = engine === 'niji' ? rootEl.querySelector('#lbImgNijiNoOut').value.trim() : undefined;
       const titleSource = summary || rootEl.querySelector('#lbSceneInput').value.trim() || pure;
       const title = titleSource.split('\n')[0].slice(0, 26);
       const lab = ensureWorkLabData();
-      lab.savedPrompts.push({ id: B.uid('ip'), engine, title, prompt: pure, negative, summary });
+      lab.savedPrompts.push({ id: B.uid('ip'), engine, title, prompt: pure, negative, nijiNo, summary });
       B.saveState(false, 'immediate');
       renderSavedPrompts();
       B.showToast('명장면 프롬프트 보관함에 저장했습니다!', 'success');
@@ -1908,7 +1954,8 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
       const act = btn.dataset.lbPrAct;
       const eng = normalizeImgEngine(item.engine || 'niji');
       if (act === 'copy') {
-        const finalPrompt = assembleFinalImagePrompt(item.prompt, getTailOpts(eng));
+        const savedNo = eng === 'niji' && typeof item.nijiNo === 'string' ? item.nijiNo : undefined;
+        const finalPrompt = assembleFinalImagePrompt(item.prompt, getTailOpts(eng, savedNo));
         const ok = await B.copyToClipboard(finalPrompt);
         B.showToast(ok ? `${getImgEngineLabel(eng)} 완성본 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'copy-neg') {
@@ -1918,6 +1965,10 @@ ${sceneText.trim()}${appBlock}${noteBlock}`;
         B.showToast(ok ? (eng === 'nai' ? '📋 NAI UC 복사 완료!' : '📋 PixAI 부정 복사 완료!') : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'load') {
         lab.imgEngine = eng;
+        if (eng === 'niji' && typeof item.nijiNo === 'string') {
+          lab.imgNijiNo = item.nijiNo;
+          rootEl.querySelector('#lbImgNijiNoOut').value = item.nijiNo;
+        }
         const loadedDraft = setImgEngineDraft(lab, eng, {
           prompt: item.prompt,
           negative: item.negative || '',
