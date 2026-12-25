@@ -767,8 +767,43 @@
         font-size: 12px;
         border-radius: 999px;
       }
+      .ps-ooc-mode-switch {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .ps-ooc-mode-btn {
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1.5px solid var(--border);
+        background: var(--surface-sub);
+        color: var(--text-sub);
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        text-align: left;
+        white-space: normal;
+      }
+      .ps-ooc-mode-btn small {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+      .ps-ooc-mode-btn.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .ps-ooc-mode-btn.active small { color: var(--primary); opacity: 0.85; }
       @media (max-width: 1024px) {
         .ps-grid-2 { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 560px) {
+        .ps-ooc-mode-switch { grid-template-columns: 1fr; }
       }
     `;
     document.head.appendChild(style);
@@ -789,7 +824,8 @@
       customLines: '',
       useQuote: true,
       useColon: true,
-      wrapOoc: false
+      wrapOoc: false,
+      oocMode: 'append'
     };
   }
 
@@ -819,6 +855,7 @@
       if (typeof sb.useQuote !== 'boolean') sb.useQuote = true;
       if (typeof sb.useColon !== 'boolean') sb.useColon = true;
       if (typeof sb.wrapOoc !== 'boolean') sb.wrapOoc = false;
+      if (sb.oocMode !== 'append' && sb.oocMode !== 'standalone') sb.oocMode = 'append';
     }
     if (!Array.isArray(work.pluginData.lorebook)) {
       work.pluginData.lorebook = [];
@@ -908,7 +945,9 @@ ${masterText.trim()}`;
     }
 
     if (cfg.wrapOoc) {
-      const header = '[OOC: 본문을 먼저 충분히 쓴 뒤 맨 아래에 아래 현재 턴 상태창을 출력하고, 괄호 안 설명은 실제 내용으로 바꿔 채울 것(설명 문구 출력X · 미해당은 생략). 확인 답 없이 즉시 진행.';
+      const header = cfg.oocMode === 'standalone'
+        ? '[OOC: 본문을 먼저 충분히 쓴 뒤 맨 아래에 아래 현재 턴 상태창만 출력할 것(이전 상태창 있으면 교체·중복X · 괄호 안 설명은 실제 내용으로 바꿔 채우고 설명 문구 출력X · 미해당은 생략). 확인 답 없이 즉시 진행.'
+        : '[OOC: 제작자 원본 상태창은 삭제·생략 없이 먼저 그대로 출력하고, 그 맨 아래에 아래 현재 턴 추가 항목만 덧붙여 출력할 것(이전 추가분만 갱신·중복X · 괄호 안 설명은 실제 내용으로 바꿔 채우고 설명 문구 출력X · 미해당은 생략). 확인 답 없이 즉시 진행.';
       return `${header}\n${lines.join('\n')}]`;
     }
 
@@ -1115,7 +1154,17 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
                   <span>💬 첫 투입 OOC 1줄</span>
                 </label>
               </div>
-              <div class="form-help">기본(OOC 꺼짐)은 2~3턴쯤 AI 직전 답변 수정으로 심을 때, 괄호 <code>(설명)</code> 자리에 현재 장면 내용을 직접 채워 쓰는 용도입니다.</div>
+              <div id="psStatusOocModeWrap" class="ps-ooc-mode-switch hidden">
+                <button type="button" class="ps-ooc-mode-btn" data-ps-st-oocmode="append">
+                  <span>⭕ 제작자 상태창 있음 (덧붙이기)</span>
+                  <small>원본 상태창 유지 + 아래에 추가 항목만 덧붙임</small>
+                </button>
+                <button type="button" class="ps-ooc-mode-btn" data-ps-st-oocmode="standalone">
+                  <span>❌ 제작자 상태창 없음 (단독 출력)</span>
+                  <small>본문 맨 아래에 현재 턴 상태창만 새로 출력</small>
+                </button>
+              </div>
+              <div id="psStatusFormatHelp" class="form-help">기본(OOC 꺼짐)은 2~3턴쯤 AI 직전 답변 수정으로 심을 때, 괄호 <code>(설명)</code> 자리에 현재 장면 내용을 직접 채워 쓰는 용도입니다.</div>
             </div>
           </section>
 
@@ -1606,7 +1655,30 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     const count = getStatusLineCount(cfg);
     const titleEl = rootEl.querySelector('#psStatusOutTitle');
     if (titleEl) {
-      titleEl.textContent = cfg.wrapOoc ? '완성된 현재 턴 상태창 (첫 투입 OOC)' : '완성된 현재 턴 상태창 (직접 수정용)';
+      if (!cfg.wrapOoc) {
+        titleEl.textContent = '완성된 현재 턴 상태창 (직접 수정용)';
+      } else {
+        titleEl.textContent = cfg.oocMode === 'standalone'
+          ? '완성된 현재 턴 상태창 (OOC · ❌ 단독 출력)'
+          : '완성된 현재 턴 상태창 (OOC · ⭕ 덧붙이기)';
+      }
+    }
+    const oocModeWrap = rootEl.querySelector('#psStatusOocModeWrap');
+    if (oocModeWrap) {
+      oocModeWrap.classList.toggle('hidden', !cfg.wrapOoc);
+      oocModeWrap.querySelectorAll('[data-ps-st-oocmode]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.psStOocmode === (cfg.oocMode || 'append'));
+      });
+    }
+    const helpEl = rootEl.querySelector('#psStatusFormatHelp');
+    if (helpEl) {
+      if (!cfg.wrapOoc) {
+        helpEl.innerHTML = '기본(OOC 꺼짐)은 2~3턴쯤 AI 직전 답변 수정으로 심을 때, 괄호 <code>(설명)</code> 자리에 현재 장면 내용을 직접 채워 쓰는 용도입니다.';
+      } else if (cfg.oocMode === 'standalone') {
+        helpEl.textContent = '❌ 제작자 상태창이 없는 작품용입니다. 본문 맨 아래에 선택한 현재 턴 상태창만 단독으로 출력합니다.';
+      } else {
+        helpEl.textContent = '⭕ 제작자 원본 상태창을 그대로 유지하면서, 그 맨 아래에 선택한 현재 턴 항목만 덧붙여 출력합니다.';
+      }
     }
     const badge = rootEl.querySelector('#psStatusBlockBadge');
     if (badge) {
@@ -1694,7 +1766,10 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       let badgeLabel = '이전 양식';
       if (item.cfg && item.cfg.version === 2) {
         const cnt = getStatusLineCount(item.cfg);
-        badgeLabel = `${item.cfg.wrapOoc ? '💬 OOC' : '> 직접수정'} · ${cnt}줄`;
+        const modeTag = item.cfg.wrapOoc
+          ? (item.cfg.oocMode === 'standalone' ? '💬 OOC ❌단독' : '💬 OOC ⭕덧붙이기')
+          : '> 직접수정';
+        badgeLabel = `${modeTag} · ${cnt}줄`;
       }
       return `
       <div class="ps-slot-card">
@@ -2166,6 +2241,18 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     };
 
     rootEl.addEventListener('click', (e) => {
+      const oocModeBtn = e.target.closest('[data-ps-st-oocmode]');
+      if (oocModeBtn) {
+        const nextMode = oocModeBtn.dataset.psStOocmode === 'standalone' ? 'standalone' : 'append';
+        const cfg = ensureWorkPluginData().statusBuilder;
+        if (cfg.oocMode !== nextMode) {
+          cfg.oocMode = nextMode;
+          updateStatusDiagnostics(cfg);
+          rootEl.querySelector('#psStatusOutput').value = buildStatusTemplate(cfg);
+          B.saveState(false, 'immediate');
+        }
+        return;
+      }
       const recipeBtn = e.target.closest('[data-ps-st-recipe]');
       if (!recipeBtn) return;
       const list = STATUS_RECIPES[recipeBtn.dataset.psStRecipe];
@@ -2223,7 +2310,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       const cfg = ensureWorkPluginData().statusBuilder;
       const nameInput = rootEl.querySelector('#psStatusPresetNameInput');
       const customName = nameInput.value.trim();
-      const autoLabel = `${cfg.wrapOoc ? 'OOC' : '직접수정'} · ${getStatusLineCount(cfg)}줄`;
+      const autoLabel = `${cfg.wrapOoc ? (cfg.oocMode === 'standalone' ? 'OOC 단독' : 'OOC 덧붙이기') : '직접수정'} · ${getStatusLineCount(cfg)}줄`;
       const label = customName || autoLabel;
 
       const list = ensureGlobalStatusPresets();
