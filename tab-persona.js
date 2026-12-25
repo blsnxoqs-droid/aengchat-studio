@@ -340,177 +340,51 @@
     };
   }
 
-  const FENCE = '\x60\x60\x60';
+  const DEFAULT_TURN_STATUS_ITEMS = ['summary', 'datetime', 'location'];
 
-  const DEFAULT_APPEND_FIELDS = ['distance', 'goal'];
-  const DEFAULT_STANDALONE_FIELDS = ['outfit', 'distance', 'emotion', 'goal'];
-
-  /* 이모지 + 2글자 미니라벨 + 앵챗 오해 방지용 슬롯 힌트 */
-  const CHAR_FIELD_GROUPS = [
+  /* 현재 턴 전용 상태창 16종 (멜팅 > 인용구 최적화 · () 설명 · 중첩 괄호 없음) */
+  const STATUS_ITEM_GROUPS = [
     {
-      group: '기본',
+      group: '씬·시공간',
       items: [
-        { id: 'outfit', label: '👔복장', hint: '복장·상태', uiLabel: '👔복장·상태', topLine: false },
-        { id: 'distance', label: '📍거리', hint: '유저와 위치', uiLabel: '📍거리·위치', topLine: false },
-        { id: 'emotion', label: '🎭태도', hint: '겉감정·태도', uiLabel: '🎭감정·태도', topLine: true },
-        { id: 'goal', label: '🎯목표', hint: '직후 목표', uiLabel: '🎯직후 목표', topLine: false }
+        { id: 'summary', label: '📖 상황 요약', hint: '이번 턴 핵심 상황을 짧은 1문장으로 요약' },
+        { id: 'datetime', label: '🕛 현재 일시', hint: 'YYYY. MM. DD. 요일 | HH:MM · 직전 흐름 이어서 표기' },
+        { id: 'location', label: '📍 현재 위치', hint: '현재 장소·공간 1줄' },
+        { id: 'placement', label: '👥 인물 배치', hint: '현재 공간에 있는 인물과 자리 배치 · 없는 인물은 제외' },
+        { id: 'weather', label: '🌤️ 날씨·분위기', hint: '현재 날씨와 공간의 공기·분위기 짧게' }
       ]
     },
     {
-      group: '로맨스',
+      group: '캐릭터 상태',
       items: [
-        { id: 'mind', label: '💭본심', hint: '속마음', uiLabel: '💭본심(1줄)', topLine: true },
-        { id: 'affection', label: '❤️호감', hint: '호감·신뢰', uiLabel: '❤️호감·신뢰', topLine: true },
-        { id: 'gaze', label: '👀시선', hint: '시선·표정', uiLabel: '👀시선·표정', topLine: false },
-        { id: 'touch', label: '🤝접촉', hint: '이번 스킨십·없음', uiLabel: '🤝이번 접촉', topLine: false }
+        { id: 'outfit', label: '👔 현재 복장', hint: '캐릭터별 현재 옷차림·차림새 간단 표기' },
+        { id: 'condition', label: '🩹 현재 상태', hint: '취기·피로·비에 젖음·붉어진 귀 등 이번 씬의 일시적 물리 상태' },
+        { id: 'props', label: '🎒 손·소품', hint: '지금 손에 쥐고 있거나 테이블 등 눈앞에 놓인 소품 · 없으면 생략' },
+        { id: 'action', label: '👀 현재 행동', hint: '유저 제외 · 각 캐릭터가 지금 취하는 동작·시선·표정 1줄' },
+        { id: 'mind', label: '💭 속마음', hint: '유저 제외 · 방금 유저의 말·행동에 대한 캐릭터별 실시간 속마음 1줄' },
+        { id: 'detail', label: '🔍 숨은 디테일', hint: '유저 제외 · 본문에 다 못 담은 무의식적 습관·작은 행동 1줄' }
       ]
     },
     {
-      group: '스릴러',
+      group: '양념 (선택)',
       items: [
-        { id: 'alert', label: '🛡️경계', hint: '경계·의심', uiLabel: '🛡️경계·의심', topLine: false },
-        { id: 'hidden', label: '🕵️의도', hint: '숨긴 의도·없음', uiLabel: '🕵️숨긴 의도', topLine: false },
-        { id: 'clueItem', label: '🔎단서', hint: '소지품·단서', uiLabel: '🔎소지·단서', topLine: false },
-        { id: 'injury', label: '🩹체력', hint: '부상·상태', uiLabel: '🩹부상·체력', topLine: false }
-      ]
-    },
-    {
-      group: '다인챗',
-      items: [
-        { id: 'chemi', label: '🔗케미', hint: '타인물과 반응·없음', uiLabel: '🔗케미·반응', topLine: false },
-        { id: 'rivalry', label: '⚡견제', hint: '견제 대상·없음', uiLabel: '⚡신경전', topLine: false }
+        { id: 'swallowed', label: '🙊 삼킨 한마디', hint: '유저 제외 · 입 밖으로 꺼내려다 끝내 삼킨 짧은 대사 1줄' },
+        { id: 'phone', label: '📱 폰 알림', hint: '현장에 없는 인물이나 단톡방에서 온 짧은 메시지 1줄 · 없으면 생략' },
+        { id: 'witness', label: '🍿 주변 시선', hint: '공공장소일 때만 주변 제3자의 1줄 반응 · 단둘이면 생략' },
+        { id: 'viewer', label: '📺 시청자 베댓', hint: '이 장면을 드라마로 보는 익명 시청자 댓글 1줄 · 본편 개입X' },
+        { id: 'aiCookie', label: '🍪 AI 한마디', hint: '이번 턴의 여운이나 위트 있는 짧은 1문장 코멘트' }
       ]
     }
   ];
+  const ALL_STATUS_ITEMS = STATUS_ITEM_GROUPS.flatMap((g) => g.items);
+  const VALID_STATUS_ITEM_IDS = new Set(ALL_STATUS_ITEMS.map((item) => item.id));
 
-  const ALL_CHAR_FIELDS = CHAR_FIELD_GROUPS.flatMap((g) => g.items);
-
-  /* 카테고리별 추가 블록 (순수 [제목] + 괄호 힌트 통일로 원문 복붙·제목 변질 차단) */
-  const EXTRA_BLOCK_GROUPS = [
-    {
-      group: '기본·서사',
-      items: [
-        {
-          id: 'atmosphere',
-          label: '🎬 현장 기류',
-          desc: '현재 분위기·긴장도·핵심 상황 1문장',
-          build: () => '[🎬 현장 기류 · 1문장] (현재 분위기·긴장도·핵심 상황을 짧은 1문장으로 작성)'
-        },
-        {
-          id: 'mindContrast',
-          label: '💭 속마음 대비',
-          desc: '겉태도와 본심이 다른 캐릭터만 대비',
-          build: (cfg) => `[💭 속마음 대비 · 겉 vs 속] (${[cfg.optExcludeUser ? '유저 제외' : '', cfg.optSceneOnly ? '현재 장면 중' : '', '겉속 다른 인물만'].filter(Boolean).join('·')}) 이름: (겉태도) vs (본심) / 없으면 '없음'`
-        },
-        {
-          id: 'clueThreat',
-          label: '🔎 단서·위협',
-          desc: '실제 대화에 드러난 미해결 위험·떡밥',
-          build: () => "[🔎 단서·위협 · 미해결만] (대화 속 미해결 위험·떡밥 1줄 / 창작X·없으면 '없음')"
-        },
-        {
-          id: 'promise',
-          label: '📌 남은 약속',
-          desc: '현재 유효한 미완료 약속·일정·조건',
-          build: () => "[📌 남은 약속 · 미완료만] (유효한 약속·일정·조건 단문 / 완료·파기 제외·없으면 '없음')"
-        },
-        {
-          id: 'offscreen',
-          label: '📡 화면 밖 동향',
-          desc: '미등장 기존 주요 캐릭터 움직임 (창작 금지)',
-          build: () => "[📡 화면 밖 · 미등장·1줄] (미등장 기존 주요 캐릭터 동향 1줄 / 전원 동석·변동 없으면 '없음', 제3자·배경 창작X)"
-        }
-      ]
-    },
-    {
-      group: '로맨스',
-      items: [
-        {
-          id: 'swallowed',
-          label: '🙊 삼킨 한마디',
-          desc: '입 밖으로 꺼내려다 끝내 삼킨 대사 1줄',
-          build: (cfg) => `[🙊 삼킨 한마디 · 1인·1줄] (${cfg.optExcludeUser ? '유저 제외·' : ''}핵심 1인) 이름: "(꺼내려다 삼킨 짧은 대사)" / 없으면 '없음'`
-        },
-        {
-          id: 'patience',
-          label: '🌡️ 이성·인내',
-          desc: '질투·소유욕·분노 속 이성 잔량(%)',
-          build: (cfg) => `[🌡️ 이성·인내 · 잔량%·1줄] (${[cfg.optExcludeUser ? '유저 제외' : '', cfg.optSceneOnly ? '현재 장면만' : ''].filter(Boolean).join('·') || '인물별'}·직전 수치 이어가고 계기 없으면 유지) 이름: (잔량%) (짧은 상태)`
-        },
-        {
-          id: 'intimacyLine',
-          label: '🫶 스킨십 진도',
-          desc: '실제 허용된 접촉과 거부·금지선 (계기 없으면 직전 유지)',
-          build: (cfg) => `[🫶 스킨십 진도 · 허용·금지선] (${cfg.optExcludeUser ? '유저 제외·' : ''}실제 허용된 접촉과 거부·금지선 병기·계기 없으면 직전 유지) 이름: (허용 / 금지선)`
-        }
-      ]
-    },
-    {
-      group: '꿀잼·연출',
-      items: [
-        {
-          id: 'witness',
-          label: '🍿 현장 목격자',
-          desc: '우연히 지켜본 주변 제3자의 속마음 1줄',
-          build: () => "[🍿 목격자 · 주변인 시만] (우연히 본 주변 제3자 속마음 1줄 / 주변인 없으면 '없음'·본편 개입X)"
-        },
-        {
-          id: 'viewer',
-          label: '📺 시청자 베댓',
-          desc: '드라마로 보는 익명 시청자 실시간 댓글 1줄',
-          build: () => '[📺 시청자 베댓 · 1줄] (이 장면을 드라마로 보는 시청자 댓글 1줄 / 본편 개입·스포X)'
-        },
-        {
-          id: 'aiCookie',
-          label: '🍪 AI 한마디',
-          desc: 'AI의 위트 있는 엔딩 쿠키 코멘트 1문장',
-          build: () => '[🍪 AI 한마디 · 1문장] (위트 있는 1문장 평 / 진지·무거운 장면에선 개그 금지·여운으로)'
-        },
-        {
-          id: 'hiddenAch',
-          label: '🏆 히든 업적',
-          desc: '결정적·웃긴 상황일 때만 도전과제 팝업',
-          build: () => "[🏆 히든 업적 · 전환점만] (큰 사건·웃긴 상황·전환점일 때만 [업적명] 1줄 / 평범한 턴엔 반드시 '없음')"
-        },
-        {
-          id: 'anonBoard',
-          label: '📱 익명 게시판',
-          desc: '사내·학교 커뮤니티 소문/반응 1줄',
-          build: () => "[📱 익명 게시판 · 소문 시·1줄] (소문날 사건일 때만 익명 글 1줄 / 미해당은 '없음'·본편 개입X)"
-        },
-        {
-          id: 'nextHint',
-          label: '🧭 선택지·미실행',
-          desc: '유저가 고를 만한 다음 행동 제안 3택 (어미 ~기)',
-          build: () => "[🧭 선택지·미실행 · 각 1줄] (유저 다음 행동 제안 3택·반드시 '~기' 어미 제안형·과거 실행처럼 서술X·강요X) 1. (~기) / 2. (~기) / 3. (~기)"
-        }
-      ]
-    },
-    {
-      group: '디테일',
-      items: [
-        {
-          id: 'keyProps',
-          label: '🎒 핵심 소품',
-          desc: '현재 손에 쥔 물건·옷 흔적 기억 유지',
-          build: () => "[🎒 핵심 소품 · 현재만] (소지 중이거나 장면상 중요한 물건·흔적 단문 / 없으면 '없음')"
-        },
-        {
-          id: 'dday',
-          label: '⏳ 남은 시간·D-Day',
-          desc: '계약 기한·일정·제한시간 추적',
-          build: () => "[⏳ 남은 시간 · 유효 기한만] (유효한 기한·D-Day·제한시간 1줄 / 없으면 '없음')"
-        },
-        {
-          id: 'bgm',
-          label: '🎵 현재 BGM',
-          desc: '장면 분위기에 맞는 사운드·음악 무드',
-          build: () => '[🎵 현재 BGM · 1줄] (지금 장면 분위기에 어울리는 사운드·음악 무드 1줄)'
-        }
-      ]
-    }
-  ];
-  const ALL_EXTRA_BLOCKS = EXTRA_BLOCK_GROUPS.flatMap((g) => g.items);
+  const STATUS_RECIPES = {
+    spacetime: ['summary', 'datetime', 'location'],
+    multi: ['datetime', 'location', 'placement', 'outfit', 'action'],
+    emotion: ['datetime', 'location', 'outfit', 'condition', 'mind'],
+    fun: ['datetime', 'location', 'mind', 'swallowed', 'aiCookie']
+  };
 
   /* 재검수 완료된 원클릭 OOC 프리셋 9종 (교정 3대장: 시점·캐붕·분량 완비) */
   const OOC_PRESETS = [
@@ -627,58 +501,6 @@
         gap: 6px;
         flex-wrap: wrap;
         align-items: center;
-      }
-      .ps-mode-switch {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 8px;
-        margin-bottom: 10px;
-      }
-      .ps-mode-btn {
-        padding: 9px 10px;
-        font-size: 12.5px;
-        font-weight: 700;
-        border: 1.5px solid var(--border);
-        background: var(--surface-sub);
-        color: var(--text-sub);
-        border-radius: 10px;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 2px;
-        text-align: left;
-        white-space: normal;
-      }
-      .ps-mode-btn small {
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--text-muted);
-      }
-      .ps-mode-btn.active {
-        background: var(--primary-soft);
-        border-color: var(--primary);
-        color: var(--primary);
-      }
-      .ps-mode-btn.active small { color: var(--primary); opacity: 0.85; }
-      .ps-layout-toggle {
-        display: inline-flex;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        overflow: hidden;
-        background: var(--surface-sub);
-      }
-      .ps-layout-btn {
-        border: none;
-        border-radius: 0;
-        background: transparent;
-        padding: 4px 10px;
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--text-sub);
-      }
-      .ps-layout-btn.active {
-        background: var(--primary);
-        color: var(--primary-contrast, #fff);
       }
       .ps-pill-check {
         display: inline-flex;
@@ -948,9 +770,6 @@
       @media (max-width: 1024px) {
         .ps-grid-2 { grid-template-columns: 1fr; }
       }
-      @media (max-width: 560px) {
-        .ps-mode-switch { grid-template-columns: 1fr; }
-      }
     `;
     document.head.appendChild(style);
   }
@@ -963,26 +782,14 @@
     return Math.ceil(ko * 1.15 + rest * 0.35);
   }
 
-  function arraysEqualUnordered(a, b) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    const setB = new Set(b);
-    return a.every((v) => setB.has(v));
-  }
-
-  function createDefaultStatusConfig(mode = 'append') {
+  function createDefaultStatusConfig() {
     return {
-      mode,
-      layout: mode === 'standalone' ? 'two-line' : 'one-line',
-      position: 'bottom',
-      wrapCode: false,
-      spaceTime: ['date', 'time', 'place'],
-      charFields: mode === 'standalone' ? [...DEFAULT_STANDALONE_FIELDS] : [...DEFAULT_APPEND_FIELDS],
-      customCharField: '',
-      extraBlocks: ['atmosphere'],
-      customExtraBlock: '',
-      optExcludeUser: true,
-      optSceneOnly: true,
-      optConcise: true
+      version: 2,
+      items: [...DEFAULT_TURN_STATUS_ITEMS],
+      customLines: '',
+      useQuote: true,
+      useColon: true,
+      wrapOoc: false
     };
   }
 
@@ -1001,24 +808,17 @@
       };
     }
     const sb = work.pluginData.statusBuilder;
-    if (!sb || typeof sb !== 'object' || typeof sb.mode !== 'string' || !Array.isArray(sb.charFields)) {
-      work.pluginData.statusBuilder = createDefaultStatusConfig('append');
+    if (!sb || typeof sb !== 'object' || sb.version !== 2 || !Array.isArray(sb.items)) {
+      const legacyCustom = sb && typeof sb.customExtraBlock === 'string' ? sb.customExtraBlock.trim() : '';
+      const fresh = createDefaultStatusConfig();
+      if (legacyCustom) fresh.customLines = legacyCustom;
+      work.pluginData.statusBuilder = fresh;
     } else {
-      if (sb.charFields.includes('allow')) {
-        sb.charFields = sb.charFields.filter((id) => id !== 'allow');
-      }
-      if (sb.layout !== 'one-line' && sb.layout !== 'two-line') {
-        sb.layout = sb.charFields.length >= 5 ? 'two-line' : 'one-line';
-      }
-      if (!Array.isArray(sb.spaceTime)) sb.spaceTime = ['date', 'time', 'place'];
-      if (!Array.isArray(sb.extraBlocks)) sb.extraBlocks = ['atmosphere'];
-      if (typeof sb.customCharField !== 'string') sb.customCharField = '';
-      if (typeof sb.customExtraBlock !== 'string') sb.customExtraBlock = '';
-      if (typeof sb.optExcludeUser !== 'boolean') sb.optExcludeUser = true;
-      if (typeof sb.optSceneOnly !== 'boolean') sb.optSceneOnly = true;
-      if (typeof sb.optConcise !== 'boolean') sb.optConcise = true;
-      if (typeof sb.wrapCode !== 'boolean') sb.wrapCode = false;
-      if (sb.position !== 'top' && sb.position !== 'bottom') sb.position = 'bottom';
+      sb.items = sb.items.filter((id) => VALID_STATUS_ITEM_IDS.has(id));
+      if (typeof sb.customLines !== 'string') sb.customLines = '';
+      if (typeof sb.useQuote !== 'boolean') sb.useQuote = true;
+      if (typeof sb.useColon !== 'boolean') sb.useColon = true;
+      if (typeof sb.wrapOoc !== 'boolean') sb.wrapOoc = false;
     }
     if (!Array.isArray(work.pluginData.lorebook)) {
       work.pluginData.lorebook = [];
@@ -1070,150 +870,49 @@ ${styleRule}
 ${masterText.trim()}`;
   }
 
-  function buildSpaceTimeLine(stArr) {
-    const hasDate = stArr.includes('date');
-    const hasTime = stArr.includes('time');
-    const hasPlace = stArr.includes('place');
-    const count = Number(hasDate) + Number(hasTime) + Number(hasPlace);
-    if (count === 0) return '';
-    if (count === 3) return '[🕰️ 시공간 · 1줄] (날짜·직전 이어 표기·점프X / 시각·흐름 반영 / 장소)';
-    if (count === 1) {
-      if (hasTime) return '[🕰️ 시각 · 1줄] (현재 시각·흐름 반영)';
-      if (hasDate) return '[🕰️ 날짜 · 1줄] (날짜·직전 이어 표기·점프X)';
-      return '[📍 장소 · 1줄] (현재 장소)';
-    }
-    const parts = [];
-    if (hasDate) parts.push('날짜·직전 이어 표기·점프X');
-    if (hasTime) parts.push('시각·흐름 반영');
-    if (hasPlace) parts.push('장소');
-    return `[🕰️ 시공간 · 1줄] (${parts.join(' / ')})`;
+  function getStatusLineCount(cfg) {
+    const selectedCount = (cfg.items || []).filter((id) => VALID_STATUS_ITEM_IDS.has(id)).length;
+    const customCount = (cfg.customLines || '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean).length;
+    return selectedCount + customCount;
   }
 
-  function getStatusBlockStats(cfg) {
-    const hasSpaceTime = (cfg.spaceTime || []).length > 0;
-    const customCharCount = (cfg.customCharField || '').split(',').map((s) => s.trim()).filter(Boolean).length;
-    const hasCharBlock = (cfg.charFields || []).length > 0 || customCharCount > 0;
-    const extraCount = (cfg.extraBlocks || []).length;
-    const customExtraCount = (cfg.customExtraBlock || '').split('\n').map((l) => l.trim()).filter(Boolean).length;
-    const totalBlocks = (hasSpaceTime ? 1 : 0) + (hasCharBlock ? 1 : 0) + extraCount + customExtraCount;
-    const dupMind = (cfg.charFields || []).includes('mind') && (cfg.extraBlocks || []).includes('mindContrast');
-    const dupMulti = (cfg.charFields || []).includes('chemi') && (cfg.charFields || []).includes('rivalry');
-    return { totalBlocks, dupMind, dupMulti };
-  }
-
-  function buildStatusInstruction(cfg) {
+  function buildStatusTemplate(cfg) {
+    const prefix = cfg.useQuote ? '>' : '';
+    const sep = cfg.useColon ? ' : ' : ' ';
+    const selectedSet = new Set(cfg.items || []);
     const lines = [];
 
-    // 1. 시공간
-    const stLine = buildSpaceTimeLine(cfg.spaceTime || []);
-    if (stLine) lines.push(stLine);
-
-    // 2. 현장 기류 (항상 인물 위 배치)
-    const extras = cfg.extraBlocks || [];
-    if (extras.includes('atmosphere')) {
-      const atmBlock = ALL_EXTRA_BLOCKS.find((b) => b.id === 'atmosphere');
-      if (atmBlock) lines.push(atmBlock.build(cfg));
-    }
-
-    // 3. 인물 동향 / 인물 상태 (이모지+2글자 라벨고정 · 항목별 힌트 · 1줄형 / 2줄 카드형 스마트 분할)
-    const selectedFieldObjs = ALL_CHAR_FIELDS.filter((f) => (cfg.charFields || []).includes(f.id));
-    const customCharEntries = (cfg.customCharField || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => ({ label: s, hint: '내용', topLine: false }));
-
-    const allCharEntries = [
-      ...selectedFieldObjs.map((f) => ({ label: f.label, hint: f.hint || '내용', topLine: f.topLine })),
-      ...customCharEntries
-    ];
-
-    const fmtEntry = (e) => `${e.label}: (${e.hint})`;
-
-    if (allCharEntries.length > 0) {
-      const charTitle = cfg.mode === 'standalone'
-        ? `[👤 인물 상태 · ${cfg.optConcise ? '항목별 초압축' : '라벨고정'}]`
-        : `[🎯 인물 동향 · ${cfg.optConcise ? '항목별 초압축' : '라벨고정'}]`;
-
-      const scopeParts = [];
-      if (cfg.optExcludeUser) scopeParts.push('유저 제외');
-      if (cfg.optSceneOnly) scopeParts.push('현재 장면 인물만');
-      scopeParts.push(cfg.layout === 'two-line' ? '1인 2줄 카드' : '1인 1줄');
-      const scopeHint = `(${scopeParts.join(', ')})`;
-
-      if (cfg.layout === 'two-line') {
-        let topItems = allCharEntries.filter((e) => e.topLine);
-        let botItems = allCharEntries.filter((e) => !e.topLine);
-        // 윗줄 지정 항목이 0개인데 전체 4개 이상이면 자동 반반 분할 (아랫줄 쏠림 방지)
-        if (topItems.length === 0 && allCharEntries.length >= 4) {
-          const half = Math.ceil(allCharEntries.length / 2);
-          topItems = allCharEntries.slice(0, half);
-          botItems = allCharEntries.slice(half);
-        }
-        const topStr = topItems.length > 0
-          ? ` (${topItems.map(fmtEntry).join(' / ')})`
-          : '';
-        if (botItems.length > 0) {
-          lines.push(`${charTitle} ${scopeHint}\n▸ 이름${topStr}\n  ${botItems.map(fmtEntry).join(' / ')}`);
-        } else {
-          lines.push(`${charTitle} ${scopeHint}\n▸ 이름${topStr}`);
-        }
-      } else {
-        const formatted = allCharEntries.map(fmtEntry).join(' / ');
-        lines.push(`${charTitle} ${scopeHint}\n이름 | ${formatted}`);
-      }
-    }
-
-    // 4. 나머지 추가 블록 (초압축 제목 박제 + 조건부 '없음' 표기)
-    ALL_EXTRA_BLOCKS.forEach((b) => {
-      if (b.id === 'atmosphere') return;
-      if (extras.includes(b.id)) {
-        lines.push(b.build(cfg));
+    ALL_STATUS_ITEMS.forEach((item) => {
+      if (selectedSet.has(item.id)) {
+        lines.push(`${prefix}[${item.label}]${sep}(${item.hint})`);
       }
     });
 
-    // 5. 직접 추가한 자유 블록
-    const customLines = (cfg.customExtraBlock || '')
+    (cfg.customLines || '')
       .split('\n')
       .map((l) => l.trim())
-      .filter(Boolean);
-    customLines.forEach((l) => lines.push(l));
+      .filter(Boolean)
+      .forEach((raw) => {
+        if (prefix && !raw.startsWith('>')) {
+          lines.push(`>${raw}`);
+        } else {
+          lines.push(raw);
+        }
+      });
 
     if (lines.length === 0) {
       return '(표시할 상태창 항목을 하나 이상 선택해 주세요)';
     }
 
-    // 초압축 고밀도 OOC 머리말 (긍정 분량 지시·괄호 설명 출력 방지·연출 블록 예외 처리)
-    const creativeIds = ['swallowed', 'witness', 'viewer', 'aiCookie', 'hiddenAch', 'anonBoard', 'nextHint', 'bgm'];
-    const hasCreativeBlock = extras.some((id) => creativeIds.includes(id));
-
-    const rules = ['본문을 먼저 충분히 쓰고 상태창은 짧게 유지'];
-    rules.push(cfg.optConcise ? '실제 대화 기준 항목별 초압축 갱신' : '실제 대화 기준 갱신');
-    rules.push('괄호 안은 작성 설명(출력X)');
-    if (allCharEntries.length > 0) {
-      rules.push(`'${allCharEntries[0].label}: 내용'처럼 라벨·콜론 생략 금지`);
-    }
-    rules.push(hasCreativeBlock ? "사건·사실 창작X(연출 블록 예외), 미해당은 '없음'" : "사건·사실 창작X, 미해당은 '없음'");
-    if (cfg.wrapCode) {
-      rules.push('코드블록으로 감싸 출력');
+    if (cfg.wrapOoc) {
+      const header = '[OOC: 본문을 먼저 충분히 쓴 뒤 맨 아래에 아래 현재 턴 상태창을 출력하고, 괄호 안 설명은 실제 내용으로 바꿔 채울 것(설명 문구 출력X · 미해당은 생략). 확인 답 없이 즉시 진행.';
+      return `${header}\n${lines.join('\n')}]`;
     }
 
-    let headLead = '';
-    if (cfg.mode === 'standalone') {
-      const posText = cfg.position === 'top' ? '최상단' : '최하단';
-      headLead = `답변 ${posText}에 아래 상태창만 매 턴 출력(이전 상태창 있으면 교체·중복X).`;
-    } else if (cfg.position === 'top') {
-      headLead = '제작자 원본 상태창은 삭제·생략 없이 그대로 유지하고, 그 맨 위에 아래 추가 블록만 덧붙여 매 턴 출력(이전 추가분만 갱신·중복X).';
-    } else {
-      headLead = '제작자 원본 상태창은 삭제·생략 없이 먼저 그대로 출력하고, 그 맨 아래에 아래 추가 블록만 덧붙여 매 턴 출력(이전 추가분만 갱신·중복X).';
-    }
-
-    const header = `[OOC: ${headLead} ${rules.join(', ')}. 확인 답 없이 즉시 진행.`;
-
-    if (cfg.wrapCode) {
-      return `${header}\n${FENCE}\n${lines.join('\n')}\n${FENCE}]`;
-    }
-    return `${header}\n${lines.join('\n')}]`;
+    return lines.join('\n');
   }
 
   /* ---------- Extra Global Helpers ---------- */
@@ -1358,7 +1057,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         <button type="button" class="ps-subtab-btn" data-ps-subtab="persona">✂️ 작품별 변환</button>
       </div>
 
-      <!-- Sub-tab 1 (Default): Custom Status Bar Builder (PC: Left Options / Right Preview & Presets) -->
+      <!-- Sub-tab 1 (Default): Current-Turn Status Bar Builder (멜팅 > 인용구 최적화) -->
       <div id="psPanel-status" class="ps-subpanel">
         <div class="ps-grid-2">
           <!-- Left: Status Options -->
@@ -1367,77 +1066,56 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
               <div class="step-head-left">
                 <span class="step-tag">STATUS</span>
                 <div>
-                  <h2 class="step-title">커스텀 상태창 조립기</h2>
-                  <p class="step-desc">초압축 머리말 + 이모지·2글자 라벨고정으로 턴이 쌓여도 흔들리지 않는 상태창을 조립합니다.</p>
+                  <h2 class="step-title">현재 턴 상태창 조립기</h2>
+                  <p class="step-desc">유저노트와 겹치지 않는 현재 턴 전용 항목만 모아 멜팅(&gt;) 양식으로 가볍게 조립합니다.</p>
                 </div>
               </div>
-            </div>
-
-            <div class="ps-mode-switch">
-              <button type="button" class="ps-mode-btn" data-ps-st-mode="append">
-                <span>⭕ 제작자 상태창 있음 (교체·덧붙이기)</span>
-                <small>원본 유지 + 이전 추가분 갱신(중복X)</small>
-              </button>
-              <button type="button" class="ps-mode-btn" data-ps-st-mode="standalone">
-                <span>❌ 제작자 상태창 없음 (풀 세팅)</span>
-                <small>답변 최하단에 전체 상태창 새로 출력</small>
-              </button>
             </div>
 
             <div class="field-group">
               <div class="ps-chip-row">
                 <span style="font-size:12px;font-weight:700;color:var(--text-muted);">빠른 조합:</span>
-                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="basic">✨ 기본값</button>
-                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="romance">💕 로맨스</button>
-                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="thriller">🔪 스릴러</button>
-                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="multi">👥 다인챗</button>
-                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="fun">🍿 꿀잼 추가</button>
+                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="spacetime">🕰️ 초경량 시공간</button>
+                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="multi">👥 다인챗 씬 고정</button>
+                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="emotion">💭 감정·디테일</button>
+                <button type="button" class="btn-xs btn-soft" data-ps-st-recipe="fun">🍿 꿀잼 양념</button>
               </div>
             </div>
 
             <div class="field-group">
               <div class="field-header">
-                <span class="field-label">🕰️ 시공간 항목 (제작자 상태창에 이미 있으면 빼기)</span>
+                <span class="field-label">📋 현재 턴 항목 선택 (4~5줄 이내 권장)</span>
+                <button id="psClearStatusItemsBtn" type="button" class="btn-xs">전체 해제</button>
               </div>
-              <div id="psSpaceTimeRow" class="ps-chip-row"></div>
+              <div id="psStatusItemsBox" class="ps-chip-group"></div>
             </div>
 
             <div class="field-group">
               <div class="field-header">
-                <span id="psCharSectionLabel" class="field-label">🎯 인물 상태 항목 (이모지+2글자 라벨)</span>
-                <div class="ps-layout-toggle" title="항목이 5개 이상이면 2줄 카드형이 깔끔합니다">
-                  <button type="button" class="ps-layout-btn" data-ps-st-layout="one-line">1줄형</button>
-                  <button type="button" class="ps-layout-btn" data-ps-st-layout="two-line">2줄 카드형</button>
-                </div>
+                <span class="field-label">✏️ 자유 항목 직접 추가 (선택 · 줄바꿈으로 여러 줄)</span>
               </div>
-              <div id="psCharFieldsBox" class="ps-chip-group"></div>
-              <div id="psLayoutHint" class="form-help"></div>
-              <input id="psCustomCharFieldInput" type="text" placeholder="인물 줄에 직접 추가할 라벨 (쉼표 구분 · 예: 🍷주량, ✨마력)" style="margin-top:7px;padding:7px 10px;font-size:13px;" />
+              <textarea id="psStatusCustomLinesInput" rows="2" placeholder="예: [🚗 이동 수단] : (현재 탑승 중인 차량·좌석 배치)"></textarea>
             </div>
 
             <div class="field-group">
               <div class="field-header">
-                <span class="field-label">🧩 상황별 · 로맨스 · 꿀잼 추가 블록</span>
+                <span class="field-label">⚙️ 출력 형식 옵션</span>
               </div>
-              <div id="psExtraBlocksBox" class="ps-chip-group"></div>
-              <textarea id="psCustomExtraBlockInput" rows="2" placeholder="직접 추가할 자유 블록 (줄바꿈으로 여러 줄 가능 · 예: [🌡️ 긴장도] (0~100 수치))" style="margin-top:7px;padding:7px 10px;font-size:13px;"></textarea>
-            </div>
-
-            <div class="field-group">
-              <div class="field-header">
-                <span class="field-label">🛡️ 제어 옵션 &amp; 출력 형식</span>
-              </div>
-              <div id="psSafetyOptionsRow" class="ps-chip-row" style="margin-bottom:8px;"></div>
-              <div class="inline-input-row">
-                <select id="psStatusPosition" style="max-width:170px;padding:6px 10px;font-size:13px;">
-                  <option value="bottom">출력 위치: 맨 아래</option>
-                  <option value="top">출력 위치: 맨 위</option>
-                </select>
-                <label class="ps-pill-check" id="psWrapCodeLabel">
-                  <input id="psWrapCodeChk" type="checkbox" />
-                  <span>코드블록(&#96;&#96;&#96;) 감싸기</span>
+              <div class="ps-chip-row">
+                <label class="ps-pill-check" id="psStatusQuoteLabel" title="멜팅 채팅창 인용구 스타일 (줄 맨 앞에 > 자동 부착)">
+                  <input id="psStatusQuoteChk" type="checkbox" checked />
+                  <span>&gt; 멜팅 인용구</span>
+                </label>
+                <label class="ps-pill-check" id="psStatusColonLabel" title="라벨과 설명 사이에 ' : ' 콜론 넣기">
+                  <input id="psStatusColonChk" type="checkbox" checked />
+                  <span>: 콜론 포함</span>
+                </label>
+                <label class="ps-pill-check" id="psStatusWrapOocLabel" title="2~3턴쯤 AI에게 첫 상태창을 대신 뽑게 할 때만 켜는 1줄 OOC 안내">
+                  <input id="psStatusWrapOocChk" type="checkbox" />
+                  <span>💬 첫 투입 OOC 1줄</span>
                 </label>
               </div>
+              <div class="form-help">기본(OOC 꺼짐)은 2~3턴쯤 AI 직전 답변 수정으로 심을 때, 괄호 <code>(설명)</code> 자리에 현재 장면 내용을 직접 채워 쓰는 용도입니다.</div>
             </div>
           </section>
 
@@ -1447,8 +1125,8 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
               <div class="step-head-left">
                 <span class="step-tag">PREVIEW</span>
                 <div>
-                  <h2 class="step-title">완성된 커스텀 상태창 &amp; 프리셋</h2>
-                  <p class="step-desc">왼쪽 체크에 맞춰 실시간으로 완성됩니다. 자주 쓰는 조합은 프리셋으로 저장해 두세요.</p>
+                  <h2 class="step-title">완성된 상태창 양식 &amp; 프리셋</h2>
+                  <p class="step-desc">체크한 항목이 실시간으로 조합됩니다. 자주 쓰는 조합은 프리셋으로 저장해 두세요.</p>
                 </div>
               </div>
             </div>
@@ -1456,8 +1134,8 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
             <div class="field-group">
               <div class="field-header">
                 <div class="field-label">
-                  <span>완성된 커스텀 상태창 OOC</span>
-                  <span id="psStatusBlockBadge" class="badge ok">0블록</span>
+                  <span id="psStatusOutTitle">완성된 현재 턴 상태창</span>
+                  <span id="psStatusBlockBadge" class="badge ok">0줄</span>
                 </div>
                 <div class="ps-chip-row">
                   <button type="button" class="btn-xs" data-expand-target="psStatusOutput">↕️ 넓게 보기</button>
@@ -1469,7 +1147,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
             </div>
 
             <div class="action-row">
-              <button id="psCopyStatusBtn" type="button" class="btn-success grow">📋 상태창 지시문 복사</button>
+              <button id="psCopyStatusBtn" type="button" class="btn-success grow">📋 상태창 양식 복사</button>
               <button id="psSendStatusToMemoBtn" type="button" class="btn-soft btn-sm">📝 작품 메모장에 추가</button>
             </div>
 
@@ -1478,7 +1156,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
               <span class="field-label">⭐ 내 상태창 조합 프리셋 (전 작품 공용 · 동기화)</span>
             </div>
             <div class="inline-input-row" style="margin-bottom:8px;">
-              <input id="psStatusPresetNameInput" type="text" placeholder="프리셋 이름 (예: 로맨스 덧붙이기 ⭕, 스릴러 풀세팅 ❌)" style="padding:7px 10px;font-size:13px;" />
+              <input id="psStatusPresetNameInput" type="text" placeholder="프리셋 이름 (예: 멜팅 다인챗 5줄, 초경량 시공간)" style="padding:7px 10px;font-size:13px;" />
               <button id="psSaveStatusPresetBtn" type="button" class="btn-soft btn-sm">⭐ 조합 저장</button>
             </div>
             <div id="psStatusPresetList" class="ps-slot-list"></div>
@@ -1924,49 +1602,29 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     `).join('');
   }
 
-  function updateLayoutHint(cfg) {
-    const hint = rootEl.querySelector('#psLayoutHint');
-    if (hint) {
-      const totalCount = (cfg.charFields || []).length +
-        (cfg.customCharField || '').split(',').map((s) => s.trim()).filter(Boolean).length;
-      if (totalCount >= 5 && cfg.layout === 'one-line') {
-        hint.textContent = `💡 현재 인물 항목이 ${totalCount}개입니다. 5개 이상이면 [2줄 카드형]이 모바일·PC 모두 훨씬 깔끔합니다.`;
-      } else if (cfg.layout === 'two-line') {
-        hint.textContent = '▸ 윗줄엔 심리(🎭태도·💭본심·❤️호감), 아랫줄엔 나머지 항목이 카드 형태로 분할됩니다(심리 미선택 시 자동 반반 분할).';
-      } else {
-        hint.textContent = '항목이 2~4개일 때 1인 1줄로 가장 간결하게 출력됩니다.';
-      }
+  function updateStatusDiagnostics(cfg) {
+    const count = getStatusLineCount(cfg);
+    const titleEl = rootEl.querySelector('#psStatusOutTitle');
+    if (titleEl) {
+      titleEl.textContent = cfg.wrapOoc ? '완성된 현재 턴 상태창 (첫 투입 OOC)' : '완성된 현재 턴 상태창 (직접 수정용)';
     }
-
-    const stats = getStatusBlockStats(cfg);
     const badge = rootEl.querySelector('#psStatusBlockBadge');
     if (badge) {
-      if (stats.totalBlocks === 0) {
+      if (count === 0) {
         badge.className = 'badge';
-        badge.textContent = '0블록';
-      } else if (stats.totalBlocks >= 7) {
+        badge.textContent = '0줄';
+      } else if (count >= 6) {
         badge.className = 'badge warn';
-        badge.textContent = `⚠️ ${stats.totalBlocks}블록 (다소 많음)`;
+        badge.textContent = `⚠️ ${count}줄 (다소 많음)`;
       } else {
         badge.className = 'badge ok';
-        badge.textContent = `✅ ${stats.totalBlocks}블록 (적정)`;
+        badge.textContent = `✅ ${count}줄 (적정)`;
       }
     }
-
     const warnBox = rootEl.querySelector('#psStatusWarnBox');
     if (warnBox) {
-      const warns = [];
-      if (stats.totalBlocks >= 7) {
-        warns.push(`현재 ${stats.totalBlocks}개 블록이 켜져 있어요. 10턴 이상 장기 유지가 목적이면 5~6개 이하가 가장 안정적입니다.`);
-      }
-      if (stats.dupMind) {
-        warns.push("인물 칸 '💭본심'과 추가 블록 '[💭 속마음 대비]'가 겹칩니다. 둘 중 하나만 남기면 더 깔끔해요.");
-      }
-      if (stats.dupMulti) {
-        warns.push("다인챗 '🔗케미'와 '⚡견제'가 함께 켜져 있어요. 훈훈·티키타카 위주면 '🔗케미' 하나만 켜도 충분합니다.");
-      }
-      if (warns.length > 0) {
-        warnBox.textContent = `💡 ${warns.join(' / ')}`;
+      if (count >= 6) {
+        warnBox.textContent = `💡 현재 ${count}줄이 켜져 있어요. 멜팅에서 본문 분량을 지키며 안정적으로 유지하려면 4~5줄 이하가 가장 좋습니다.`;
         warnBox.classList.remove('hidden');
       } else {
         warnBox.classList.add('hidden');
@@ -1976,87 +1634,39 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
 
   function renderStatusAndOocSection() {
     const cfg = ensureWorkPluginData().statusBuilder;
+    const selectedSet = new Set(cfg.items || []);
 
-    rootEl.querySelectorAll('[data-ps-st-mode]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.psStMode === cfg.mode);
-    });
-    rootEl.querySelectorAll('[data-ps-st-layout]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.psStLayout === cfg.layout);
-    });
-
-    const stDefs = [
-      { id: 'date', label: '날짜(직전 이어 표기)' },
-      { id: 'time', label: '시각(흐름 반영)' },
-      { id: 'place', label: '장소' }
-    ];
-    rootEl.querySelector('#psSpaceTimeRow').innerHTML = stDefs.map((d) => {
-      const checked = cfg.spaceTime.includes(d.id);
-      return `
-        <label class="ps-pill-check ${checked ? 'checked' : ''}">
-          <input type="checkbox" data-ps-st-spacetime="${d.id}" ${checked ? 'checked' : ''} />
-          <span>${B.escapeHtml(d.label)}</span>
-        </label>
-      `;
-    }).join('');
-
-    rootEl.querySelector('#psCharSectionLabel').textContent = cfg.mode === 'standalone'
-      ? '👤 [인물 상태] 이모지+2글자 라벨'
-      : '🎯 [인물 동향] 이모지+2글자 라벨';
-
-    rootEl.querySelector('#psCharFieldsBox').innerHTML = CHAR_FIELD_GROUPS.map((g) => `
+    rootEl.querySelector('#psStatusItemsBox').innerHTML = STATUS_ITEM_GROUPS.map((g) => `
       <div class="ps-chip-group-row">
         <span class="ps-chip-group-label">${B.escapeHtml(g.group)}</span>
         ${g.items.map((item) => {
-          const checked = cfg.charFields.includes(item.id);
+          const checked = selectedSet.has(item.id);
           return `
-            <label class="ps-pill-check ${checked ? 'checked' : ''}" title="출력 예시: ${B.escapeHtml(item.label)}: (${B.escapeHtml(item.hint)})">
-              <input type="checkbox" data-ps-st-char="${item.id}" ${checked ? 'checked' : ''} />
-              <span>${B.escapeHtml(item.uiLabel)}</span>
+            <label class="ps-pill-check ${checked ? 'checked' : ''}" title="설명: ${B.escapeHtml(item.hint)}">
+              <input type="checkbox" data-ps-st-item="${item.id}" ${checked ? 'checked' : ''} />
+              <span>${B.escapeHtml(item.label)}</span>
             </label>
           `;
         }).join('')}
       </div>
     `).join('');
-    rootEl.querySelector('#psCustomCharFieldInput').value = cfg.customCharField || '';
 
-    rootEl.querySelector('#psExtraBlocksBox').innerHTML = EXTRA_BLOCK_GROUPS.map((g) => `
-      <div class="ps-chip-group-row">
-        <span class="ps-chip-group-label">${B.escapeHtml(g.group)}</span>
-        ${g.items.map((b) => {
-          const checked = cfg.extraBlocks.includes(b.id);
-          return `
-            <label class="ps-pill-check ${checked ? 'checked' : ''}" title="${B.escapeHtml(b.desc)}">
-              <input type="checkbox" data-ps-st-extra="${b.id}" ${checked ? 'checked' : ''} />
-              <span>${B.escapeHtml(b.label)}</span>
-            </label>
-          `;
-        }).join('')}
-      </div>
-    `).join('');
-    rootEl.querySelector('#psCustomExtraBlockInput').value = cfg.customExtraBlock || '';
+    rootEl.querySelector('#psStatusCustomLinesInput').value = cfg.customLines || '';
 
-    const safetyDefs = [
-      { id: 'optExcludeUser', label: '유저 제외' },
-      { id: 'optSceneOnly', label: '현재 장면 캐릭터만' },
-      { id: 'optConcise', label: '항목별 초압축 최신화' }
-    ];
-    rootEl.querySelector('#psSafetyOptionsRow').innerHTML = safetyDefs.map((s) => {
-      const checked = Boolean(cfg[s.id]);
-      return `
-        <label class="ps-pill-check ${checked ? 'checked' : ''}">
-          <input type="checkbox" data-ps-st-safety="${s.id}" ${checked ? 'checked' : ''} />
-          <span>${B.escapeHtml(s.label)}</span>
-        </label>
-      `;
-    }).join('');
+    const quoteChk = rootEl.querySelector('#psStatusQuoteChk');
+    quoteChk.checked = Boolean(cfg.useQuote);
+    rootEl.querySelector('#psStatusQuoteLabel').classList.toggle('checked', quoteChk.checked);
 
-    rootEl.querySelector('#psStatusPosition').value = cfg.position || 'bottom';
-    const wrapChk = rootEl.querySelector('#psWrapCodeChk');
-    wrapChk.checked = Boolean(cfg.wrapCode);
-    rootEl.querySelector('#psWrapCodeLabel').classList.toggle('checked', wrapChk.checked);
+    const colonChk = rootEl.querySelector('#psStatusColonChk');
+    colonChk.checked = Boolean(cfg.useColon);
+    rootEl.querySelector('#psStatusColonLabel').classList.toggle('checked', colonChk.checked);
 
-    updateLayoutHint(cfg);
-    rootEl.querySelector('#psStatusOutput').value = buildStatusInstruction(cfg);
+    const oocChk = rootEl.querySelector('#psStatusWrapOocChk');
+    oocChk.checked = Boolean(cfg.wrapOoc);
+    rootEl.querySelector('#psStatusWrapOocLabel').classList.toggle('checked', oocChk.checked);
+
+    updateStatusDiagnostics(cfg);
+    rootEl.querySelector('#psStatusOutput').value = buildStatusTemplate(cfg);
     renderStatusPresets();
 
     const oocGrid = rootEl.querySelector('#psOocCheckGrid');
@@ -2080,11 +1690,17 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
       container.innerHTML = '<div class="ps-empty">저장된 상태창 프리셋이 없습니다. 자주 쓰는 조합을 저장해 두면 새 방에서 1초 만에 꺼내 쓸 수 있어요.</div>';
       return;
     }
-    container.innerHTML = list.map((item, idx) => `
+    container.innerHTML = list.map((item, idx) => {
+      let badgeLabel = '이전 양식';
+      if (item.cfg && item.cfg.version === 2) {
+        const cnt = getStatusLineCount(item.cfg);
+        badgeLabel = `${item.cfg.wrapOoc ? '💬 OOC' : '> 직접수정'} · ${cnt}줄`;
+      }
+      return `
       <div class="ps-slot-card">
         <div class="ps-slot-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="badge">${item.cfg?.mode === 'standalone' ? '❌ 풀세팅' : '⭕ 덧붙이기'}</span>
+            <span class="badge">${B.escapeHtml(badgeLabel)}</span>
             <strong style="font-size:13px;">${B.escapeHtml(item.label)}</strong>
           </div>
           <div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap;">
@@ -2097,7 +1713,8 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         </div>
         <div class="ps-slot-body">${B.escapeHtml(item.text)}</div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function rebuildOocPreview(changedId = null) {
@@ -2522,137 +2139,75 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     const syncStatusFromDom = (syncMode = 'immediate') => {
       const cfg = ensureWorkPluginData().statusBuilder;
 
-      const spaceTime = [];
-      rootEl.querySelectorAll('[data-ps-st-spacetime]').forEach((chk) => {
+      const items = [];
+      rootEl.querySelectorAll('[data-ps-st-item]').forEach((chk) => {
         const wrap = chk.closest('.ps-pill-check');
         if (wrap) wrap.classList.toggle('checked', chk.checked);
-        if (chk.checked) spaceTime.push(chk.dataset.psStSpacetime);
+        if (chk.checked) items.push(chk.dataset.psStItem);
       });
-      cfg.spaceTime = spaceTime;
+      cfg.items = items;
+      cfg.customLines = rootEl.querySelector('#psStatusCustomLinesInput').value;
 
-      const charFields = [];
-      rootEl.querySelectorAll('[data-ps-st-char]').forEach((chk) => {
-        const wrap = chk.closest('.ps-pill-check');
-        if (wrap) wrap.classList.toggle('checked', chk.checked);
-        if (chk.checked) charFields.push(chk.dataset.psStChar);
-      });
-      cfg.charFields = charFields;
-      cfg.customCharField = rootEl.querySelector('#psCustomCharFieldInput').value;
+      const quoteChk = rootEl.querySelector('#psStatusQuoteChk');
+      cfg.useQuote = quoteChk.checked;
+      rootEl.querySelector('#psStatusQuoteLabel').classList.toggle('checked', quoteChk.checked);
 
-      const extraBlocks = [];
-      rootEl.querySelectorAll('[data-ps-st-extra]').forEach((chk) => {
-        const wrap = chk.closest('.ps-pill-check');
-        if (wrap) wrap.classList.toggle('checked', chk.checked);
-        if (chk.checked) extraBlocks.push(chk.dataset.psStExtra);
-      });
-      cfg.extraBlocks = extraBlocks;
-      cfg.customExtraBlock = rootEl.querySelector('#psCustomExtraBlockInput').value;
+      const colonChk = rootEl.querySelector('#psStatusColonChk');
+      cfg.useColon = colonChk.checked;
+      rootEl.querySelector('#psStatusColonLabel').classList.toggle('checked', colonChk.checked);
 
-      rootEl.querySelectorAll('[data-ps-st-safety]').forEach((chk) => {
-        const wrap = chk.closest('.ps-pill-check');
-        if (wrap) wrap.classList.toggle('checked', chk.checked);
-        cfg[chk.dataset.psStSafety] = chk.checked;
-      });
+      const oocChk = rootEl.querySelector('#psStatusWrapOocChk');
+      cfg.wrapOoc = oocChk.checked;
+      rootEl.querySelector('#psStatusWrapOocLabel').classList.toggle('checked', oocChk.checked);
 
-      cfg.position = rootEl.querySelector('#psStatusPosition').value;
-      const wrapChk = rootEl.querySelector('#psWrapCodeChk');
-      cfg.wrapCode = wrapChk.checked;
-      rootEl.querySelector('#psWrapCodeLabel').classList.toggle('checked', wrapChk.checked);
-
-      updateLayoutHint(cfg);
-      rootEl.querySelector('#psStatusOutput').value = buildStatusInstruction(cfg);
+      updateStatusDiagnostics(cfg);
+      rootEl.querySelector('#psStatusOutput').value = buildStatusTemplate(cfg);
       B.saveState(false, syncMode);
     };
 
     rootEl.addEventListener('click', (e) => {
-      const modeBtn = e.target.closest('[data-ps-st-mode]');
-      if (modeBtn) {
-        const nextMode = modeBtn.dataset.psStMode;
-        const cfg = ensureWorkPluginData().statusBuilder;
-        if (cfg.mode !== nextMode) {
-          const wasDefaultAppend = arraysEqualUnordered(cfg.charFields, DEFAULT_APPEND_FIELDS);
-          const wasDefaultStandalone = arraysEqualUnordered(cfg.charFields, DEFAULT_STANDALONE_FIELDS);
-          cfg.mode = nextMode;
-          if (nextMode === 'standalone' && wasDefaultAppend) {
-            cfg.charFields = [...DEFAULT_STANDALONE_FIELDS];
-            cfg.layout = 'two-line';
-          } else if (nextMode === 'append' && wasDefaultStandalone) {
-            cfg.charFields = [...DEFAULT_APPEND_FIELDS];
-            cfg.layout = 'one-line';
-          }
-          B.saveState(false, 'immediate');
-          renderStatusAndOocSection();
-        }
-        return;
-      }
-
-      const layoutBtn = e.target.closest('[data-ps-st-layout]');
-      if (layoutBtn) {
-        const cfg = ensureWorkPluginData().statusBuilder;
-        cfg.layout = layoutBtn.dataset.psStLayout;
-        B.saveState(false, 'immediate');
-        renderStatusAndOocSection();
-        return;
-      }
-
       const recipeBtn = e.target.closest('[data-ps-st-recipe]');
-      if (recipeBtn) {
-        const recipe = recipeBtn.dataset.psStRecipe;
-        const cfg = ensureWorkPluginData().statusBuilder;
-        const baseFields = cfg.mode === 'standalone'
-          ? [...DEFAULT_STANDALONE_FIELDS]
-          : [...DEFAULT_APPEND_FIELDS];
-
-        cfg.spaceTime = ['date', 'time', 'place'];
-        if (recipe === 'basic') {
-          cfg.charFields = baseFields;
-          cfg.extraBlocks = ['atmosphere'];
-          cfg.layout = cfg.charFields.length >= 5 ? 'two-line' : 'one-line';
-        } else if (recipe === 'romance') {
-          cfg.charFields = [...new Set([...baseFields, 'mind', 'affection'])];
-          cfg.extraBlocks = ['atmosphere', 'swallowed', 'patience'];
-          cfg.layout = cfg.charFields.length >= 5 ? 'two-line' : 'one-line';
-        } else if (recipe === 'thriller') {
-          cfg.charFields = [...new Set([...baseFields, 'alert', 'clueItem'])];
-          cfg.extraBlocks = ['atmosphere', 'clueThreat', 'keyProps'];
-          cfg.layout = cfg.charFields.length >= 5 ? 'two-line' : 'one-line';
-        } else if (recipe === 'multi') {
-          cfg.charFields = [...new Set([...baseFields, 'chemi'])];
-          cfg.extraBlocks = ['atmosphere', 'offscreen'];
-          cfg.layout = cfg.charFields.length >= 5 ? 'two-line' : 'one-line';
-        } else if (recipe === 'fun') {
-          cfg.extraBlocks = [...new Set([...cfg.extraBlocks, 'viewer', 'aiCookie'])];
-        }
-        B.saveState(false, 'immediate');
-        renderStatusAndOocSection();
-        B.showToast('추천 조합을 적용했습니다!');
-      }
+      if (!recipeBtn) return;
+      const list = STATUS_RECIPES[recipeBtn.dataset.psStRecipe];
+      if (!list) return;
+      const cfg = ensureWorkPluginData().statusBuilder;
+      cfg.items = [...list];
+      B.saveState(false, 'immediate');
+      renderStatusAndOocSection();
+      B.showToast('추천 조합을 적용했습니다!');
     });
 
-    rootEl.querySelector('#psSpaceTimeRow').addEventListener('change', () => syncStatusFromDom('immediate'));
-    rootEl.querySelector('#psCharFieldsBox').addEventListener('change', () => syncStatusFromDom('immediate'));
-    rootEl.querySelector('#psCustomCharFieldInput').addEventListener('input', () => syncStatusFromDom('debounce'));
-    rootEl.querySelector('#psExtraBlocksBox').addEventListener('change', () => syncStatusFromDom('immediate'));
-    rootEl.querySelector('#psCustomExtraBlockInput').addEventListener('input', () => syncStatusFromDom('debounce'));
-    rootEl.querySelector('#psSafetyOptionsRow').addEventListener('change', () => syncStatusFromDom('immediate'));
-    rootEl.querySelector('#psStatusPosition').addEventListener('change', () => syncStatusFromDom('immediate'));
-    rootEl.querySelector('#psWrapCodeChk').addEventListener('change', () => syncStatusFromDom('immediate'));
+    rootEl.querySelector('#psClearStatusItemsBtn').addEventListener('click', () => {
+      const cfg = ensureWorkPluginData().statusBuilder;
+      if ((cfg.items || []).length === 0 && !(cfg.customLines || '').trim()) return;
+      cfg.items = [];
+      cfg.customLines = '';
+      B.saveState(false, 'immediate');
+      renderStatusAndOocSection();
+      B.showToast('선택된 상태창 항목을 모두 해제했습니다.');
+    });
+
+    rootEl.querySelector('#psStatusItemsBox').addEventListener('change', () => syncStatusFromDom('immediate'));
+    rootEl.querySelector('#psStatusCustomLinesInput').addEventListener('input', () => syncStatusFromDom('debounce'));
+    rootEl.querySelector('#psStatusQuoteChk').addEventListener('change', () => syncStatusFromDom('immediate'));
+    rootEl.querySelector('#psStatusColonChk').addEventListener('change', () => syncStatusFromDom('immediate'));
+    rootEl.querySelector('#psStatusWrapOocChk').addEventListener('change', () => syncStatusFromDom('immediate'));
 
     rootEl.querySelector('#psRebuildStatusBtn').addEventListener('click', () => {
       syncStatusFromDom('none');
-      B.showToast('현재 체크 설정대로 상태창 지시문을 재생성했습니다.');
+      B.showToast('현재 체크 설정대로 상태창 양식을 재생성했습니다.');
     });
 
     rootEl.querySelector('#psCopyStatusBtn').addEventListener('click', async () => {
       const text = rootEl.querySelector('#psStatusOutput').value.trim();
-      if (!text) return B.showToast('복사할 상태창 지시문이 비어 있습니다.', 'error');
+      if (!text || text.startsWith('(표시할 상태창')) return B.showToast('복사할 상태창 양식이 비어 있습니다.', 'error');
       const ok = await B.copyToClipboard(text);
-      B.showToast(ok ? '커스텀 상태창 지시문을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+      B.showToast(ok ? '현재 턴 상태창 양식을 복사했습니다!' : '복사에 실패했습니다.', ok ? 'success' : 'error');
     });
 
     rootEl.querySelector('#psSendStatusToMemoBtn').addEventListener('click', () => {
       const text = rootEl.querySelector('#psStatusOutput').value.trim();
-      if (!text) return B.showToast('추가할 상태창 지시문이 비어 있습니다.', 'error');
+      if (!text || text.startsWith('(표시할 상태창')) return B.showToast('추가할 상태창 양식이 비어 있습니다.', 'error');
       const work = B.getActiveWork();
       work.memo = work.memo && work.memo.trim() ? `${work.memo.trim()}\n\n${text}` : text;
       const memoEl = document.getElementById('workMemoInput');
@@ -2664,11 +2219,11 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
 
     const saveCurrentStatusPreset = () => {
       const text = rootEl.querySelector('#psStatusOutput').value.trim();
-      if (!text) return B.showToast('저장할 상태창 지시문이 비어 있습니다.', 'error');
+      if (!text || text.startsWith('(표시할 상태창')) return B.showToast('저장할 상태창 양식이 비어 있습니다.', 'error');
       const cfg = ensureWorkPluginData().statusBuilder;
       const nameInput = rootEl.querySelector('#psStatusPresetNameInput');
       const customName = nameInput.value.trim();
-      const autoLabel = `${cfg.mode === 'standalone' ? '풀세팅' : '덧붙이기'} · ${cfg.layout === 'two-line' ? '2줄카드' : '1줄형'}`;
+      const autoLabel = `${cfg.wrapOoc ? 'OOC' : '직접수정'} · ${getStatusLineCount(cfg)}줄`;
       const label = customName || autoLabel;
 
       const list = ensureGlobalStatusPresets();
@@ -2705,14 +2260,14 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         const ok = await B.copyToClipboard(item.text);
         B.showToast(ok ? `"${item.label}" 복사 완료!` : '복사에 실패했습니다.', ok ? 'success' : 'error');
       } else if (act === 'load') {
-        if (item.cfg) {
+        if (item.cfg && item.cfg.version === 2) {
           ensureWorkPluginData().statusBuilder = JSON.parse(JSON.stringify(item.cfg));
           renderStatusAndOocSection();
         } else {
           rootEl.querySelector('#psStatusOutput').value = item.text;
         }
         B.saveState(false, 'immediate');
-        B.showToast(`"${item.label}" 조합을 최신 양식으로 불러왔습니다!`);
+        B.showToast(`"${item.label}" 프리셋을 불러왔습니다!`);
       } else if (act === 'delete') {
         B.getState().pluginData.statusPresets = list.filter((x) => x.id !== item.id);
         B.saveState(false, 'immediate');
