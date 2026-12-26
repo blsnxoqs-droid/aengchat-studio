@@ -1013,51 +1013,7 @@
     outline: 1.5px dashed var(--primary);
   }
 
-  /* 사용자 지정색 테마 UI */
-  .theme-mode-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .theme-mode-btn {
-    padding: 10px 12px;
-    border: 1.5px solid var(--border);
-    background: var(--surface-sub);
-    color: var(--text-sub);
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    text-align: left;
-    white-space: normal;
-  }
-  .theme-mode-btn small { font-size: 11px; font-weight: 500; color: var(--text-muted); }
-  .theme-mode-btn.active {
-    background: var(--primary-soft);
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-  .theme-mode-btn.active small { color: var(--primary); opacity: 0.85; }
-  .swatch-row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 6px;
-  }
-  .swatch-btn {
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    gap: 6px;
-  }
-  .swatch-btn.active {
-    border-color: var(--primary);
-    background: var(--primary-soft);
-    color: var(--primary);
-  }
+  /* 사용자 지정색 테마 UI (감성 풀 커스텀 + 내 테마 보관함) */
   .swatch-dot {
     width: 14px;
     height: 14px;
@@ -1087,7 +1043,58 @@
     border-color: var(--primary);
     box-shadow: 0 0 0 2px var(--primary-soft);
   }
-  .full-preset-dots { display: flex; gap: 4px; }
+  .full-preset-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+  .saved-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .saved-theme-card {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-sub);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+  }
+  .saved-theme-card:hover { background: var(--surface-hover); }
+  .saved-theme-card.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 2px var(--primary-soft);
+  }
+  .saved-theme-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .saved-theme-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .saved-theme-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .saved-theme-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 12px;
+    text-align: center;
+    border: 1px dashed var(--border-strong);
+    border-radius: 9px;
+    grid-column: 1 / -1;
+  }
   .color-picker-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1116,7 +1123,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   @media (max-width: 640px) {
-    .theme-mode-switch, .color-picker-grid { grid-template-columns: 1fr; }
+    .color-picker-grid { grid-template-columns: 1fr; }
   }
   /* 공용 반응형 3열 폼 그리드 & 통일 검색창 (전 탭 공용) */
   .studio-form-grid-3 {
@@ -1419,34 +1426,27 @@
         </div>
       </div>
 
-      <!-- Tab: Custom Theme -->
+      <!-- Tab: Custom Theme (감성 풀 커스텀 통일 + 내 테마 프리셋 보관함) -->
       <div id="tab-theme" class="settings-tab-panel hidden">
         <div class="form-row">
-          <label>테마 커스텀 방식</label>
-          <div class="theme-mode-switch">
-            <button type="button" class="theme-mode-btn" data-theme-mode="accent">
-              <span>1. 포인트 컬러만 변경</span>
-              <small>기본 라이트·다크 배경 유지 + 버튼·강조색만 취향대로</small>
-            </button>
-            <button type="button" class="theme-mode-btn" data-theme-mode="full">
-              <span>2. 감성 풀 커스텀 (배경·카드·역할색)</span>
-              <small>배경·카드·역할별 버튼색 자유 조합 + 글자 명암 자동 보정</small>
-            </button>
-          </div>
-        </div>
-
-        <div id="themeAccentSection" class="form-row">
-          <label>추천 포인트 컬러</label>
-          <div id="themeAccentSwatches" class="swatch-row"></div>
-        </div>
-
-        <div id="themeFullSection" class="form-row hidden">
-          <label>감성 테마 프리셋</label>
+          <label>기본 감성 테마 프리셋</label>
           <div id="themeFullPresets" class="full-preset-grid"></div>
         </div>
 
         <div class="form-row">
-          <label>직접 색상 찍기 (컬러 피커 · 실시간 반영 &amp; 클라우드 동기화)</label>
+          <div class="field-header" style="margin-bottom:6px;">
+            <label style="margin:0;">⭐ 내 커스텀 테마 보관함 (클라우드 동기화)</label>
+            <span id="savedThemeCountBadge" class="badge">0개</span>
+          </div>
+          <div class="inline-input-row">
+            <input id="customThemeNameInput" type="text" placeholder="내 테마 이름 (예: 새벽 라벤더, 크림 모카)" maxlength="30" />
+            <button id="saveCustomThemePresetBtn" type="button" class="btn-primary btn-sm">⭐ 내 테마로 저장</button>
+          </div>
+          <div id="mySavedThemesGrid" class="saved-theme-grid"></div>
+        </div>
+
+        <div class="form-row">
+          <label>직접 색상 찍기 (배경 · 카드 · 포인트 · 실시간 반영)</label>
           <div class="color-picker-grid">
             <div class="color-picker-box">
               <label for="themePrimaryColor">포인트(강조) 색</label>
@@ -1455,14 +1455,14 @@
                 <input id="themePrimaryHex" type="text" value="#4f46e5" maxlength="7" />
               </div>
             </div>
-            <div class="color-picker-box" id="themeBgPickerWrap">
+            <div class="color-picker-box">
               <label for="themeBgColor">전체 배경 색</label>
               <div class="color-picker-row">
                 <input id="themeBgColor" type="color" value="#f4f6fb" />
                 <input id="themeBgHex" type="text" value="#f4f6fb" maxlength="7" />
               </div>
             </div>
-            <div class="color-picker-box" id="themeSurfacePickerWrap">
+            <div class="color-picker-box">
               <label for="themeSurfaceColor">카드 · 사이드바 색</label>
               <div class="color-picker-row">
                 <input id="themeSurfaceColor" type="color" value="#ffffff" />
@@ -1505,7 +1505,7 @@
         </div>
 
         <div class="action-row" style="margin-top:16px;">
-          <button id="saveCustomThemeBtn" type="button" class="btn-primary btn-sm">💾 현재 테마 저장 (클라우드 동기화)</button>
+          <button id="saveCustomThemeBtn" type="button" class="btn-primary btn-sm">💾 현재 테마 적용·동기화</button>
           <button id="resetCustomThemeBtn" type="button" class="btn-sm">↩️ 기본 테마로 복원</button>
         </div>
       </div>
@@ -2095,7 +2095,6 @@
 
   const DEFAULT_CUSTOM_THEME = {
     enabled: false,
-    mode: 'accent', // 'accent' | 'full'
     presetId: 'default',
     primary: '#4f46e5',
     bg: '#f4f6fb',
@@ -2104,17 +2103,6 @@
     warn: '',
     danger: ''
   };
-
-  const THEME_ACCENT_PRESETS = [
-    { id: 'indigo', name: '인디고', primary: '#4f46e5' },
-    { id: 'rose', name: '로즈', primary: '#e11d48' },
-    { id: 'lavender', name: '라벤더', primary: '#7c3aed' },
-    { id: 'pink', name: '소프트 핑크', primary: '#db2777' },
-    { id: 'sage', name: '세이지', primary: '#059669' },
-    { id: 'coral', name: '코랄', primary: '#ea580c' },
-    { id: 'sky', name: '스카이', primary: '#0284c7' },
-    { id: 'mocha', name: '모카', primary: '#92400e' }
-  ];
 
   const THEME_FULL_PRESETS = [
     { id: 'warm-cream', name: '🍨 웜 크림', bg: '#f8f3eb', surface: '#fffdf9', primary: '#b45309', success: '#4d7c0f', warn: '#d97706', danger: '#b91c1c' },
@@ -2381,6 +2369,7 @@
       updatedAt: 0,
       theme: 'light',
       customTheme: { ...DEFAULT_CUSTOM_THEME },
+      savedThemes: [],
       sidebarCollapsed: false,
       activeWorkId: firstWorkId,
       pluginData: {},
@@ -2518,6 +2507,7 @@
       updatedAt: Number(raw.updatedAt || 0),
       theme: raw.theme === 'dark' ? 'dark' : 'light',
       customTheme: normalizeCustomTheme(raw.customTheme),
+      savedThemes: normalizeSavedThemes(raw.savedThemes),
       sidebarCollapsed: Boolean(raw.sidebarCollapsed),
       activeWorkId,
       pluginData: (raw.pluginData && typeof raw.pluginData === 'object' && !Array.isArray(raw.pluginData)) ? raw.pluginData : {},
@@ -2665,6 +2655,7 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
 
     applyTheme();
+    renderThemeSettingsUI();
     renderApiStatus();
     renderSidebarList();
     renderActiveWork();
@@ -2883,7 +2874,6 @@
     const src = raw && typeof raw === 'object' ? raw : {};
     return {
       enabled: Boolean(src.enabled),
-      mode: src.mode === 'full' ? 'full' : 'accent',
       presetId: String(src.presetId || 'default'),
       primary: isValidHex(src.primary) ? src.primary : DEFAULT_CUSTOM_THEME.primary,
       bg: isValidHex(src.bg) ? src.bg : DEFAULT_CUSTOM_THEME.bg,
@@ -2892,6 +2882,29 @@
       warn: isValidHex(src.warn) ? src.warn : '',
       danger: isValidHex(src.danger) ? src.danger : ''
     };
+  }
+
+  function normalizeSavedThemes(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const item of rawList) {
+      if (!item || typeof item !== 'object') continue;
+      const id = String(item.id || uid('ct'));
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        id,
+        name: String(item.name || '내 테마').trim().slice(0, 30) || '내 테마',
+        primary: isValidHex(item.primary) ? item.primary : DEFAULT_CUSTOM_THEME.primary,
+        bg: isValidHex(item.bg) ? item.bg : DEFAULT_CUSTOM_THEME.bg,
+        surface: isValidHex(item.surface) ? item.surface : DEFAULT_CUSTOM_THEME.surface,
+        success: isValidHex(item.success) ? item.success : '',
+        warn: isValidHex(item.warn) ? item.warn : '',
+        danger: isValidHex(item.danger) ? item.danger : ''
+      });
+    }
+    return out;
   }
 
   function hexToRgb(hex) {
@@ -2937,6 +2950,15 @@
     root.style.setProperty(`--${name}-contrast`, getLuminance(hex) > 0.48 ? '#0f172a' : '#ffffff');
   }
 
+  function getBaseThemeColors() {
+    const isDark = appState.theme === 'dark';
+    return {
+      primary: isDark ? '#818cf8' : '#4f46e5',
+      bg: isDark ? '#0f172a' : '#f4f6fb',
+      surface: isDark ? '#1e293b' : '#ffffff'
+    };
+  }
+
   function applyTheme() {
     const root = document.documentElement;
     CUSTOM_THEME_VARS.forEach((v) => root.style.removeProperty(v));
@@ -2945,7 +2967,7 @@
     appState.customTheme = ct;
 
     let effectiveDark = appState.theme === 'dark';
-    if (ct.enabled && ct.mode === 'full') {
+    if (ct.enabled) {
       effectiveDark = getLuminance(ct.surface) < 0.35;
       root.setAttribute('data-theme', effectiveDark ? 'dark' : 'light');
 
@@ -2964,46 +2986,34 @@
       root.style.setProperty('--primary-soft', `rgba(${pr}, ${pg}, ${pb}, ${effectiveDark ? 0.19 : 0.12})`);
       root.style.setProperty('--primary-border', `rgba(${pr}, ${pg}, ${pb}, ${effectiveDark ? 0.42 : 0.32})`);
       root.style.setProperty('--primary-contrast', getLuminance(ct.primary) > 0.48 ? '#0f172a' : '#ffffff');
-    } else {
-      root.setAttribute('data-theme', appState.theme);
-      if (ct.enabled) {
-        const [pr, pg, pb] = hexToRgb(ct.primary);
-        root.style.setProperty('--primary', ct.primary);
-        root.style.setProperty('--primary-hover', effectiveDark ? mixHex(ct.primary, '#ffffff', 0.14) : mixHex(ct.primary, '#000000', 0.14));
-        root.style.setProperty('--primary-soft', `rgba(${pr}, ${pg}, ${pb}, ${effectiveDark ? 0.19 : 0.11})`);
-        root.style.setProperty('--primary-border', `rgba(${pr}, ${pg}, ${pb}, ${effectiveDark ? 0.42 : 0.32})`);
-        root.style.setProperty('--primary-contrast', getLuminance(ct.primary) > 0.48 ? '#0f172a' : '#ffffff');
-      }
-    }
-    if (ct.enabled) {
+
       applyRoleColor(root, 'success', ct.success, effectiveDark);
       applyRoleColor(root, 'warn', ct.warn, effectiveDark);
       applyRoleColor(root, 'danger', ct.danger, effectiveDark);
+    } else {
+      root.setAttribute('data-theme', appState.theme);
     }
     document.getElementById('themeToggleBtn').textContent = effectiveDark ? '☀️' : '🌙';
   }
 
   function renderThemeSettingsUI() {
     const ct = normalizeCustomTheme(appState.customTheme);
-    document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.themeMode === ct.mode);
-    });
-    document.getElementById('themeAccentSection').classList.toggle('hidden', ct.mode !== 'accent');
-    document.getElementById('themeFullSection').classList.toggle('hidden', ct.mode !== 'full');
-    document.getElementById('themeBgPickerWrap').classList.toggle('hidden', ct.mode !== 'full');
-    document.getElementById('themeSurfacePickerWrap').classList.toggle('hidden', ct.mode !== 'full');
-
+    const base = getBaseThemeColors();
     const isDarkNow = document.documentElement.getAttribute('data-theme') === 'dark';
-    const effSuccess = ct.success || (isDarkNow ? '#34d399' : '#059669');
-    const effWarn = ct.warn || (isDarkNow ? '#fbbf24' : '#d97706');
-    const effDanger = ct.danger || (isDarkNow ? '#f87171' : '#dc2626');
 
-    document.getElementById('themePrimaryColor').value = ct.primary;
-    document.getElementById('themePrimaryHex').value = ct.primary;
-    document.getElementById('themeBgColor').value = ct.bg;
-    document.getElementById('themeBgHex').value = ct.bg;
-    document.getElementById('themeSurfaceColor').value = ct.surface;
-    document.getElementById('themeSurfaceHex').value = ct.surface;
+    const dispPrimary = ct.enabled ? ct.primary : base.primary;
+    const dispBg = ct.enabled ? ct.bg : base.bg;
+    const dispSurface = ct.enabled ? ct.surface : base.surface;
+    const effSuccess = (ct.enabled && ct.success) || (isDarkNow ? '#34d399' : '#059669');
+    const effWarn = (ct.enabled && ct.warn) || (isDarkNow ? '#fbbf24' : '#d97706');
+    const effDanger = (ct.enabled && ct.danger) || (isDarkNow ? '#f87171' : '#dc2626');
+
+    document.getElementById('themePrimaryColor').value = dispPrimary;
+    document.getElementById('themePrimaryHex').value = dispPrimary;
+    document.getElementById('themeBgColor').value = dispBg;
+    document.getElementById('themeBgHex').value = dispBg;
+    document.getElementById('themeSurfaceColor').value = dispSurface;
+    document.getElementById('themeSurfaceHex').value = dispSurface;
     document.getElementById('themeSuccessColor').value = effSuccess;
     document.getElementById('themeSuccessHex').value = effSuccess;
     document.getElementById('themeWarnColor').value = effWarn;
@@ -3011,15 +3021,8 @@
     document.getElementById('themeDangerColor').value = effDanger;
     document.getElementById('themeDangerHex').value = effDanger;
 
-    document.getElementById('themeAccentSwatches').innerHTML = THEME_ACCENT_PRESETS.map((p) => `
-      <button type="button" class="swatch-btn ${ct.enabled && ct.mode === 'accent' && ct.primary.toLowerCase() === p.primary.toLowerCase() ? 'active' : ''}" data-accent-preset="${p.id}">
-        <span class="swatch-dot" style="background:${p.primary};"></span>
-        <span>${p.name}</span>
-      </button>
-    `).join('');
-
     document.getElementById('themeFullPresets').innerHTML = THEME_FULL_PRESETS.map((p) => `
-      <button type="button" class="full-preset-card ${ct.enabled && ct.mode === 'full' && ct.presetId === p.id ? 'active' : ''}" data-full-preset="${p.id}">
+      <button type="button" class="full-preset-card ${ct.enabled && ct.presetId === p.id ? 'active' : ''}" data-full-preset="${p.id}">
         <strong style="font-size:12.5px;">${p.name}</strong>
         <div class="full-preset-dots">
           <span class="swatch-dot" style="background:${p.bg};"></span>
@@ -3029,6 +3032,36 @@
         </div>
       </button>
     `).join('');
+
+    const saved = Array.isArray(appState.savedThemes) ? appState.savedThemes : [];
+    const countBadge = document.getElementById('savedThemeCountBadge');
+    if (countBadge) countBadge.textContent = `${saved.length}개`;
+
+    const savedGrid = document.getElementById('mySavedThemesGrid');
+    if (savedGrid) {
+      if (saved.length === 0) {
+        savedGrid.innerHTML = '<div class="saved-theme-empty">아직 저장된 내 테마가 없습니다. 아래에서 색상을 조합한 뒤 이름을 적어 [⭐ 내 테마로 저장]을 눌러보세요.</div>';
+      } else {
+        savedGrid.innerHTML = saved.map((item) => {
+          const isActive = ct.enabled && ct.presetId === item.id;
+          const dots = [item.bg, item.surface, item.primary, item.success, item.warn, item.danger].filter(Boolean);
+          return `
+            <div class="saved-theme-card ${isActive ? 'active' : ''}" data-saved-theme-apply="${item.id}" title="클릭해서 '${escapeHtml(item.name)}' 테마 적용">
+              <div class="saved-theme-head">
+                <span class="saved-theme-name">${escapeHtml(item.name)}</span>
+                <div class="saved-theme-actions">
+                  <button type="button" class="icon-btn" data-saved-theme-overwrite="${item.id}" title="현재 색상으로 덮어쓰기">💾</button>
+                  <button type="button" class="icon-btn danger" data-saved-theme-delete="${item.id}" title="삭제">🗑️</button>
+                </div>
+              </div>
+              <div class="full-preset-dots">
+                ${dots.map((hex) => `<span class="swatch-dot" style="background:${hex};"></span>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
   }
 
   function applySidebarState() {
@@ -3847,7 +3880,7 @@
     document.getElementById('quickSyncBtn').addEventListener('click', () => pullFromCloud({ force: false, silent: false }));
     document.getElementById('settingsBtn').addEventListener('click', () => openSettingsModal('tab-api'));
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
-      if (appState.customTheme && appState.customTheme.enabled && appState.customTheme.mode === 'full') {
+      if (appState.customTheme && appState.customTheme.enabled) {
         const isCurrDark = getLuminance(appState.customTheme.surface) < 0.35;
         appState.customTheme.enabled = false;
         appState.theme = isCurrDark ? 'light' : 'dark';
@@ -4468,35 +4501,129 @@
     // Theme Quick Button & Settings Tab Events
     document.getElementById('openThemeSettingsBtn').addEventListener('click', () => openSettingsModal('tab-theme'));
 
-    document.getElementById('tab-theme').addEventListener('click', (e) => {
-      const modeBtn = e.target.closest('[data-theme-mode]');
-      if (modeBtn) {
-        appState.customTheme.mode = modeBtn.dataset.themeMode;
-        appState.customTheme.enabled = true;
-        applyTheme();
-        renderThemeSettingsUI();
-        saveState(false, 'debounce');
-        return;
+    const getEffectiveCustomColors = () => {
+      const ct = normalizeCustomTheme(appState.customTheme);
+      const base = getBaseThemeColors();
+      return {
+        primary: ct.enabled ? ct.primary : base.primary,
+        bg: ct.enabled ? ct.bg : base.bg,
+        surface: ct.enabled ? ct.surface : base.surface,
+        success: ct.enabled ? ct.success : '',
+        warn: ct.enabled ? ct.warn : '',
+        danger: ct.enabled ? ct.danger : ''
+      };
+    };
+
+    const ensureCustomSeeded = () => {
+      if (!appState.customTheme.enabled) {
+        const base = getBaseThemeColors();
+        appState.customTheme = {
+          enabled: true,
+          presetId: 'custom',
+          primary: base.primary,
+          bg: base.bg,
+          surface: base.surface,
+          success: '',
+          warn: '',
+          danger: ''
+        };
       }
-      const accBtn = e.target.closest('[data-accent-preset]');
-      if (accBtn) {
-        const p = THEME_ACCENT_PRESETS.find((x) => x.id === accBtn.dataset.accentPreset);
-        if (!p) return;
-        appState.customTheme = { ...appState.customTheme, enabled: true, mode: 'accent', presetId: p.id, primary: p.primary };
-        applyTheme();
-        renderThemeSettingsUI();
-        saveState(false, 'debounce');
-        return;
-      }
+    };
+
+    document.getElementById('tab-theme').addEventListener('click', async (e) => {
       const fullBtn = e.target.closest('[data-full-preset]');
       if (fullBtn) {
         const p = THEME_FULL_PRESETS.find((x) => x.id === fullBtn.dataset.fullPreset);
         if (!p) return;
-        appState.customTheme = { enabled: true, mode: 'full', presetId: p.id, primary: p.primary, bg: p.bg, surface: p.surface, success: p.success || '', warn: p.warn || '', danger: p.danger || '' };
+        appState.customTheme = { enabled: true, presetId: p.id, primary: p.primary, bg: p.bg, surface: p.surface, success: p.success || '', warn: p.warn || '', danger: p.danger || '' };
         applyTheme();
         renderThemeSettingsUI();
         saveState(false, 'debounce');
+        return;
       }
+
+      const overwriteBtn = e.target.closest('[data-saved-theme-overwrite]');
+      if (overwriteBtn) {
+        e.stopPropagation();
+        const id = overwriteBtn.dataset.savedThemeOverwrite;
+        const list = Array.isArray(appState.savedThemes) ? appState.savedThemes : [];
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        const cur = getEffectiveCustomColors();
+        Object.assign(target, cur);
+        appState.customTheme = { enabled: true, presetId: target.id, ...cur };
+        applyTheme();
+        renderThemeSettingsUI();
+        saveState(false, 'immediate');
+        showToast(`"${target.name}" 테마를 현재 색상으로 덮어썼습니다!`, 'success');
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-saved-theme-delete]');
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.dataset.savedThemeDelete;
+        const list = Array.isArray(appState.savedThemes) ? appState.savedThemes : [];
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        const ok = await showConfirm(`"${target.name}" 저장 테마를 삭제할까요?`, {
+          title: '내 테마 삭제',
+          okText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        appState.savedThemes = list.filter((x) => x.id !== id);
+        if (appState.customTheme.presetId === id) {
+          appState.customTheme.presetId = 'custom';
+        }
+        renderThemeSettingsUI();
+        saveState(false, 'immediate');
+        showToast(`"${target.name}" 테마를 삭제했습니다.`);
+        return;
+      }
+
+      const savedCard = e.target.closest('[data-saved-theme-apply]');
+      if (savedCard) {
+        const id = savedCard.dataset.savedThemeApply;
+        const list = Array.isArray(appState.savedThemes) ? appState.savedThemes : [];
+        const item = list.find((x) => x.id === id);
+        if (!item) return;
+        appState.customTheme = {
+          enabled: true,
+          presetId: item.id,
+          primary: item.primary,
+          bg: item.bg,
+          surface: item.surface,
+          success: item.success || '',
+          warn: item.warn || '',
+          danger: item.danger || ''
+        };
+        applyTheme();
+        renderThemeSettingsUI();
+        saveState(false, 'immediate');
+        showToast(`"${item.name}" 테마를 적용했습니다!`, 'success');
+      }
+    });
+
+    const saveCurrentAsCustomPreset = () => {
+      if (!Array.isArray(appState.savedThemes)) appState.savedThemes = [];
+      const nameInput = document.getElementById('customThemeNameInput');
+      const customName = nameInput.value.trim().slice(0, 30);
+      const name = customName || `내 테마 ${appState.savedThemes.length + 1}`;
+      const cur = getEffectiveCustomColors();
+      const newPreset = { id: uid('ct'), name, ...cur };
+      appState.savedThemes.push(newPreset);
+      appState.customTheme = { enabled: true, presetId: newPreset.id, ...cur };
+      nameInput.value = '';
+      applyTheme();
+      renderThemeSettingsUI();
+      saveState(false, 'immediate');
+      showToast(`"${name}" 테마를 내 보관함에 저장했습니다! (클라우드 동기화)`, 'success');
+    };
+
+    document.getElementById('saveCustomThemePresetBtn').addEventListener('click', saveCurrentAsCustomPreset);
+    document.getElementById('customThemeNameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) saveCurrentAsCustomPreset();
     });
 
     const bindColorPair = (colorId, hexId, prop) => {
@@ -4504,20 +4631,22 @@
       const hEl = document.getElementById(hexId);
       cEl.addEventListener('input', () => {
         hEl.value = cEl.value;
-        appState.customTheme.enabled = true;
+        ensureCustomSeeded();
         appState.customTheme.presetId = 'custom';
         appState.customTheme[prop] = cEl.value;
         applyTheme();
+        renderThemeSettingsUI();
         saveState(false, 'debounce');
       });
       hEl.addEventListener('change', () => {
         const val = hEl.value.trim();
         if (isValidHex(val)) {
           cEl.value = val;
-          appState.customTheme.enabled = true;
+          ensureCustomSeeded();
           appState.customTheme.presetId = 'custom';
           appState.customTheme[prop] = val;
           applyTheme();
+          renderThemeSettingsUI();
           saveState(false, 'debounce');
         } else {
           hEl.value = appState.customTheme[prop] || cEl.value;
@@ -4543,7 +4672,7 @@
 
     document.getElementById('saveCustomThemeBtn').addEventListener('click', () => {
       saveState(false, 'immediate');
-      showToast('사용자 지정 테마를 저장했습니다! (클라우드 동기화 연동)', 'success');
+      showToast('현재 테마를 적용·동기화했습니다!', 'success');
     });
 
     document.getElementById('resetCustomThemeBtn').addEventListener('click', () => {

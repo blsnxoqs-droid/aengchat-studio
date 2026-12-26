@@ -1,4 +1,4 @@
-/* Aengchat Studio v20 */
+/* Aengchat Studio v21 */
 (() => {
   'use strict';
 
@@ -568,7 +568,7 @@
           <div class="st-head">
             <div style="display:flex;align-items:center;gap:7px;min-width:0;">
               ${siteSortMode ? `<span class="drag-handle" title="드래그해서 순서 이동">⋮⋮</span>` : ''}
-              ${siteSelectMode ? `<input type="checkbox" class="st-card-chk" data-st-pick="${item.id}" ${isChecked ? 'checked' : ''} />` : ''}
+              ${siteSelectMode ? `<input type="checkbox" class="st-card-chk" ${isChecked ? 'checked' : ''} />` : ''}
               <strong style="font-size:14px;">${B.escapeHtml(item.name)}</strong>
             </div>
             <div style="display:flex;gap:3px;">

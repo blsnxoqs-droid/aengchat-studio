@@ -857,9 +857,6 @@
       if (typeof sb.wrapOoc !== 'boolean') sb.wrapOoc = false;
       if (sb.oocMode !== 'append' && sb.oocMode !== 'standalone') sb.oocMode = 'append';
     }
-    if (!Array.isArray(work.pluginData.lorebook)) {
-      work.pluginData.lorebook = [];
-    }
     return work.pluginData;
   }
 
@@ -1278,7 +1275,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         </div>
       </div>
 
-      <!-- Sub-tab 2: OOC & Prompt Drawer -->
+      <!-- Sub-tab 3: OOC & Prompt Drawer -->
       <div id="psPanel-drawer" class="ps-subpanel hidden">
         <section class="card">
           <div class="step-head">
@@ -1353,7 +1350,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         </section>
       </div>
 
-      <!-- Sub-tab 4: Sudden Event Gacha (덕질공방에서 세팅실로 이관 · 서랍 다음 배치) -->
+      <!-- Sub-tab 4: Sudden Event Gacha -->
       <div id="psPanel-gacha" class="ps-subpanel hidden">
         <div class="ps-grid-2">
           <section class="card">
@@ -1517,7 +1514,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
         </section>
       </div>
 
-      <!-- Sub-tab 4: Work-specific Persona Converter -->
+      <!-- Sub-tab 6: Work-specific Persona Converter -->
       <div id="psPanel-persona" class="ps-subpanel hidden">
         <div class="ps-grid-2">
           <section class="card">
@@ -1829,7 +1826,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     }
   }
 
-  /* --- Render Sub-tab 2: OOC & Prompt Drawer --- */
+  /* --- Render Sub-tab 3: OOC & Prompt Drawer --- */
   function renderDrawerSection() {
     const items = ensureOocDrawer();
     const cats = ensureOocDrawerCats();
@@ -1950,7 +1947,7 @@ OOC: [OOC: ... ${GACHA_OOC_FOOTER}]${noteBlock}`;
     }).join('');
   }
 
-  /* --- Render Sub-tab 3: Shared Personas --- */
+  /* --- Render Sub-tab 5: Shared Personas --- */
   function renderSharedPersonaSection() {
     const items = ensureSharedPersonas();
     const groups = ensureSharedPersonaGroups();
